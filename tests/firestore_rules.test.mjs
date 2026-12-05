@@ -324,7 +324,61 @@ try {
     }));
   });
 
-  console.log(`\n${pass} Firebase Emulator Firestore security rules tests passed (Core + Build 1-5 Contractors & RA Billing)!`);
+  await t('Build 6: c_equipment_costs hidden from site/contractor roles; NCR closure enforces maker != checker; contractor can rectify snag but cannot close it; drawings never hard-deleted', async () => {
+    // Equipment cost creation & financial masking
+    await assertSucceeds(acc.doc('orgs/orgA/c_equipment_costs/EC1').set({
+      cProjectId: 'P1', equipmentId: 'EQ1', costType: 'HIRE_BILL', amount: 245000, createdUid: 'u_acc'
+    }));
+    await assertFails(eng.doc('orgs/orgA/c_equipment_costs/EC1').get());
+    await assertFails(supv.doc('orgs/orgA/c_equipment_costs/EC1').get());
+    await assertFails(cont.doc('orgs/orgA/c_equipment_costs/EC1').get());
+    await assertSucceeds(pm.doc('orgs/orgA/c_equipment_costs/EC1').get());
+    await assertFails(admin.doc('orgs/orgA/c_equipment_costs/EC1').delete());
+
+    // Quality NCR: Engineer logs open_ncr; cannot self-close; PM closes cleanly
+    await assertSucceeds(eng.doc('orgs/orgA/c_quality_checks/QC1').set({
+      cProjectId: 'P1', checklistTitle: 'Waterproofing', status: 'open_ncr', makerUid: 'u_eng'
+    }));
+    await assertFails(eng.doc('orgs/orgA/c_quality_checks/QC1').update({
+      status: 'closed', correctiveAction: 'self close', closedBy: 'Eng', closedUid: 'u_eng', closedAt: 2, updatedAt: 2
+    }));
+    await assertSucceeds(pm.doc('orgs/orgA/c_quality_checks/QC1').update({
+      status: 'closed', correctiveAction: 'Pond test passed', closedBy: 'PM', closedUid: 'u_pm', closedAt: 2, updatedAt: 2
+    }));
+
+    // Snag lifecycle: Supervisor logs open -> Contractor marks rectified -> Contractor CANNOT close -> Site Eng closes!
+    await assertSucceeds(supv.doc('orgs/orgA/c_snags/SNG1').set({
+      cProjectId: 'P1', locationTag: 'Flat 101', description: 'Plaster crack', status: 'open', makerUid: 'u_supv', photoThumb: ''
+    }));
+    await assertSucceeds(cont.doc('orgs/orgA/c_snags/SNG1').update({
+      status: 'rectified', rectificationNotes: 'Re-plastered', rectifiedBy: 'Cont', rectifiedAt: 2, updatedAt: 2
+    }));
+    await assertFails(cont.doc('orgs/orgA/c_snags/SNG1').update({
+      status: 'closed', closedBy: 'Cont', closedUid: 'u_cont', closedAt: 3, updatedAt: 3
+    }));
+    await assertSucceeds(eng.doc('orgs/orgA/c_snags/SNG1').update({
+      status: 'closed', closedBy: 'Eng', closedUid: 'u_eng', closedAt: 3, updatedAt: 3
+    }));
+    await assertFails(admin.doc('orgs/orgA/c_snags/SNG1').delete());
+
+    // Safety & Drawings
+    await assertSucceeds(supv.doc('orgs/orgA/c_safety_incidents/SAF1').set({
+      cProjectId: 'P1', description: 'Near miss', status: 'open', reportedUid: 'u_supv'
+    }));
+    await assertFails(supv.doc('orgs/orgA/c_safety_incidents/SAF1').update({
+      status: 'closed', rootCause: 'x', correctiveAction: 'y', closedBy: 'Supv', closedUid: 'u_supv', closedAt: 2, updatedAt: 2
+    }));
+    await assertSucceeds(pm.doc('orgs/orgA/c_safety_incidents/SAF1').update({
+      status: 'closed', rootCause: 'Clamp loose', correctiveAction: 'Toolbox talk + check', closedBy: 'PM', closedUid: 'u_pm', closedAt: 2, updatedAt: 2
+    }));
+    await assertSucceeds(eng.doc('orgs/orgA/c_drawings/DWG1').set({
+      cProjectId: 'P1', drawingNo: 'STR-101', revNo: 'R0', isLatest: true, status: 'current'
+    }));
+    await assertSucceeds(eng.doc('orgs/orgA/c_drawings/DWG1').update({ isLatest: false, status: 'superseded', updatedAt: 5 }));
+    await assertFails(admin.doc('orgs/orgA/c_drawings/DWG1').delete());
+  });
+
+  console.log(`\n${pass} Firebase Emulator Firestore security rules tests passed (Core + Build 1-6 Equipment & Quality)!`);
 } finally {
   await testEnv.cleanup();
 }

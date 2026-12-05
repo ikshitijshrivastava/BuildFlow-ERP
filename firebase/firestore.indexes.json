@@ -275,6 +275,78 @@
           "order": "ASCENDING"
         }
       ]
+    },
+    {
+      "collectionGroup": "c_equipment_logs",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "cProjectId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "equipmentId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "c_quality_checks",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "cProjectId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "c_snags",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "cProjectId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "c_drawings",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "cProjectId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "drawingNo",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "revNum",
+          "order": "DESCENDING"
+        }
+      ]
     }
   ],
   "fieldOverrides": []

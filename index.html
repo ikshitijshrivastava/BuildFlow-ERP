@@ -373,6 +373,7 @@ let cBoqHeaders=[],cBoqItems=[],cBoqRates={},cVarOrders=[],cTenders=[],cBoqProjS
 let cMatReqs=[],cBoqNorms=[],cMatRecons=[],cMatProjSel="",cMatSiteSel="",cMatSub="reqs",cMatReqFilter="all",cReconPhys={};
 let cDprEntries=[],cMbEntries=[],cProgProjSel="",cProgSiteSel="",cProgSub="dpr",cMbFilter="all",cDprPhotoDraft="",cMbPhotoDraft="";
 let cWorkOrders=[],cWorkOrderRates={},cLabourAtt=[],cLabourWages=[],cRaBills=[],cAdvances=[],cRetentions=[],cContProjSel="",cContSub="wo",cRaProjSel="",cRaSub="client",cRaSelMbs={};
+let cEquipment=[],cEquipLogs=[],cEquipCosts=[],cQualChecks=[],cSnags=[],cSafetyInc=[],cDrawings=[],cEqProjSel="",cEqSub="alloc",cQualProjSel="",cQualSub="qc",cSnagFilter="all",cSnagPhotoDraft="",cDwgOnlyLatest=true;
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const O=n=>db.collection("orgs/"+orgId+"/"+n);      // this organisation's collection
@@ -381,12 +382,12 @@ const ORG_CARDS=[
   ["items","Items & Excel upload"],["compliance","Compliance master"],["parties","Party master"],["setup","Initial setup"],["backup","Backup"],["whs","Warehouses"],["stock","Stock ledger"],
   ["products","Products (kits)"],["quotes","Sales quotations"],["challans","Delivery challans"],["ewayHub","E-Way & Projects (Rule 55)"],["bills","GST bills & e-way"],["offers","Offers & discounts"],
   ["purchases","Purchase orders"],["intelligentUpload","Intelligent upload"],["reports","Reports & dashboards"],["users","User management"],
-  ["cProjects","Construction Projects & Sites"],["cBoq","BOQ, Estimation & Variation Orders"],["cTenders","Tenders & Quotations"],["cMaterials","Site Materials & Reconciliation"],["cProgress","DPR & Measurement Book"],["cContractors","Contractors, Work Orders & Labour"],["cRaBills","Client & Contractor RA Billing"],["cApprovals","Maker-Checker Approvals"],["cCostCentre","Project Cost Centres"],["audit","Audit log"],["company","Company & plan"],["help","Help & guide"],["searchBar","Search & Go to bar"]
+  ["cProjects","Construction Projects & Sites"],["cBoq","BOQ, Estimation & Variation Orders"],["cTenders","Tenders & Quotations"],["cMaterials","Site Materials & Reconciliation"],["cProgress","DPR & Measurement Book"],["cContractors","Contractors, Work Orders & Labour"],["cRaBills","Client & Contractor RA Billing"],["cEquipment","Equipment, Hire & Maintenance"],["cQuality","Quality, Snags, Safety & Drawings"],["cApprovals","Maker-Checker Approvals"],["cCostCentre","Project Cost Centres"],["audit","Audit log"],["company","Company & plan"],["help","Help & guide"],["searchBar","Search & Go to bar"]
 ];
 const USER_PERM_SCREENS=[
   ["items","Items"],["compliance","Compliance master"],["parties","Parties"],["setup","Initial setup"],["backup","Backup"],["whs","Warehouses"],["stock","Stock"],["products","Products"],
   ["quotes","Quotations"],["challans","Challans"],["ewayHub","E-Way & Projects"],["bills","Bills"],["offers","Offers"],["purchases","Purchase orders"],["intelligentUpload","Intelligent upload"],
-  ["cProjects","Construction Projects & Sites"],["cBoq","BOQ, Estimation & Variation Orders"],["cTenders","Tenders & Quotations"],["cMaterials","Site Materials & Reconciliation"],["cProgress","DPR & Measurement Book"],["cContractors","Contractors, Work Orders & Labour"],["cRaBills","Client & Contractor RA Billing"],["cApprovals","Maker-Checker Approvals"],["cCostCentre","Project Cost Centres"],["reports","Reports"],["users","Users"],["audit","Audit log"],["company","Company & plan"],["help","Help"]
+  ["cProjects","Construction Projects & Sites"],["cBoq","BOQ, Estimation & Variation Orders"],["cTenders","Tenders & Quotations"],["cMaterials","Site Materials & Reconciliation"],["cProgress","DPR & Measurement Book"],["cContractors","Contractors, Work Orders & Labour"],["cRaBills","Client & Contractor RA Billing"],["cEquipment","Equipment, Hire & Maintenance"],["cQuality","Quality, Snags, Safety & Drawings"],["cApprovals","Maker-Checker Approvals"],["cCostCentre","Project Cost Centres"],["reports","Reports"],["users","Users"],["audit","Audit log"],["company","Company & plan"],["help","Help"]
 ];
 const has=m=>m==="users"?!!(org&&(!org.modules||org.modules.users!==false)):!!(org&&org.modules&&org.modules[m]);
 const cardOn=k=>orgFeatureAllowed(org,k,rulesMeta,!!(me&&me.super),Date.now());
@@ -417,7 +418,7 @@ const audit=(action,entity,ref,detail)=>auditTo(orgId,action,entity,ref,detail);
 const isAdmin=()=>me&&me.role==="admin";
 function say(t,e){note=`<div class="msg ${e?"e":""}">${esc(t)}</div>`;if(!e&&!viewing&&!viewingBill&&!viewingPO)clearFm(tab);draw()}
 function err(e){say(e.message||String(e),true)}
-const resetData=()=>{items=[];whs=[];allItems=[];allWhs=[];rulesMeta=null;stock=[];stockBalances={};stockFilter={wh:"",q:""};stockLimit=50;stockFullLoaded=false;bankReconState={reconciled:{}};bankRows=[];bankFileName="";bankFilter="all";bankEditIdx=null;g2bRecon=null;g2bFileName="";g2bFilter="all";expenses=[];expFilter={cat:"",mode:"",q:""};products=[];challans=[];orgSub=null;subHistory=[];subPayments=[];subInvoices=[];payRequests=[];viewingSubInv=null;inspectSubOrgId=null;inspectSubHist=[];mobMoreOpen=false;company={};complianceRules=[];parties=[];allParties=[];creditNotes=[];projects=[];ewayBills=[];ewayConfig={};quotes=[];viewingParty=null;viewingNote=null;noteDraft=null;viewingQuote=null;qd=null;editingProject=null;viewingProject=null;ewDraft=null;ewActionId=null;ewActionKind="";print3Copies=false;users=[];auditRows=[];bills=[];bd=null;viewingBill=null;purchases=[];pu=null;viewingPO=null;offers=[];accessData=null;itemLabels=null;backupStatus=null;cProjects=[];cProjectFin={};cSites=[];cMilestones=[];cApprovals=[];cApprovalCfg={tier1Limit:100000,tier2Limit:500000,enforceMakerChecker:true};cProjSel="";cAppFilter="pending";cBoqHeaders=[];cBoqItems=[];cBoqRates={};cVarOrders=[];cTenders=[];cBoqProjSel="";cBoqRevSel="";cBoqSub="items";cTenderProjSel="";cTenderQuoteId="";cMatReqs=[];cBoqNorms=[];cMatRecons=[];cMatProjSel="";cMatSiteSel="";cMatSub="reqs";cMatReqFilter="all";cReconPhys={};cDprEntries=[];cMbEntries=[];cProgProjSel="";cProgSiteSel="";cProgSub="dpr";cMbFilter="all";cDprPhotoDraft="";cMbPhotoDraft="";cWorkOrders=[];cWorkOrderRates={};cLabourAtt=[];cLabourWages=[];cRaBills=[];cAdvances=[];cRetentions=[];cContProjSel="";cContSub="wo";cRaProjSel="";cRaSub="client";cRaSelMbs={}};
+const resetData=()=>{items=[];whs=[];allItems=[];allWhs=[];rulesMeta=null;stock=[];stockBalances={};stockFilter={wh:"",q:""};stockLimit=50;stockFullLoaded=false;bankReconState={reconciled:{}};bankRows=[];bankFileName="";bankFilter="all";bankEditIdx=null;g2bRecon=null;g2bFileName="";g2bFilter="all";expenses=[];expFilter={cat:"",mode:"",q:""};products=[];challans=[];orgSub=null;subHistory=[];subPayments=[];subInvoices=[];payRequests=[];viewingSubInv=null;inspectSubOrgId=null;inspectSubHist=[];mobMoreOpen=false;company={};complianceRules=[];parties=[];allParties=[];creditNotes=[];projects=[];ewayBills=[];ewayConfig={};quotes=[];viewingParty=null;viewingNote=null;noteDraft=null;viewingQuote=null;qd=null;editingProject=null;viewingProject=null;ewDraft=null;ewActionId=null;ewActionKind="";print3Copies=false;users=[];auditRows=[];bills=[];bd=null;viewingBill=null;purchases=[];pu=null;viewingPO=null;offers=[];accessData=null;itemLabels=null;backupStatus=null;cProjects=[];cProjectFin={};cSites=[];cMilestones=[];cApprovals=[];cApprovalCfg={tier1Limit:100000,tier2Limit:500000,enforceMakerChecker:true};cProjSel="";cAppFilter="pending";cBoqHeaders=[];cBoqItems=[];cBoqRates={};cVarOrders=[];cTenders=[];cBoqProjSel="";cBoqRevSel="";cBoqSub="items";cTenderProjSel="";cTenderQuoteId="";cMatReqs=[];cBoqNorms=[];cMatRecons=[];cMatProjSel="";cMatSiteSel="";cMatSub="reqs";cMatReqFilter="all";cReconPhys={};cDprEntries=[];cMbEntries=[];cProgProjSel="";cProgSiteSel="";cProgSub="dpr";cMbFilter="all";cDprPhotoDraft="";cMbPhotoDraft="";cWorkOrders=[];cWorkOrderRates={};cLabourAtt=[];cLabourWages=[];cRaBills=[];cAdvances=[];cRetentions=[];cContProjSel="";cContSub="wo";cRaProjSel="";cRaSub="client";cRaSelMbs={};cEquipment=[];cEquipLogs=[];cEquipCosts=[];cQualChecks=[];cSnags=[];cSafetyInc=[];cDrawings=[];cEqProjSel="";cEqSub="alloc";cQualProjSel="";cQualSub="qc";cSnagFilter="all";cSnagPhotoDraft="";cDwgOnlyLatest=true};
 
 auth.onAuthStateChanged(async u=>{
   if(busy)return;
@@ -664,7 +665,7 @@ async function loadAll(){
     cMilestones=cm.docs.map(d=>({id:d.id,...d.data()}));
     cApprovals=ca.docs.map(d=>({id:d.id,...d.data()}));
     if(ac&&ac.exists)cApprovalCfg={...DEFAULT_APPROVAL_CFG,...ac.data()};
-    const [bh,bi,vo,mr,bn,rc,dprS,mbS,woS,laS]=await Promise.all([
+    const [bh,bi,vo,mr,bn,rc,dprS,mbS,woS,laS,eqS,eqlS,qcS,snS,sfS,dwS]=await Promise.all([
       O("c_boq_headers").orderBy("createdAt","desc").get().catch(()=>({docs:[]})),
       O("c_boq_items").orderBy("itemCode").get().catch(()=>({docs:[]})),
       O("c_variation_orders").orderBy("createdAt","desc").get().catch(()=>({docs:[]})),
@@ -674,7 +675,13 @@ async function loadAll(){
       O("c_dpr_entries").orderBy("createdAt","desc").limit(300).get().catch(()=>({docs:[]})),
       O("c_mb_entries").orderBy("createdAt","desc").limit(400).get().catch(()=>({docs:[]})),
       O("c_work_orders").orderBy("createdAt","desc").get().catch(()=>({docs:[]})),
-      O("c_labour_attendance").orderBy("createdAt","desc").limit(400).get().catch(()=>({docs:[]}))
+      O("c_labour_attendance").orderBy("createdAt","desc").limit(400).get().catch(()=>({docs:[]})),
+      O("c_equipment").orderBy("createdAt","desc").get().catch(()=>({docs:[]})),
+      O("c_equipment_logs").orderBy("createdAt","desc").limit(300).get().catch(()=>({docs:[]})),
+      O("c_quality_checks").orderBy("createdAt","desc").limit(300).get().catch(()=>({docs:[]})),
+      O("c_snags").orderBy("createdAt","desc").limit(400).get().catch(()=>({docs:[]})),
+      O("c_safety_incidents").orderBy("createdAt","desc").limit(200).get().catch(()=>({docs:[]})),
+      O("c_drawings").orderBy("createdAt","desc").limit(300).get().catch(()=>({docs:[]}))
     ]);
     cBoqHeaders=bh.docs.map(d=>({id:d.id,...d.data()}));
     cBoqItems=bi.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.active!==false);
@@ -686,8 +693,14 @@ async function loadAll(){
     cMbEntries=mbS.docs.map(d=>({id:d.id,...d.data()}));
     cWorkOrders=woS.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.active!==false);
     cLabourAtt=laS.docs.map(d=>({id:d.id,...d.data()}));
+    cEquipment=eqS.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.active!==false);
+    cEquipLogs=eqlS.docs.map(d=>({id:d.id,...d.data()}));
+    cQualChecks=qcS.docs.map(d=>({id:d.id,...d.data()}));
+    cSnags=snS.docs.map(d=>({id:d.id,...d.data()}));
+    cSafetyInc=sfS.docs.map(d=>({id:d.id,...d.data()}));
+    cDrawings=dwS.docs.map(d=>({id:d.id,...d.data()}));
     if(canViewConstructionCosts(me)){
-      const [cf,br,tn,wor,lw,ra,adv,ret]=await Promise.all([
+      const [cf,br,tn,wor,lw,ra,adv,ret,eqc]=await Promise.all([
         O("c_project_financials").get().catch(()=>({docs:[]})),
         O("c_boq_rates").get().catch(()=>({docs:[]})),
         O("c_tenders").orderBy("createdAt","desc").get().catch(()=>({docs:[]})),
@@ -695,7 +708,8 @@ async function loadAll(){
         O("c_labour_wages").orderBy("createdAt","desc").limit(200).get().catch(()=>({docs:[]})),
         O("c_ra_bills").orderBy("createdAt","desc").limit(300).get().catch(()=>({docs:[]})),
         O("c_advances").orderBy("createdAt","desc").get().catch(()=>({docs:[]})),
-        O("c_retentions").orderBy("createdAt","desc").get().catch(()=>({docs:[]}))
+        O("c_retentions").orderBy("createdAt","desc").get().catch(()=>({docs:[]})),
+        O("c_equipment_costs").orderBy("createdAt","desc").limit(300).get().catch(()=>({docs:[]}))
       ]);
       cProjectFin=Object.fromEntries((cf.docs||[]).map(d=>[d.id,d.data()]));
       cBoqRates=Object.fromEntries((br.docs||[]).map(d=>[d.id,d.data()]));
@@ -705,8 +719,9 @@ async function loadAll(){
       cRaBills=ra.docs.map(d=>({id:d.id,...d.data()}));
       cAdvances=adv.docs.map(d=>({id:d.id,...d.data()}));
       cRetentions=ret.docs.map(d=>({id:d.id,...d.data()}));
+      cEquipCosts=eqc.docs.map(d=>({id:d.id,...d.data()}));
     }else{
-      cProjectFin={};cBoqRates={};cTenders=[];cWorkOrderRates={};cLabourWages=[];cRaBills=[];cAdvances=[];cRetentions=[];
+      cProjectFin={};cBoqRates={};cTenders=[];cWorkOrderRates={};cLabourWages=[];cRaBills=[];cAdvances=[];cRetentions=[];cEquipCosts=[];
     }
   })());
   if(isAdmin())P.push((async()=>{const u=await O("users").get();users=u.docs.map(d=>({id:d.id,...d.data()}))})());
@@ -746,7 +761,7 @@ async function reloadCollections(cols){
       cApprovals=ca.docs.map(d=>({id:d.id,...d.data()}));
       if(ac&&ac.exists)cApprovalCfg={...DEFAULT_APPROVAL_CFG,...ac.data()};
       if(w&&w.docs&&w.docs.length){allWhs=w.docs.map(d=>({id:d.id,...d.data()}));whs=allWhs.filter(x=>x.active!==false)}
-      const [bh,bi,vo,mr,bn,rc,dprS,mbS,woS,laS]=await Promise.all([
+      const [bh,bi,vo,mr,bn,rc,dprS,mbS,woS,laS,eqS,eqlS,qcS,snS,sfS,dwS]=await Promise.all([
         O("c_boq_headers").orderBy("createdAt","desc").get().catch(()=>({docs:[]})),
         O("c_boq_items").orderBy("itemCode").get().catch(()=>({docs:[]})),
         O("c_variation_orders").orderBy("createdAt","desc").get().catch(()=>({docs:[]})),
@@ -756,7 +771,13 @@ async function reloadCollections(cols){
         O("c_dpr_entries").orderBy("createdAt","desc").limit(300).get().catch(()=>({docs:[]})),
         O("c_mb_entries").orderBy("createdAt","desc").limit(400).get().catch(()=>({docs:[]})),
         O("c_work_orders").orderBy("createdAt","desc").get().catch(()=>({docs:[]})),
-        O("c_labour_attendance").orderBy("createdAt","desc").limit(400).get().catch(()=>({docs:[]}))
+        O("c_labour_attendance").orderBy("createdAt","desc").limit(400).get().catch(()=>({docs:[]})),
+        O("c_equipment").orderBy("createdAt","desc").get().catch(()=>({docs:[]})),
+        O("c_equipment_logs").orderBy("createdAt","desc").limit(300).get().catch(()=>({docs:[]})),
+        O("c_quality_checks").orderBy("createdAt","desc").limit(300).get().catch(()=>({docs:[]})),
+        O("c_snags").orderBy("createdAt","desc").limit(400).get().catch(()=>({docs:[]})),
+        O("c_safety_incidents").orderBy("createdAt","desc").limit(200).get().catch(()=>({docs:[]})),
+        O("c_drawings").orderBy("createdAt","desc").limit(300).get().catch(()=>({docs:[]}))
       ]);
       cBoqHeaders=bh.docs.map(d=>({id:d.id,...d.data()}));
       cBoqItems=bi.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.active!==false);
@@ -768,8 +789,14 @@ async function reloadCollections(cols){
       cMbEntries=mbS.docs.map(d=>({id:d.id,...d.data()}));
       cWorkOrders=woS.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.active!==false);
       cLabourAtt=laS.docs.map(d=>({id:d.id,...d.data()}));
+      cEquipment=eqS.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.active!==false);
+      cEquipLogs=eqlS.docs.map(d=>({id:d.id,...d.data()}));
+      cQualChecks=qcS.docs.map(d=>({id:d.id,...d.data()}));
+      cSnags=snS.docs.map(d=>({id:d.id,...d.data()}));
+      cSafetyInc=sfS.docs.map(d=>({id:d.id,...d.data()}));
+      cDrawings=dwS.docs.map(d=>({id:d.id,...d.data()}));
       if(canViewConstructionCosts(me)){
-        const [cf,br,tn,wor,lw,ra,adv,ret]=await Promise.all([
+        const [cf,br,tn,wor,lw,ra,adv,ret,eqc]=await Promise.all([
           O("c_project_financials").get().catch(()=>({docs:[]})),
           O("c_boq_rates").get().catch(()=>({docs:[]})),
           O("c_tenders").orderBy("createdAt","desc").get().catch(()=>({docs:[]})),
@@ -777,7 +804,8 @@ async function reloadCollections(cols){
           O("c_labour_wages").orderBy("createdAt","desc").limit(200).get().catch(()=>({docs:[]})),
           O("c_ra_bills").orderBy("createdAt","desc").limit(300).get().catch(()=>({docs:[]})),
           O("c_advances").orderBy("createdAt","desc").get().catch(()=>({docs:[]})),
-          O("c_retentions").orderBy("createdAt","desc").get().catch(()=>({docs:[]}))
+          O("c_retentions").orderBy("createdAt","desc").get().catch(()=>({docs:[]})),
+          O("c_equipment_costs").orderBy("createdAt","desc").limit(300).get().catch(()=>({docs:[]}))
         ]);
         cProjectFin=Object.fromEntries((cf.docs||[]).map(d=>[d.id,d.data()]));
         cBoqRates=Object.fromEntries((br.docs||[]).map(d=>[d.id,d.data()]));
@@ -787,7 +815,8 @@ async function reloadCollections(cols){
         cRaBills=ra.docs.map(d=>({id:d.id,...d.data()}));
         cAdvances=adv.docs.map(d=>({id:d.id,...d.data()}));
         cRetentions=ret.docs.map(d=>({id:d.id,...d.data()}));
-      }else{cProjectFin={};cBoqRates={};cTenders=[];cWorkOrderRates={};cLabourWages=[];cRaBills=[];cAdvances=[];cRetentions=[]}
+        cEquipCosts=eqc.docs.map(d=>({id:d.id,...d.data()}));
+      }else{cProjectFin={};cBoqRates={};cTenders=[];cWorkOrderRates={};cLabourWages=[];cRaBills=[];cAdvances=[];cRetentions=[];cEquipCosts=[]}
     })());
     await Promise.all(P);
   }finally{isLoadingData=false}
@@ -816,10 +845,10 @@ function tabsFor(){
   const roleDefaultScreen=k=>{
     if(!me||me.super||me.role==="admin")return true;
     const r=me.role;
-    if(r==="contractor")return ["cProjects","cBoq","cProgress","cContractors","help"].includes(k);
+    if(r==="contractor")return ["cProjects","cBoq","cProgress","cContractors","cQuality","help"].includes(k);
     if(r==="builder_sales")return ["cProjects","parties","quotes","help"].includes(k);
-    if(r==="site_supv")return ["cProjects","cBoq","cProgress","cContractors","cMaterials","items","whs","help"].includes(k);
-    if(r==="site_eng")return ["cProjects","cBoq","cProgress","cContractors","cMaterials","items","whs","stock","challans","help"].includes(k);
+    if(r==="site_supv")return ["cProjects","cBoq","cProgress","cContractors","cEquipment","cQuality","cMaterials","items","whs","help"].includes(k);
+    if(r==="site_eng")return ["cProjects","cBoq","cProgress","cContractors","cEquipment","cQuality","cMaterials","items","whs","stock","challans","help"].includes(k);
     if(r==="storekeeper")return ["cProjects","cBoq","cMaterials","items","whs","stock","challans","purchases","help"].includes(k);
     if(k==="setup"||k==="compliance")return canEdit()||(k==="compliance"&&(isCA||r==="accountant"));
     return true;
@@ -836,6 +865,8 @@ function tabsFor(){
   t.push({k:"cProgress",l:"DPR & Measurement Book",on:allow("cProgress","construction",roleDefaultScreen("cProgress"))});
   t.push({k:"cContractors",l:"Contractors, WOs & Labour",on:allow("cContractors","construction",roleDefaultScreen("cContractors"))});
   t.push({k:"cRaBills",l:"RA Billing, Retention & Advances",on:allow("cRaBills","construction",canViewConstructionCosts(me))});
+  t.push({k:"cEquipment",l:"Equipment & Machinery",on:allow("cEquipment","construction",roleDefaultScreen("cEquipment"))});
+  t.push({k:"cQuality",l:"Quality, Snags, Safety & Drawings",on:allow("cQuality","construction",roleDefaultScreen("cQuality"))});
   t.push({k:"cCostCentre",l:"Project Cost Centres",on:allow("cCostCentre","construction",canViewConstructionCosts(me))});
   t.push({k:"cApprovals",l:"Maker-Checker Approvals",on:allow("cApprovals","construction",canAccessApprovals(me))});
   t.push({k:"dashboard",l:"Home Dashboard",on:true});
@@ -893,7 +924,7 @@ function draw(){
   syncDrafts();applyLook();
   const ts=tabsFor(),tMap=Object.fromEntries(ts.map(t=>[t.k,t]));
   if(!ts.some(t=>t.k===tab&&t.on))tab=(ts.find(t=>t.on)||{k:""}).k;
-  const views={cProjects:cProjectsView,cBoq:cBoqView,cTenders:cTendersView,cMaterials:cMaterialsView,cProgress:cProgressView,cContractors:cContractorsView,cRaBills:cRaBillsView,cApprovals:cApprovalsView,cCostCentre:cCostCentreView,items:itemsView,compliance:complianceView,parties:partiesView,whs:whView,stock:stockView,products:productsView,quotes:quotesView,challans:challansView,ewayHub:ewayHubView,users:usersView,audit:auditView,access:accessReportView,setup:setupView,backup:backupView,bills:billsView,offers:offersView,purchases:purchasesView,dashboard:dashboardView,reports:reportsView,payRecv:payRecvView,bankRecon:bankReconView,expenses:expensesView,gstReports:gstReportsView,subscription:subscriptionView,saas:saasOwnerView,company:companyView,help:helpView,orgs:()=>releaseCard()+idpOriginsCard()+orgsView()};
+  const views={cProjects:cProjectsView,cBoq:cBoqView,cTenders:cTendersView,cMaterials:cMaterialsView,cProgress:cProgressView,cContractors:cContractorsView,cRaBills:cRaBillsView,cEquipment:cEquipmentView,cQuality:cQualityView,cApprovals:cApprovalsView,cCostCentre:cCostCentreView,items:itemsView,compliance:complianceView,parties:partiesView,whs:whView,stock:stockView,products:productsView,quotes:quotesView,challans:challansView,ewayHub:ewayHubView,users:usersView,audit:auditView,access:accessReportView,setup:setupView,backup:backupView,bills:billsView,offers:offersView,purchases:purchasesView,dashboard:dashboardView,reports:reportsView,payRecv:payRecvView,bankRecon:bankReconView,expenses:expensesView,gstReports:gstReportsView,subscription:subscriptionView,saas:saasOwnerView,company:companyView,help:helpView,orgs:()=>releaseCard()+idpOriginsCard()+orgsView()};
   let navHtml="",sideHtml="";
   if(!orgId){
     navHtml=`<nav>${ts.map(t=>`<button class="${tab===t.k?"on":""}" onclick="goTab('${t.k}')">${t.l}</button>`).join("")}</nav>`;
@@ -1085,10 +1116,10 @@ function permEditorCard(){
     if(k==="cCostCentre"||k==="cTenders"||k==="cRaBills")return canViewConstructionCosts(u);
     if(k==="cApprovals")return canAccessApprovals(u);
     if(k==="reports"||k==="setup")return ["manager","proj_mgr","accountant","purchase_mgr"].includes(u.role);
-    if(u.role==="contractor")return ["cProjects","cBoq","cProgress","cContractors","help"].includes(k);
+    if(u.role==="contractor")return ["cProjects","cBoq","cProgress","cContractors","cQuality","help"].includes(k);
     if(u.role==="builder_sales")return ["cProjects","parties","quotes","help"].includes(k);
-    if(u.role==="site_supv")return ["cProjects","cBoq","cProgress","cContractors","cMaterials","items","whs","help"].includes(k);
-    if(u.role==="site_eng")return ["cProjects","cBoq","cProgress","cContractors","cMaterials","items","whs","stock","challans","help"].includes(k);
+    if(u.role==="site_supv")return ["cProjects","cBoq","cProgress","cContractors","cEquipment","cQuality","cMaterials","items","whs","help"].includes(k);
+    if(u.role==="site_eng")return ["cProjects","cBoq","cProgress","cContractors","cEquipment","cQuality","cMaterials","items","whs","stock","challans","help"].includes(k);
     if(u.role==="storekeeper")return ["cProjects","cBoq","cMaterials","items","whs","stock","challans","purchases","help"].includes(k);
     return true;
   };
@@ -3522,7 +3553,8 @@ const BACKUP_ALL_COLLECTIONS=[
   "c_boq_headers","c_boq_items","c_boq_rates","c_variation_orders","c_tenders",
   "c_material_requisitions","c_boq_norms","c_material_reconciliations",
   "c_dpr_entries","c_mb_entries",
-  "c_work_orders","c_work_order_rates","c_labour_attendance","c_labour_wages","c_ra_bills","c_advances","c_retentions"
+  "c_work_orders","c_work_order_rates","c_labour_attendance","c_labour_wages","c_ra_bills","c_advances","c_retentions",
+  "c_equipment","c_equipment_logs","c_equipment_costs","c_quality_checks","c_snags","c_safety_incidents","c_drawings"
 ];
 const BACKUP_ALL_SETTINGS=[
   "settings/company","settings/itemLabels","settings/compliance","settings/ewayConfig","settings/backupStatus","settings/bankRecon","settings/constructionApprovals"
@@ -5998,7 +6030,7 @@ window.saveStateThreshold=async()=>{
 const MENU_GROUPS=[
   {k:"masters",l:"Masters",items:[
     {tab:"items",l:"Items"},{tab:"products",l:"Products (Kits)"},{tab:"parties",l:"Parties"},
-    {tab:"cProjects",l:"Projects & Sites (Construction)"},{tab:"cBoq",l:"BOQ, Estimation & VOs"},{tab:"cProgress",l:"DPR & Measurement Book"},{tab:"cTenders",l:"Tenders & Quotations"},{tab:"whs",l:"Warehouses"},{tab:"compliance",l:"Compliance (GST)"},{tab:"offers",l:"Offers & Discounts"}
+    {tab:"cProjects",l:"Projects & Sites (Construction)"},{tab:"cBoq",l:"BOQ, Estimation & VOs"},{tab:"cProgress",l:"DPR & Measurement Book"},{tab:"cQuality",l:"Quality, Snags, Safety & Drawings"},{tab:"cTenders",l:"Tenders & Quotations"},{tab:"whs",l:"Warehouses"},{tab:"compliance",l:"Compliance (GST)"},{tab:"offers",l:"Offers & Discounts"}
   ]},
   {k:"sales",l:"Sales & Dispatch",items:[
     {tab:"quotes",l:"Quotations"},{tab:"challans",l:"Delivery Challans"},{tab:"bills",l:"GST Bills & Notes"},{tab:"cRaBills",l:"Client & Contractor RA Bills"},
@@ -6012,7 +6044,8 @@ const MENU_GROUPS=[
     {tab:"purchases",sub:"intelligent",l:"Purchase (Intelligent Upload)",needIU:true},
     {tab:"stock",l:"Stock Ledger"},
     {tab:"cMaterials",l:"Site Materials & Requisitions"},
-    {tab:"cContractors",l:"Contractors, WOs & Labour"}
+    {tab:"cContractors",l:"Contractors, WOs & Labour"},
+    {tab:"cEquipment",l:"Equipment & Machinery"}
   ]},
   {k:"reports",l:"Reports & Audit",items:[
     {sec:"Business Reports",tab:"dashboard",l:"Executive Dashboard"},
@@ -7449,6 +7482,9 @@ window.startDemoMode=()=>{
   cWorkOrders=demoB5.cWorkOrders;cWorkOrderRates=demoB5.cWorkOrderRates;
   cLabourAtt=demoB5.cLabourAtt;cLabourWages=demoB5.cLabourWages;
   cAdvances=demoB5.cAdvances;cRetentions=demoB5.cRetentions;cRaBills=demoB5.cRaBills;
+  const demoB6=buildDemoEquipQualityData(Date.now());
+  cEquipment=demoB6.cEquipment;cEquipLogs=demoB6.cEquipLogs;cEquipCosts=demoB6.cEquipCosts;
+  cQualChecks=demoB6.cQualChecks;cSnags=demoB6.cSnags;cSafetyInc=demoB6.cSafetyInc;cDrawings=demoB6.cDrawings;
   whs=[...whs,...demoC.siteWarehouses];
   expenses=[...expenses,...demoC.demoExpenses];
   orgSub=createTrialSubscription("DEMO_ORG","enterprise",Date.now(),14,[]);
@@ -7986,7 +8022,7 @@ window.toggleSidebarGroup=k=>{
 window.switchDemoRole=role=>{
   if(!demoMode||!me)return;
   me={...me,role,assignedProjects:["CP_DEMO_1"]};
-  tab=has("construction")&&["cProjects","cBoq","cProgress","cContractors","cRaBills","cTenders","cMaterials","cApprovals","cCostCentre"].includes(tab)?tab:"cProjects";
+  tab=has("construction")&&["cProjects","cBoq","cProgress","cContractors","cRaBills","cEquipment","cQuality","cTenders","cMaterials","cApprovals","cCostCentre"].includes(tab)?tab:"cProjects";
   say(`Demo Mode switched to ${ROLES[role]||role} workspace.`);
 };
 function txRefBanner(){
@@ -10075,7 +10111,7 @@ function cProjectsView(){
       <div class="row" style="margin:0 0 10px;justify-content:space-between">
         <div><h2 style="margin:0">${esc(activePrj.code)} — ${esc(activePrj.name)}</h2>
         <p class="mut" style="margin:4px 0 0">${esc(activePrj.projectType)} · ${esc(activePrj.location||"-")} · Cost Centre: <b>${esc(activePrj.costCentreCode)}</b></p></div>
-        <div class="row" style="margin:0"><span class="badge ${activePrj.status==="active"?"ok":"w"}">${esc(activePrj.status)}</span><button class="b s" onclick="openProjectBoq('${esc(activePrj.id)}')">BOQ &amp; VOs</button><button class="b s" onclick="openProjectMaterials('${esc(activePrj.id)}')">Site Materials</button><button class="b s" onclick="openProjectProgress('${esc(activePrj.id)}')">DPR &amp; MB</button><button class="b s" onclick="openProjectContractors('${esc(activePrj.id)}')">Contractors &amp; Labour</button>${canFin?`<button class="b s" onclick="openProjectRaBills('${esc(activePrj.id)}')">RA Billing</button>`:""}${canFin?`<button class="b s" onclick="openProjectTenders('${esc(activePrj.id)}')">Tenders</button>`:""}<button class="b s" onclick="cProjSel='';draw()">← All Projects</button></div>
+        <div class="row" style="margin:0"><span class="badge ${activePrj.status==="active"?"ok":"w"}">${esc(activePrj.status)}</span><button class="b s" onclick="openProjectBoq('${esc(activePrj.id)}')">BOQ &amp; VOs</button><button class="b s" onclick="openProjectMaterials('${esc(activePrj.id)}')">Site Materials</button><button class="b s" onclick="openProjectProgress('${esc(activePrj.id)}')">DPR &amp; MB</button><button class="b s" onclick="openProjectContractors('${esc(activePrj.id)}')">Contractors &amp; Labour</button>${canFin?`<button class="b s" onclick="openProjectRaBills('${esc(activePrj.id)}')">RA Billing</button>`:""}<button class="b s" onclick="openProjectEquipment('${esc(activePrj.id)}')">Equipment</button><button class="b s" onclick="openProjectQuality('${esc(activePrj.id)}')">QC / Snags / Drawings</button>${canFin?`<button class="b s" onclick="openProjectTenders('${esc(activePrj.id)}')">Tenders</button>`:""}<button class="b s" onclick="cProjSel='';draw()">← All Projects</button></div>
       </div>
       <div class="kpi-grid">
         <div><div class="mut">Overall Progress</div><div style="font-size:20px;font-weight:700">${prog.overallPct}%</div><div class="mut">${prog.completedCount}/${prog.totalCount} milestones done${prog.delayedCount?` · <span class="pay">${prog.delayedCount} delayed</span>`:""}</div></div>
@@ -12336,7 +12372,7 @@ window.pickProgressPhoto=(target,file)=>{
       c.getContext("2d").drawImage(img,0,0,c.width,c.height);
       const dataUrl=c.toDataURL("image/jpeg",0.55);
       if(dataUrl.length>MB_MAX_THUMB_CHARS)return say("Compressed photo still exceeds 80 KB limit. Upload full photo to Google Drive and paste its share link instead.",true);
-      if(target==="mb")cMbPhotoDraft=dataUrl;else cDprPhotoDraft=dataUrl;
+      if(target==="mb")cMbPhotoDraft=dataUrl;else if(target==="snag")cSnagPhotoDraft=dataUrl;else cDprPhotoDraft=dataUrl;
       draw();
     };
     img.src=r.result;
@@ -13654,6 +13690,852 @@ window.exportRaBillsCsv=projectId=>{
     b.gstAmount||0,b.mobAdvanceRecovery||0,b.retentionHeld||0,b.materialRecovery||0,b.tdsAmount||0,b.netPayable,b.linkedCoreDocNo||"",b.status
   ]);
   csvDownload(`BuildFlow_RA_Bills_${prj.code}_${today()}.csv`,["RA No","Type","Date","Party","Work Order","Prev Cum Gross","Curr Gross","Cum Gross","GST","Mob Recovery","Retention","Material Recovery","TDS","Net Payable","Core Ledger Ref","Status"],rows);
+};
+
+
+/*PURE_BF6-BEGIN*/
+/* ---------- BUILDFLOW-ERP BUILD 6 CORE: EQUIPMENT, QUALITY CHECKLISTS/NCR, SNAGS, SAFETY & DRAWINGS (pure, tested in tests/test_build6_equipment_quality.js) ---------- */
+const EQUIP_CATEGORIES=["Tower Crane","Concrete Boom Pump","Transit Mixer","Excavator / JCB","Bar Bending Machine","Concrete Vibrator","DG Set / Generator","Passenger Hoist","Scaffolding / Shuttering","Total Station / Survey"];
+const EQUIP_COST_TYPES=["HIRE_BILL","MAINTENANCE","FUEL"];
+const EQUIP_RATE_TYPES=["HOURLY","DAILY","MONTHLY","LUMPSUM"];
+const QC_TEMPLATES={
+  "RCC Slab Pour":["Shuttering plumb & prop bracing checked","Rebar spacing, lap length & cover blocks verified","Electrical/plumbing sleeve cutouts placed","Concrete slump test within IS 456 tolerance","Cube moulds (6 nos) ready for 7/28-day testing"],
+  "AAC Block Masonry":["Base mortar bed levelling verified","Polymer adhesive thickness uniform (3-4mm)","Vertical joints staggered & plumb checked","Lintel/sill band reinforcement provided","Curing schedule assigned"],
+  "Waterproofing":["Surface cleaned, crack-grouted & pond-tested","Crystalline / membrane overlap >= 100mm","Corner fillet / coving sealed","Protective screed laid after 72-hr pond test"],
+  "Electrical & Plumbing":["Conduit depth & pressure test passed","Pipe slope & leak test (4 bar) verified","Earthing continuity & DB marking checked"]
+};
+const SNAG_SEVERITIES=["critical","major","minor"];
+const SAFETY_CATEGORIES=["PPE Non-Compliance","Working at Height","Electrical Hazard","Excavation / Trench","Material Lifting / Crane","Housekeeping / Slip-Trip","Fire / Hot Work"];
+const SAFETY_SEVERITIES=["near_miss","first_aid","minor_injury","major_incident"];
+const DRAWING_DISCIPLINES=["Architectural","Structural","MEP / HVAC","Plumbing & Sanitary","Electrical","Fire Fighting","Landscape","Shop Drawing"];
+
+const EQUIP_MANAGE_ROLES=["admin","proj_mgr","site_eng","purchase_mgr","manager"];
+const EQUIP_LOG_ROLES=["admin","proj_mgr","site_eng","site_supv","storekeeper","manager"];
+const QC_INSPECT_ROLES=["admin","proj_mgr","site_eng","manager"];
+const SNAG_LOG_ROLES=["admin","proj_mgr","site_eng","site_supv","manager"];
+const SAFETY_LOG_ROLES=["admin","proj_mgr","site_eng","site_supv","storekeeper","manager"];
+const DRAWING_MANAGE_ROLES=["admin","proj_mgr","site_eng","manager"];
+
+function canManageEquipment(u){return !!(u&&(u.super||EQUIP_MANAGE_ROLES.includes(u.role)))}
+function canLogEquipment(u){return !!(u&&(u.super||EQUIP_LOG_ROLES.includes(u.role)))}
+function canInspectQuality(u){return !!(u&&(u.super||QC_INSPECT_ROLES.includes(u.role)))}
+function canLogSnags(u){return !!(u&&(u.super||SNAG_LOG_ROLES.includes(u.role)))}
+function canLogSafety(u){return !!(u&&(u.super||SAFETY_LOG_ROLES.includes(u.role)))}
+function canManageDrawings(u){return !!(u&&(u.super||DRAWING_MANAGE_ROLES.includes(u.role)))}
+
+function buildEquipmentAllocationDoc(input,project,site,actor,nowMs){
+  if(!project||!project.id)throw new Error("Select a valid construction project.");
+  if(!site||!site.id)throw new Error("Select a construction site.");
+  const inp=input||{};
+  const code=String(inp.code||("EQ-"+String(nowMs||Date.now()).slice(-4))).trim().toUpperCase();
+  const name=String(inp.name||"").trim();
+  if(code.length<2)throw new Error("Equipment code must be at least 2 characters.");
+  if(!name||name.length<3)throw new Error("Equipment name / model must be at least 3 characters.");
+  const ownership=inp.ownership==="HIRED"?"HIRED":"OWNED";
+  const vendorName=ownership==="HIRED"?String(inp.vendorName||"").trim():"Owned Fleet";
+  if(ownership==="HIRED"&&!vendorName)throw new Error("Hire vendor / agency name is required for hired machinery.");
+  const ts=nowMs||Date.now();
+  return {
+    cProjectId:project.id,
+    projectCode:project.code,
+    cSiteId:site.id,
+    siteName:site.name,
+    code,
+    name:name.slice(0,120),
+    category:String(inp.category||EQUIP_CATEGORIES[0]).trim(),
+    ownership,
+    vendorName:vendorName.slice(0,120),
+    regNo:String(inp.regNo||"").trim().toUpperCase(),
+    startDate:String(inp.startDate||new Date(ts).toISOString().slice(0,10)),
+    endDate:String(inp.endDate||""),
+    nextServiceDate:String(inp.nextServiceDate||""),
+    status:["active","maintenance","demobilised"].includes(inp.status)?inp.status:"active",
+    active:true,
+    createdAt:ts,
+    updatedAt:ts,
+    createdBy:String((actor&&actor.name)||"")
+  };
+}
+
+function buildEquipmentLogDoc(input,equip,actor,nowMs){
+  if(!equip||!equip.id)throw new Error("Select an allocated piece of equipment.");
+  const inp=input||{};
+  const date=String(inp.date||"").trim();
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date))throw new Error("Valid utilisation date (YYYY-MM-DD) is required.");
+  const hoursUsed=round2(Math.max(0,Number(inp.hoursUsed)||0));
+  const idleHours=round2(Math.max(0,Number(inp.idleHours)||0));
+  if(hoursUsed<=0&&idleHours<=0&&!inp.maintenanceFlag)throw new Error("Enter working hours, idle hours, or mark a maintenance event.");
+  if(hoursUsed+idleHours>24)throw new Error("Working hours + idle hours cannot exceed 24 hours in a single day.");
+  const fuelLitres=round2(Math.max(0,Number(inp.fuelLitres)||0));
+  const ts=nowMs||Date.now();
+  return {
+    cProjectId:equip.cProjectId,
+    projectCode:equip.projectCode||"",
+    cSiteId:equip.cSiteId||"",
+    siteName:equip.siteName||"",
+    equipmentId:equip.id,
+    equipmentCode:equip.code,
+    equipmentName:equip.name,
+    date,
+    hoursUsed,
+    idleHours,
+    fuelLitres,
+    maintenanceFlag:!!inp.maintenanceFlag,
+    remarks:String(inp.remarks||"").trim().slice(0,250),
+    makerUid:String((actor&&actor.uid)||""),
+    makerName:String((actor&&actor.name)||""),
+    createdAt:ts
+  };
+}
+
+function buildEquipmentCostDoc(input,equip,project,actor,nowMs){
+  if(!equip||!equip.id)throw new Error("Select an allocated piece of equipment.");
+  if(!project||!project.id)throw new Error("Valid construction project is required.");
+  const inp=input||{};
+  const costType=EQUIP_COST_TYPES.includes(inp.costType)?inp.costType:"HIRE_BILL";
+  const rateType=EQUIP_RATE_TYPES.includes(inp.rateType)?inp.rateType:"DAILY";
+  const units=round2(Number(inp.units));
+  const unitRate=round2(Number(inp.unitRate));
+  if(!(units>0))throw new Error("Quantity / hours / days must be greater than zero.");
+  if(!(unitRate>0))throw new Error("Rate (₹) must be greater than zero.");
+  const amount=round2(units*unitRate);
+  const ts=nowMs||Date.now();
+  return {
+    cProjectId:project.id,
+    projectCode:project.code,
+    costCentreCode:project.costCentreCode||("CC-"+project.code),
+    equipmentId:equip.id,
+    equipmentCode:equip.code,
+    equipmentName:equip.name,
+    vendorName:String(inp.vendorName||equip.vendorName||"Equipment Vendor").trim(),
+    date:String(inp.date||new Date(ts).toISOString().slice(0,10)),
+    costType,
+    rateType,
+    units,
+    unitRate,
+    amount,
+    paymentMode:String(inp.paymentMode||"Bank/NEFT"),
+    ref:String(inp.ref||("EQC-"+String(ts).slice(-4))).trim().toUpperCase(),
+    notes:String(inp.notes||"").trim().slice(0,250),
+    linkedExpenseId:null,
+    createdAt:ts,
+    createdBy:String((actor&&actor.name)||""),
+    createdUid:String((actor&&actor.uid)||"")
+  };
+}
+
+function summarizeEquipmentUtilisation(equipList,logsList,costsList,canSeeCosts){
+  const eqs=(equipList||[]).filter(e=>e&&e.active!==false);
+  return eqs.map(e=>{
+    const logs=(logsList||[]).filter(l=>l&&l.equipmentId===e.id);
+    const totalHours=round2(logs.reduce((a,l)=>a+(Number(l.hoursUsed)||0),0));
+    const totalIdle=round2(logs.reduce((a,l)=>a+(Number(l.idleHours)||0),0));
+    const totalFuel=round2(logs.reduce((a,l)=>a+(Number(l.fuelLitres)||0),0));
+    const maintEvents=logs.filter(l=>l.maintenanceFlag).length;
+    const utilPct=(totalHours+totalIdle)>0?Math.round((totalHours/(totalHours+totalIdle))*1000)/10:0;
+    const row={equipmentId:e.id,code:e.code,name:e.name,category:e.category,ownership:e.ownership,siteName:e.siteName,status:e.status,totalHours,totalIdle,totalFuel,maintEvents,utilPct};
+    if(canSeeCosts){
+      const cs=(costsList||[]).filter(c=>c&&c.equipmentId===e.id);
+      row.hireCost=round2(cs.filter(c=>c.costType==="HIRE_BILL").reduce((a,c)=>a+(Number(c.amount)||0),0));
+      row.maintenanceCost=round2(cs.filter(c=>c.costType==="MAINTENANCE").reduce((a,c)=>a+(Number(c.amount)||0),0));
+      row.fuelCost=round2(cs.filter(c=>c.costType==="FUEL").reduce((a,c)=>a+(Number(c.amount)||0),0));
+      row.totalCost=round2(row.hireCost+row.maintenanceCost+row.fuelCost);
+    }
+    return row;
+  });
+}
+
+function buildQualityChecklistDoc(input,project,site,boqItem,maker,nowMs){
+  if(!maker||!maker.uid)throw new Error("Authenticated inspector is required.");
+  if(!project||!project.id)throw new Error("Select a construction project.");
+  if(!site||!site.id)throw new Error("Select a construction site.");
+  const inp=input||{};
+  const title=String(inp.checklistTitle||"").trim();
+  if(!title||title.length<3)throw new Error("Checklist title must be at least 3 characters.");
+  const items=(Array.isArray(inp.items)?inp.items:[]).filter(x=>x&&String(x.check||"").trim()).map(x=>({
+    check:String(x.check).trim().slice(0,180),
+    passFail:x.passFail==="FAIL"?"FAIL":"PASS",
+    remark:String(x.remark||"").trim().slice(0,160)
+  }));
+  if(!items.length)throw new Error("Include at least one inspection check point.");
+  const failCount=items.filter(x=>x.passFail==="FAIL").length;
+  const passCount=items.length-failCount;
+  const ncrRaised=failCount>0||!!inp.ncrRaised;
+  const ts=nowMs||Date.now();
+  return {
+    cProjectId:project.id,
+    projectCode:project.code,
+    cSiteId:site.id,
+    siteName:site.name,
+    boqItemId:boqItem?boqItem.id:"",
+    boqItemCode:boqItem?boqItem.itemCode:"",
+    stage:MB_STAGES.includes(inp.stage)?inp.stage:MB_STAGES[1],
+    date:String(inp.date||new Date(ts).toISOString().slice(0,10)),
+    qcNo:String(inp.qcNo||("QC-"+String(ts).slice(-5))).trim().toUpperCase(),
+    checklistTitle:title.slice(0,140),
+    locationZone:String(inp.locationZone||"").trim().slice(0,140),
+    items,
+    passCount,
+    failCount,
+    ncrRaised,
+    ncrSeverity:ncrRaised?(SNAG_SEVERITIES.includes(inp.ncrSeverity)?inp.ncrSeverity:"major"):"",
+    correctiveAction:String(inp.correctiveAction||"").trim().slice(0,300),
+    status:ncrRaised?"open_ncr":"passed",
+    makerUid:maker.uid,
+    makerName:String(maker.name||""),
+    closedBy:"",
+    closedUid:null,
+    closedAt:null,
+    createdAt:ts,
+    updatedAt:ts
+  };
+}
+
+function evaluateNcrClosure(qc,actor,correctiveAction,nowMs){
+  if(!qc)throw new Error("Quality inspection not found.");
+  if(qc.status!=="open_ncr")throw new Error("Only open NCR records can be closed (current: "+qc.status+").");
+  if(!actor||!actor.uid)throw new Error("Authenticated verifier is required.");
+  if(!canInspectQuality(actor))throw new Error("Only Admin, Project Manager, or Site Engineer can close NCRs.");
+  if(qc.makerUid===actor.uid)throw new Error("Maker-checker violation: a different engineer/PM must verify and close this NCR.");
+  const act=String(correctiveAction||"").trim();
+  if(!act||act.length<4)throw new Error("Corrective action verification notes are mandatory to close an NCR.");
+  const ts=nowMs||Date.now();
+  return {status:"closed",correctiveAction:act.slice(0,300),closedBy:String(actor.name||""),closedUid:actor.uid,closedAt:ts,updatedAt:ts};
+}
+
+function buildSnagDoc(input,project,site,maker,existingSnags,nowMs){
+  if(!maker||!maker.uid)throw new Error("Authenticated user is required.");
+  if(!project||!project.id)throw new Error("Select a construction project.");
+  if(!site||!site.id)throw new Error("Select a construction site.");
+  const inp=input||{};
+  const locationTag=String(inp.locationTag||"").trim();
+  const description=String(inp.description||"").trim();
+  if(!locationTag||locationTag.length<2)throw new Error("Location / Flat / Grid tag is required.");
+  if(!description||description.length<4)throw new Error("Snag / defect description must be at least 4 characters.");
+  const att=sanitizeDocAttachment(inp.docUrl,inp.photoThumb);
+  const ts=nowMs||Date.now();
+  const count=(existingSnags||[]).filter(s=>s&&s.cProjectId===project.id).length;
+  return {
+    cProjectId:project.id,
+    projectCode:project.code,
+    cSiteId:site.id,
+    siteName:site.name,
+    snagNo:String(inp.snagNo||(`SNG-${String(count+1).padStart(4,"0")}`)).trim().toUpperCase(),
+    locationTag:locationTag.slice(0,120),
+    trade:String(inp.trade||"Civil / Finishing").trim().slice(0,60),
+    description:description.slice(0,300),
+    severity:SNAG_SEVERITIES.includes(inp.severity)?inp.severity:"minor",
+    assignedTo:String(inp.assignedTo||"Unassigned").trim().slice(0,120),
+    targetDate:String(inp.targetDate||""),
+    docUrl:att.docUrl,
+    photoThumb:att.photoThumb,
+    status:"open",
+    rectificationNotes:"",
+    rectifiedBy:"",
+    rectifiedAt:null,
+    closedBy:"",
+    closedUid:null,
+    closedAt:null,
+    makerUid:maker.uid,
+    makerName:String(maker.name||""),
+    createdAt:ts,
+    updatedAt:ts
+  };
+}
+
+function evaluateSnagTransition(snag,actor,nextStatus,notes,nowMs){
+  if(!snag)throw new Error("Snag record not found.");
+  if(!actor||!actor.uid)throw new Error("Authenticated user is required.");
+  if(snag.status==="closed")throw new Error("Closed snag cannot be modified.");
+  const ts=nowMs||Date.now();
+  const cleanNotes=String(notes||"").trim().slice(0,250);
+  if(nextStatus==="rectified"){
+    if(snag.status!=="open")throw new Error("Only open snags can be marked rectified.");
+    return {status:"rectified",rectificationNotes:cleanNotes||"Rectified on site",rectifiedBy:String(actor.name||""),rectifiedAt:ts,updatedAt:ts};
+  }
+  if(nextStatus==="closed"){
+    if(!canInspectQuality(actor))throw new Error("Only Admin, Project Manager, or Site Engineer can verify and close snags.");
+    return {status:"closed",closedBy:String(actor.name||""),closedUid:actor.uid,closedAt:ts,updatedAt:ts};
+  }
+  throw new Error("Unsupported snag transition: "+nextStatus);
+}
+
+function buildSafetyIncidentDoc(input,project,site,reporter,existingInc,nowMs){
+  if(!reporter||!reporter.uid)throw new Error("Authenticated reporter is required.");
+  if(!project||!project.id)throw new Error("Select a construction project.");
+  if(!site||!site.id)throw new Error("Select a construction site.");
+  const inp=input||{};
+  const date=String(inp.date||"").trim();
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date))throw new Error("Valid incident date (YYYY-MM-DD) is required.");
+  const description=String(inp.description||"").trim();
+  if(!description||description.length<5)throw new Error("Incident description must be at least 5 characters.");
+  const ts=nowMs||Date.now();
+  const count=(existingInc||[]).filter(i=>i&&i.cProjectId===project.id).length;
+  return {
+    cProjectId:project.id,
+    projectCode:project.code,
+    cSiteId:site.id,
+    siteName:site.name,
+    incidentNo:String(inp.incidentNo||(`SAF-${String(count+1).padStart(4,"0")}`)).trim().toUpperCase(),
+    date,
+    category:String(inp.category||SAFETY_CATEGORIES[0]).trim(),
+    severity:SAFETY_SEVERITIES.includes(inp.severity)?inp.severity:"near_miss",
+    description:description.slice(0,350),
+    immediateAction:String(inp.immediateAction||"").trim().slice(0,250),
+    rootCause:"",
+    correctiveAction:"",
+    status:"open",
+    reportedUid:reporter.uid,
+    reportedBy:String(reporter.name||""),
+    closedBy:"",
+    closedUid:null,
+    closedAt:null,
+    createdAt:ts,
+    updatedAt:ts
+  };
+}
+
+function evaluateSafetyClosure(inc,actor,rootCause,correctiveAction,nowMs){
+  if(!inc)throw new Error("Safety incident not found.");
+  if(inc.status==="closed")throw new Error("Safety incident is already closed.");
+  if(!actor||!actor.uid)throw new Error("Authenticated user is required.");
+  if(!canInspectQuality(actor))throw new Error("Only Admin, Project Manager, or Site Engineer can close safety incidents.");
+  const rc=String(rootCause||"").trim(),ca=String(correctiveAction||"").trim();
+  if(rc.length<4||ca.length<4)throw new Error("Both root cause and corrective action are mandatory to close a safety incident.");
+  const ts=nowMs||Date.now();
+  return {status:"closed",rootCause:rc.slice(0,250),correctiveAction:ca.slice(0,300),closedBy:String(actor.name||""),closedUid:actor.uid,closedAt:ts,updatedAt:ts};
+}
+
+function buildDrawingRevisionDoc(input,project,existingDrawings,actor,nowMs){
+  if(!project||!project.id)throw new Error("Select a construction project.");
+  const inp=input||{};
+  const drawingNo=String(inp.drawingNo||"").trim().toUpperCase();
+  const title=String(inp.title||"").trim();
+  if(!drawingNo||drawingNo.length<2)throw new Error("Drawing number is required (e.g. STR-101).");
+  if(!title||title.length<3)throw new Error("Drawing title must be at least 3 characters.");
+  const att=sanitizeDocAttachment(inp.docUrl,"");
+  const prior=(existingDrawings||[]).filter(d=>d&&d.cProjectId===project.id&&String(d.drawingNo||"").toUpperCase()===drawingNo);
+  const maxRev=prior.reduce((m,d)=>Math.max(m,Number(d.revNum??-1)),-1);
+  const nextRevNum=maxRev+1;
+  const revLabel="R"+nextRevNum;
+  const ts=nowMs||Date.now();
+  return {
+    doc:{
+      cProjectId:project.id,
+      projectCode:project.code,
+      drawingNo,
+      discipline:DRAWING_DISCIPLINES.includes(inp.discipline)?inp.discipline:DRAWING_DISCIPLINES[0],
+      title:title.slice(0,160),
+      revNum:nextRevNum,
+      revNo:revLabel,
+      isLatest:true,
+      status:"current",
+      docUrl:att.docUrl,
+      issuedBy:String(inp.issuedBy||project.architect||project.consultant||"").trim().slice(0,120),
+      issuedDate:String(inp.issuedDate||new Date(ts).toISOString().slice(0,10)),
+      notes:String(inp.notes||"").trim().slice(0,250),
+      createdAt:ts,
+      updatedAt:ts,
+      uploadedBy:String((actor&&actor.name)||"")
+    },
+    supersededIds:prior.filter(d=>d.isLatest).map(d=>d.id)
+  };
+}
+
+function buildDemoEquipQualityData(nowMs){
+  const t=nowMs||Date.now();
+  const cEquipment=[
+    {id:"EQ_DEMO_1",cProjectId:"CP_DEMO_1",projectCode:"PRJ-26-01",cSiteId:"CS_DEMO_1",siteName:"Tower A Site Store",code:"EQ-TC-01",name:"Potain MC85B Tower Crane (5T)",category:"Tower Crane",ownership:"HIRED",vendorName:"Deccan Crane Rentals",regNo:"KA-01-TC-884",startDate:"2026-06-01",endDate:"2027-06-30",nextServiceDate:"2026-12-20",status:"active",active:true,createdAt:t-86400000*45},
+    {id:"EQ_DEMO_2",cProjectId:"CP_DEMO_1",projectCode:"PRJ-26-01",cSiteId:"CS_DEMO_1",siteName:"Tower A Site Store",code:"EQ-BP-02",name:"Schwing S36X Concrete Boom Pump",category:"Concrete Boom Pump",ownership:"HIRED",vendorName:"UltraBuild Equipment Hire",regNo:"KA-05-BP-210",startDate:"2026-07-01",endDate:"",nextServiceDate:"2026-12-15",status:"active",active:true,createdAt:t-86400000*30},
+    {id:"EQ_DEMO_3",cProjectId:"CP_DEMO_1",projectCode:"PRJ-26-01",cSiteId:"CS_DEMO_1",siteName:"Tower A Site Store",code:"EQ-DG-03",name:"Kirloskar 125 kVA Silent DG Set",category:"DG Set / Generator",ownership:"OWNED",vendorName:"Owned Fleet",regNo:"DG-125-03",startDate:"2026-04-01",endDate:"",nextServiceDate:"2026-12-10",status:"active",active:true,createdAt:t-86400000*55}
+  ];
+  const cEquipLogs=[
+    {id:"EQL_1",cProjectId:"CP_DEMO_1",projectCode:"PRJ-26-01",cSiteId:"CS_DEMO_1",siteName:"Tower A Site Store",equipmentId:"EQ_DEMO_1",equipmentCode:"EQ-TC-01",equipmentName:"Potain MC85B Tower Crane (5T)",date:"2026-12-03",hoursUsed:9.5,idleHours:1.5,fuelLitres:0,maintenanceFlag:false,remarks:"Rebar bundle hoisting to 6th floor",makerUid:"u_demo_supv",makerName:"Manoj (Supervisor)",createdAt:t-86400000*2},
+    {id:"EQL_2",cProjectId:"CP_DEMO_1",projectCode:"PRJ-26-01",cSiteId:"CS_DEMO_1",siteName:"Tower A Site Store",equipmentId:"EQ_DEMO_2",equipmentCode:"EQ-BP-02",equipmentName:"Schwing S36X Concrete Boom Pump",date:"2026-12-03",hoursUsed:7,idleHours:1,fuelLitres:68,maintenanceFlag:false,remarks:"5th floor east wing M30 slab pour",makerUid:"u_demo_eng",makerName:"Karthik (Site Eng)",createdAt:t-86400000*2},
+    {id:"EQL_3",cProjectId:"CP_DEMO_1",projectCode:"PRJ-26-01",cSiteId:"CS_DEMO_1",siteName:"Tower A Site Store",equipmentId:"EQ_DEMO_3",equipmentCode:"EQ-DG-03",equipmentName:"Kirloskar 125 kVA Silent DG Set",date:"2026-12-04",hoursUsed:6,idleHours:2,fuelLitres:82,maintenanceFlag:true,remarks:"Scheduled oil & air filter replacement",makerUid:"u_demo_supv",makerName:"Manoj (Supervisor)",createdAt:t-86400000*1}
+  ];
+  const cEquipCosts=[
+    {id:"EQC_1",cProjectId:"CP_DEMO_1",projectCode:"PRJ-26-01",costCentreCode:"CC-PRJ-26-01",equipmentId:"EQ_DEMO_1",equipmentCode:"EQ-TC-01",equipmentName:"Potain MC85B Tower Crane (5T)",vendorName:"Deccan Crane Rentals",date:"2026-11-30",costType:"HIRE_BILL",rateType:"MONTHLY",units:1,unitRate:245000,amount:245000,paymentMode:"Bank/NEFT",ref:"TCR-NOV-26",notes:"November monthly crane hire with operator",linkedExpenseId:"EXP_EQ_1",createdAt:t-86400000*5,createdBy:"Demo Owner"},
+    {id:"EQC_2",cProjectId:"CP_DEMO_1",projectCode:"PRJ-26-01",costCentreCode:"CC-PRJ-26-01",equipmentId:"EQ_DEMO_3",equipmentCode:"EQ-DG-03",equipmentName:"Kirloskar 125 kVA Silent DG Set",vendorName:"Kirloskar Service Care",date:"2026-12-04",costType:"MAINTENANCE",rateType:"LUMPSUM",units:1,unitRate:18500,amount:18500,paymentMode:"UPI",ref:"DG-SVC-04",notes:"500-hr engine service & filter kit",linkedExpenseId:"EXP_EQ_2",createdAt:t-86400000*1,createdBy:"Demo Owner"}
+  ];
+  const cQualChecks=[
+    {id:"QC_DEMO_1",cProjectId:"CP_DEMO_1",projectCode:"PRJ-26-01",cSiteId:"CS_DEMO_1",siteName:"Tower A Site Store",boqItemId:"BOQI_2",boqItemCode:"BOQ-02",stage:"Superstructure",date:"2026-12-03",qcNo:"QC-2601",checklistTitle:"RCC Slab Pour — 5th Floor East Wing",locationZone:"Tower A Grid A1–D6",items:[{check:"Shuttering plumb & prop bracing checked",passFail:"PASS",remark:"Verified"},{check:"Rebar spacing, lap length & cover blocks verified",passFail:"PASS",remark:"25mm cover ok"},{check:"Concrete slump test within IS 456 tolerance",passFail:"PASS",remark:"105mm slump"}],passCount:3,failCount:0,ncrRaised:false,ncrSeverity:"",correctiveAction:"",status:"passed",makerUid:"u_demo_eng",makerName:"Karthik (Site Eng)",closedBy:"",closedUid:null,closedAt:null,createdAt:t-86400000*2},
+    {id:"QC_DEMO_2",cProjectId:"CP_DEMO_1",projectCode:"PRJ-26-01",cSiteId:"CS_DEMO_1",siteName:"Tower A Site Store",boqItemId:"BOQI_5",boqItemCode:"BOQ-05",stage:"Waterproofing",date:"2026-12-04",qcNo:"QC-2602",checklistTitle:"Sunken Toilet Waterproofing — 2nd Floor Flat 202",locationZone:"Tower A Flat 202 Master Bath",items:[{check:"Surface cleaned & crack-grouted",passFail:"PASS",remark:"Done"},{check:"Corner fillet / coving sealed",passFail:"FAIL",remark:"Pinholes found near Nahani trap"},{check:"72-hr pond test",passFail:"FAIL",remark:"Minor damp patch on soffit below"}],passCount:1,failCount:2,ncrRaised:true,ncrSeverity:"major",correctiveAction:"Re-grout trap sleeve with non-shrink epoxy mortar and repeat 72-hr pond test",status:"open_ncr",makerUid:"u_demo_eng",makerName:"Karthik (Site Eng)",closedBy:"",closedUid:null,closedAt:null,createdAt:t-86400000*1}
+  ];
+  const cSnags=[
+    {id:"SNG_DEMO_1",cProjectId:"CP_DEMO_1",projectCode:"PRJ-26-01",cSiteId:"CS_DEMO_1",siteName:"Tower A Site Store",snagNo:"SNG-0001",locationTag:"Tower A — Flat 101 Living Room",trade:"AAC Blockwork & Plaster",description:"Honeycombing & 12mm plumb deviation near balcony lintel",severity:"major",assignedTo:"Sri Lakshmi Masonry Works",targetDate:"2026-12-10",docUrl:"",photoThumb:"",status:"open",rectificationNotes:"",rectifiedBy:"",rectifiedAt:null,closedBy:"",closedUid:null,closedAt:null,makerUid:"u_demo_eng",makerName:"Karthik (Site Eng)",createdAt:t-86400000*3},
+    {id:"SNG_DEMO_2",cProjectId:"CP_DEMO_1",projectCode:"PRJ-26-01",cSiteId:"CS_DEMO_1",siteName:"Tower A Site Store",snagNo:"SNG-0002",locationTag:"Tower A — Basement Ramp Wall",trade:"RCC & Civil Structure",description:"Tie-rod cone holes left unsealed on retaining wall",severity:"minor",assignedTo:"BuildRight Infra Contractors",targetDate:"2026-12-08",docUrl:"",photoThumb:"",status:"rectified",rectificationNotes:"Plugged with waterproof non-shrink grout",rectifiedBy:"BuildRight Supervisor",rectifiedAt:t-3600000*8,closedBy:"",closedUid:null,closedAt:null,makerUid:"u_demo_supv",makerName:"Manoj (Supervisor)",createdAt:t-86400000*4}
+  ];
+  const cSafetyInc=[
+    {id:"SAF_DEMO_1",cProjectId:"CP_DEMO_1",projectCode:"PRJ-26-01",cSiteId:"CS_DEMO_1",siteName:"Tower A Site Store",incidentNo:"SAF-0001",date:"2026-12-04",category:"Working at Height",severity:"near_miss",description:"Loose shuttering clamp dropped from 5th floor edge into cordoned safety net",immediateAction:"Work paused on edge bay; safety net cleared and inspected",rootCause:"",correctiveAction:"",status:"open",reportedUid:"u_demo_supv",reportedBy:"Manoj (Supervisor)",closedBy:"",closedUid:null,closedAt:null,createdAt:t-86400000*1}
+  ];
+  const cDrawings=[
+    {id:"DWG_DEMO_1",cProjectId:"CP_DEMO_1",projectCode:"PRJ-26-01",drawingNo:"STR-205",discipline:"Structural",title:"Tower A — 5th & 6th Floor Typical Slab Reinforcement Layout",revNum:0,revNo:"R0",isLatest:false,status:"superseded",docUrl:"https://drive.google.com/file/d/demo-str205-r0",issuedBy:"Apex Structural Consultants",issuedDate:"2026-10-12",notes:"Initial GFC issue",createdAt:t-86400000*50,uploadedBy:"Demo Owner"},
+    {id:"DWG_DEMO_2",cProjectId:"CP_DEMO_1",projectCode:"PRJ-26-01",drawingNo:"STR-205",discipline:"Structural",title:"Tower A — 5th & 6th Floor Typical Slab Reinforcement Layout (Revised Balcony Cantilever)",revNum:1,revNo:"R1",isLatest:true,status:"current",docUrl:"https://drive.google.com/file/d/demo-str205-r1",issuedBy:"Apex Structural Consultants",issuedDate:"2026-11-28",notes:"Added 12mm top extra bars at balcony cantilever per site RFI-09",createdAt:t-86400000*7,uploadedBy:"Demo Owner"},
+    {id:"DWG_DEMO_3",cProjectId:"CP_DEMO_1",projectCode:"PRJ-26-01",drawingNo:"ARC-102",discipline:"Architectural",title:"Tower A — Typical Floor Masonry & Door-Window Schedule",revNum:0,revNo:"R0",isLatest:true,status:"current",docUrl:"https://drive.google.com/file/d/demo-arc102-r0",issuedBy:"Studio Form Architects",issuedDate:"2026-10-05",notes:"Good for Construction (GFC)",createdAt:t-86400000*55,uploadedBy:"Demo Owner"}
+  ];
+  return {cEquipment,cEquipLogs,cEquipCosts,cQualChecks,cSnags,cSafetyInc,cDrawings};
+}
+/*PURE_BF6-END*/
+
+/* ---------- BUILD 6 UI: EQUIPMENT, QUALITY CHECKLISTS/NCR, SNAGS, SAFETY & DRAWINGS ---------- */
+window.openProjectEquipment=pid=>{cEqProjSel=pid;cEqSub="alloc";goTab("cEquipment")};
+window.openProjectQuality=pid=>{cQualProjSel=pid;cQualSub="qc";goTab("cQuality")};
+
+function cEquipmentView(){
+  if(!has("construction"))return `<div class="card"><h2>Construction Management Not Enabled</h2></div>`;
+  const visProjs=visibleConstructionProjects(me,cProjects);
+  if(!visProjs.length)return `<div class="card"><h2>Equipment &amp; Machinery</h2><p class="mut">No construction projects assigned or created yet.</p></div>`;
+  if(!cEqProjSel||!visProjs.some(p=>p.id===cEqProjSel))cEqProjSel=visProjs[0].id;
+  const prj=visProjs.find(p=>p.id===cEqProjSel);
+  const pSites=(cSites||[]).filter(s=>s.cProjectId===prj.id);
+  const pEq=(cEquipment||[]).filter(e=>e.cProjectId===prj.id);
+  const pLogs=(cEquipLogs||[]).filter(l=>l.cProjectId===prj.id);
+  const pCosts=(cEquipCosts||[]).filter(c=>c.cProjectId===prj.id);
+  const canFin=canViewConstructionCosts(me);
+  const utilSummary=summarizeEquipmentUtilisation(pEq,pLogs,pCosts,canFin);
+  const totalCostSum=canFin?utilSummary.reduce((a,x)=>a+(Number(x.totalCost)||0),0):0;
+
+  const hdr=`<div class="card">
+    <div class="row" style="margin:0 0 8px;justify-content:space-between;align-items:center">
+      <div><h2 style="margin:0">Equipment Allocation, Utilisation &amp; Hire Costs</h2>
+      <p class="mut" style="margin:4px 0 0">Track owned &amp; hired machinery hours, fuel, and maintenance. Hire &amp; maintenance bills post atomically into BuildFlow-ERP <b>Expenses</b> under Cost Centre <b>${esc(prj.costCentreCode)}</b>.</p></div>
+      <div class="row" style="margin:0;gap:6px">
+        <button class="b ${cEqSub==="alloc"?"":"s"}" style="padding:6px 10px;min-height:36px" onclick="cEqSub='alloc';draw()">Fleet &amp; Utilisation (${pEq.length})</button>
+        ${canFin?`<button class="b ${cEqSub==="costs"?"":"s"}" style="padding:6px 10px;min-height:36px" onclick="cEqSub='costs';draw()">Hire &amp; Maintenance Costs (${pCosts.length})</button>`:""}
+        <button class="b s" style="padding:6px 10px;min-height:36px" onclick="exportEquipmentCsv('${esc(prj.id)}')">Export CSV</button>
+      </div>
+    </div>
+    <div class="g">
+      <div><label>Construction Project</label><select onchange="cEqProjSel=this.value;draw()">${visProjs.map(p=>`<option value="${esc(p.id)}" ${p.id===prj.id?"selected":""}>${esc(p.code)} — ${esc(p.name)}</option>`).join("")}</select></div>
+    </div>
+    ${!canFin?`<div class="msg" style="margin-top:8px">Role <b>${esc(ROLES[me.role]||me.role)}</b>: Fleet allocation and daily log view active. Equipment hire rates and rupee costs are masked by role policy.</div>`:""}
+  </div>`;
+
+  if(cEqSub==="costs"&&canFin){
+    return hdr+`<div class="card"><h2>Record Equipment Hire, Maintenance or Fuel Cost (Posts to Core Expenses)</h2>
+      <div class="g">
+        <div><label>Equipment *</label><select id="eqc_eq">${pEq.map(e=>`<option value="${esc(e.id)}">${esc(e.code)} — ${esc(e.name)} (${esc(e.ownership)})</option>`).join("")||`<option value="">Allocate equipment first</option>`}</select></div>
+        <div><label>Cost Type</label><select id="eqc_type">${EQUIP_COST_TYPES.map(t=>`<option value="${t}">${t.replace("_"," ")}</option>`).join("")}</select></div>
+        <div><label>Billing Basis</label><select id="eqc_rt">${EQUIP_RATE_TYPES.map(t=>`<option value="${t}">${t}</option>`).join("")}</select></div>
+        <div><label>Units (Hrs / Days / Months) *</label><input id="eqc_units" type="number" min="0.01" step="0.01" value="1"></div>
+        <div><label>Rate (₹ per unit) *</label><input id="eqc_rate" type="number" min="1" step="0.01"></div>
+        <div><label>Date</label><input id="eqc_dt" type="date" value="${today()}"></div>
+        <div><label>Payment Mode</label><select id="eqc_mode">${EXPENSE_MODES.map(m=>`<option value="${esc(m)}">${esc(m)}</option>`).join("")}</select></div>
+        <div><label>Bill / Invoice Ref</label><input id="eqc_ref" placeholder="e.g. HIRE-DEC-01"></div>
+        <div style="grid-column:1/-1"><label>Notes / Maintenance Detail</label><input id="eqc_notes" placeholder="e.g. Monthly hire bill / hydraulic seal replacement"></div>
+      </div>
+      <div class="row sticky-acts"><button class="b" ${pEq.length?"":"disabled"} onclick="saveEquipmentCost('${esc(prj.id)}')">Save Cost &amp; Post to Expenses</button></div>
+    </div>
+    <div class="card"><h2>Equipment Cost Register (${pCosts.length} · Total ₹${fmt(totalCostSum)})</h2>
+      <div class="tw"><table><tr><th>Date / Ref</th><th>Equipment</th><th>Vendor</th><th>Type &amp; Basis</th><th>Units × Rate</th><th>Amount (₹)</th><th>Mode</th><th>Notes</th></tr>
+      ${pCosts.map(c=>`<tr><td><b>${esc(c.ref)}</b><div class="mut">${dfmt(c.date)}</div></td><td><b>${esc(c.equipmentCode)}</b><div class="mut">${esc(c.equipmentName)}</div></td><td>${esc(c.vendorName||"-")}</td><td><span class="badge">${esc(c.costType)}</span> · ${esc(c.rateType)}</td><td>${fmt(c.units)} × ₹${fmt(c.unitRate)}</td><td class="pay"><b>₹${fmt(c.amount)}</b></td><td>${esc(c.paymentMode)}</td><td style="white-space:normal">${esc(c.notes||"-")}</td></tr>`).join("")||`<tr><td colspan="8"><div class="empty-st">No equipment hire or maintenance costs logged yet.</div></td></tr>`}
+      </table></div>
+    </div>`;
+  }
+
+  return hdr+`<div class="g">
+    ${canManageEquipment(me)&&pSites.length?`<div class="card"><h2>Allocate Machinery / Equipment to Site</h2>
+      <div class="g">
+        <div><label>Equipment Code *</label><input id="eq_code" placeholder="e.g. EQ-TC-04"></div>
+        <div><label>Equipment Name / Model *</label><input id="eq_name" placeholder="e.g. JCB 3DX Backhoe Loader"></div>
+        <div><label>Category</label><select id="eq_cat">${EQUIP_CATEGORIES.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join("")}</select></div>
+        <div><label>Site *</label><select id="eq_site">${pSites.map(s=>`<option value="${esc(s.id)}">${esc(s.code)} — ${esc(s.name)}</option>`).join("")}</select></div>
+        <div><label>Ownership</label><select id="eq_own"><option value="HIRED">Hired / Rented</option><option value="OWNED">Company Owned</option></select></div>
+        <div><label>Hire Vendor (if Hired)</label><input id="eq_vend" placeholder="Agency name"></div>
+        <div><label>Reg / Serial No.</label><input id="eq_reg" placeholder="e.g. KA-01-XX-9999"></div>
+        <div><label>Next Service Due</label><input id="eq_svc" type="date"></div>
+      </div>
+      <div class="row"><button class="b" onclick="saveEquipmentAllocation('${esc(prj.id)}')">Allocate Equipment</button></div>
+    </div>`:""}
+    ${canLogEquipment(me)&&pEq.length?`<div class="card"><h2>Log Daily Utilisation &amp; Maintenance</h2>
+      <div class="g">
+        <div><label>Equipment *</label><select id="eql_eq">${pEq.map(e=>`<option value="${esc(e.id)}">${esc(e.code)} — ${esc(e.name)}</option>`).join("")}</select></div>
+        <div><label>Date *</label><input id="eql_dt" type="date" value="${today()}"></div>
+        <div><label>Working Hours</label><input id="eql_hrs" type="number" min="0" max="24" step="0.5" value="8"></div>
+        <div><label>Idle / Breakdown Hours</label><input id="eql_idle" type="number" min="0" max="24" step="0.5" value="0"></div>
+        <div><label>Diesel / Fuel (Litres)</label><input id="eql_fuel" type="number" min="0" step="0.5" value="0"></div>
+        <div style="align-self:end"><label class="chk"><input type="checkbox" id="eql_maint"> Maintenance / Repair Event</label></div>
+        <div style="grid-column:1/-1"><label>Activity / Remarks</label><input id="eql_rem" placeholder="Work done or breakdown note"></div>
+      </div>
+      <div class="row"><button class="b s" onclick="saveEquipmentLog()">Log Daily Utilisation</button></div>
+    </div>`:""}
+  </div>
+  <div class="card"><h2>Allocated Fleet &amp; Utilisation Summary (${utilSummary.length})</h2>
+    <div class="tw"><table><tr><th>Code &amp; Equipment</th><th>Category &amp; Site</th><th>Ownership</th><th>Work / Idle Hrs</th><th>Util %</th><th>Fuel (L)</th><th>Maint.</th>${canFin?"<th>Hire + Maint Cost</th>":""}<th>Status</th></tr>
+    ${utilSummary.map(u=>`<tr><td><b>${esc(u.code)}</b><div class="mut">${esc(u.name)}</div></td><td>${esc(u.category)}<div class="mut">${esc(u.siteName)}</div></td><td><span class="badge">${esc(u.ownership)}</span></td><td><b>${fmt(u.totalHours)}h</b> / ${fmt(u.totalIdle)}h</td><td><span class="badge ${u.utilPct>=70?"ok":"w"}">${u.utilPct}%</span></td><td>${fmt(u.totalFuel)} L</td><td>${u.maintEvents}</td>${canFin?`<td class="pay"><b>₹${fmt(u.totalCost)}</b><div class="mut">Hire ₹${fmt(u.hireCost)} · Mnt ₹${fmt(u.maintenanceCost)}</div></td>`:""}<td><span class="badge ${u.status==="active"?"ok":"w"}">${esc(u.status)}</span></td></tr>`).join("")||`<tr><td colspan="${canFin?9:8}"><div class="empty-st">No machinery allocated to this project yet.</div></td></tr>`}
+    </table></div>
+  </div>`;
+}
+
+window.saveEquipmentAllocation=async projectId=>{
+  if(!canManageEquipment(me))return say("You do not have permission to allocate equipment.",true);
+  const prj=cProjects.find(x=>x.id===projectId),site=cSites.find(x=>x.id===gv("eq_site"));
+  let doc;
+  try{
+    doc=buildEquipmentAllocationDoc({code:gv("eq_code"),name:gv("eq_name"),category:gv("eq_cat"),ownership:gv("eq_own"),vendorName:gv("eq_vend"),regNo:gv("eq_reg"),nextServiceDate:gv("eq_svc")},prj,site,me,Date.now());
+  }catch(e){return say(e.message,true)}
+  if(demoMode){cEquipment.unshift({id:"EQ_"+Date.now(),...doc});draw();return say(`Demo Mode: Allocated ${doc.code}.`)}
+  try{
+    await O("c_equipment").add(doc);
+    await audit("Allocated","Equipment",doc.code,`${doc.name} -> ${doc.siteName}`);
+    await reloadCollections(["construction"]);
+    say(`Equipment ${doc.code} allocated to ${doc.siteName}.`);
+  }catch(e){err(e)}
+};
+
+window.saveEquipmentLog=async()=>{
+  if(!canLogEquipment(me))return say("You do not have permission to log equipment utilisation.",true);
+  const eq=cEquipment.find(x=>x.id===gv("eql_eq"));
+  let doc;
+  try{
+    doc=buildEquipmentLogDoc({date:gv("eql_dt"),hoursUsed:gv("eql_hrs"),idleHours:gv("eql_idle"),fuelLitres:gv("eql_fuel"),maintenanceFlag:!!($("#eql_maint")&&$("#eql_maint").checked),remarks:gv("eql_rem")},eq,me,Date.now());
+  }catch(e){return say(e.message,true)}
+  if(demoMode){cEquipLogs.unshift({id:"EQL_"+Date.now(),...doc});draw();return say(`Demo Mode: Logged ${doc.hoursUsed}h for ${doc.equipmentCode}.`)}
+  try{
+    await O("c_equipment_logs").add(doc);
+    await audit("Logged","Equipment Utilisation",doc.equipmentCode,`${doc.hoursUsed}h work / ${doc.idleHours}h idle · ${doc.fuelLitres}L`);
+    await reloadCollections(["construction"]);
+    say(`Utilisation logged for ${doc.equipmentCode}.`);
+  }catch(e){err(e)}
+};
+
+window.saveEquipmentCost=async projectId=>{
+  if(!canViewConstructionCosts(me))return say("Financial access required to record equipment costs.",true);
+  const prj=cProjects.find(x=>x.id===projectId),eq=cEquipment.find(x=>x.id===gv("eqc_eq"));
+  const ts=Date.now();
+  let costDoc;
+  try{
+    costDoc=buildEquipmentCostDoc({costType:gv("eqc_type"),rateType:gv("eqc_rt"),units:gv("eqc_units"),unitRate:gv("eqc_rate"),date:gv("eqc_dt"),paymentMode:gv("eqc_mode"),ref:gv("eqc_ref"),notes:gv("eqc_notes")},eq,prj,me,ts);
+  }catch(e){return say(e.message,true)}
+  const expDoc=buildExpenseDoc({
+    date:costDoc.date,category:costDoc.costType==="MAINTENANCE"?"Equipment Maintenance":"Equipment Hire & Fuel",
+    mode:costDoc.paymentMode,amount:costDoc.amount,ref:costDoc.ref,gstEligible:false,gstPct:0,
+    notes:`${costDoc.equipmentCode} (${costDoc.vendorName}) · ${costDoc.units} ${costDoc.rateType} × ₹${fmt(costDoc.unitRate)}${costDoc.notes?" · "+costDoc.notes:""}`
+  },me,ts);
+  expDoc.cProjectId=projectId;expDoc.costCentreCode=costDoc.costCentreCode;
+
+  if(demoMode){
+    const expId="EXP_EQ_"+ts;
+    costDoc.linkedExpenseId=expId;
+    expenses.unshift({id:expId,...expDoc});
+    cEquipCosts.unshift({id:"EQC_"+ts,...costDoc});
+    draw();return say(`Demo Mode: Recorded ₹${fmt(costDoc.amount)} (${costDoc.costType}) and posted to Expenses.`);
+  }
+  try{
+    const lk=await withLock("saveEqCost",async()=>{
+      const b=db.batch();
+      const expRef=O("expenses").doc();
+      const costRef=O("c_equipment_costs").doc();
+      costDoc.linkedExpenseId=expRef.id;
+      expDoc.equipmentCostId=costRef.id;
+      b.set(expRef,expDoc);
+      b.set(costRef,costDoc);
+      await b.commit();
+      await audit("Recorded","Equipment Cost",costDoc.ref,`${costDoc.equipmentCode} · ₹${fmt(costDoc.amount)} (${costDoc.costType})`);
+      await reloadCollections(["expenses","construction"]);
+      say(`Equipment cost ₹${fmt(costDoc.amount)} recorded and posted to Expenses.`);
+    });
+    if(lk.locked)return say("Save already in progress…",false);
+  }catch(e){err(e)}
+};
+
+window.exportEquipmentCsv=projectId=>{
+  const prj=cProjects.find(x=>x.id===projectId)||{code:"PRJ"};
+  const canFin=canViewConstructionCosts(me);
+  const rows=summarizeEquipmentUtilisation(cEquipment.filter(e=>e.cProjectId===projectId),cEquipLogs,cEquipCosts,canFin);
+  const hdr=canFin?["Code","Name","Category","Ownership","Site","Work Hrs","Idle Hrs","Util %","Fuel (L)","Maint Events","Hire Cost","Maint Cost","Total Cost","Status"]:["Code","Name","Category","Ownership","Site","Work Hrs","Idle Hrs","Util %","Fuel (L)","Maint Events","Status"];
+  csvDownload(`BuildFlow_Equipment_${prj.code}_${today()}.csv`,hdr,rows.map(u=>canFin?[u.code,u.name,u.category,u.ownership,u.siteName,u.totalHours,u.totalIdle,u.utilPct,u.totalFuel,u.maintEvents,u.hireCost,u.maintenanceCost,u.totalCost,u.status]:[u.code,u.name,u.category,u.ownership,u.siteName,u.totalHours,u.totalIdle,u.utilPct,u.totalFuel,u.maintEvents,u.status]));
+};
+
+function cQualityView(){
+  if(!has("construction"))return `<div class="card"><h2>Construction Management Not Enabled</h2></div>`;
+  const visProjs=visibleConstructionProjects(me,cProjects);
+  if(!visProjs.length)return `<div class="card"><h2>Quality, Snags, Safety &amp; Drawings</h2><p class="mut">No construction projects assigned or created yet.</p></div>`;
+  if(!cQualProjSel||!visProjs.some(p=>p.id===cQualProjSel))cQualProjSel=visProjs[0].id;
+  const prj=visProjs.find(p=>p.id===cQualProjSel);
+  const pSites=(cSites||[]).filter(s=>s.cProjectId===prj.id);
+  const pBoq=(cBoqItems||[]).filter(b=>b.cProjectId===prj.id&&b.active!==false);
+  const pQcs=(cQualChecks||[]).filter(q=>q.cProjectId===prj.id);
+  const pSnags=(cSnags||[]).filter(s=>s.cProjectId===prj.id);
+  const pSafety=(cSafetyInc||[]).filter(i=>i.cProjectId===prj.id);
+  const pDwgs=(cDrawings||[]).filter(d=>d.cProjectId===prj.id);
+  const openNcr=pQcs.filter(q=>q.status==="open_ncr").length;
+  const openSnags=pSnags.filter(s=>s.status!=="closed").length;
+  const openSafety=pSafety.filter(i=>i.status==="open").length;
+
+  const hdr=`<div class="card">
+    <div class="row" style="margin:0 0 8px;justify-content:space-between;align-items:center">
+      <div><h2 style="margin:0">Quality Assurance, Snags, Safety &amp; Drawings</h2>
+      <p class="mut" style="margin:4px 0 0">QA/QC inspection checklists with NCR maker-checker closure, snag/defect tracking, site safety register, and revision-controlled drawings.</p></div>
+      <div class="row" style="margin:0;gap:6px">
+        <button class="b ${cQualSub==="qc"?"":"s"}" style="padding:6px 10px;min-height:36px" onclick="cQualSub='qc';draw()">QC &amp; NCRs ${openNcr?`<span class="badge x">${openNcr} NCR</span>`:`(${pQcs.length})`}</button>
+        <button class="b ${cQualSub==="snags"?"":"s"}" style="padding:6px 10px;min-height:36px" onclick="cQualSub='snags';draw()">Snag Register ${openSnags?`<span class="badge w">${openSnags} open</span>`:`(${pSnags.length})`}</button>
+        <button class="b ${cQualSub==="safety"?"":"s"}" style="padding:6px 10px;min-height:36px" onclick="cQualSub='safety';draw()">Safety ${openSafety?`<span class="badge x">${openSafety} open</span>`:`(${pSafety.length})`}</button>
+        <button class="b ${cQualSub==="drawings"?"":"s"}" style="padding:6px 10px;min-height:36px" onclick="cQualSub='drawings';draw()">Drawings (${pDwgs.filter(d=>d.isLatest).length})</button>
+      </div>
+    </div>
+    <div class="g">
+      <div><label>Construction Project</label><select onchange="cQualProjSel=this.value;draw()">${visProjs.map(p=>`<option value="${esc(p.id)}" ${p.id===prj.id?"selected":""}>${esc(p.code)} — ${esc(p.name)}</option>`).join("")}</select></div>
+    </div>
+  </div>`;
+
+  // SUBVIEW 1: QUALITY CHECKLISTS & NCRs
+  if(cQualSub==="qc"){
+    return hdr+(canInspectQuality(me)&&pSites.length?`<div class="card"><h2>New Quality Inspection Checklist / NCR</h2>
+      <div class="g">
+        <div><label>Template</label><select id="qc_tpl" onchange="fillQcTemplate(this.value)"><option value="">-- Pick Preset Checklist --</option>${Object.keys(QC_TEMPLATES).map(k=>`<option value="${esc(k)}">${esc(k)}</option>`).join("")}</select></div>
+        <div><label>Site *</label><select id="qc_site">${pSites.map(s=>`<option value="${esc(s.id)}">${esc(s.code)} — ${esc(s.name)}</option>`).join("")}</select></div>
+        <div><label>Stage</label><select id="qc_stage">${MB_STAGES.map(st=>`<option value="${esc(st)}">${esc(st)}</option>`).join("")}</select></div>
+        <div><label>Linked BOQ Item</label><select id="qc_boq"><option value="">-- Optional --</option>${pBoq.map(b=>`<option value="${esc(b.id)}">${esc(b.itemCode)} — ${esc(String(b.description||"").slice(0,36))}</option>`).join("")}</select></div>
+        <div><label>Inspection Title *</label><input id="qc_title" placeholder="e.g. 6th Floor Slab Pre-Pour Check"></div>
+        <div><label>Location / Zone</label><input id="qc_zone" placeholder="e.g. Tower A Grid B1-E4"></div>
+        <div><label>Check 1 (Description)</label><input id="qc_c1" placeholder="e.g. Rebar cover & spacing verified"></div>
+        <div><label>Check 1 Result</label><select id="qc_r1"><option value="PASS">PASS</option><option value="FAIL">FAIL (Raises NCR)</option></select></div>
+        <div><label>Check 2 (Description)</label><input id="qc_c2" placeholder="e.g. Shuttering plumb & bracing"></div>
+        <div><label>Check 2 Result</label><select id="qc_r2"><option value="PASS">PASS</option><option value="FAIL">FAIL (Raises NCR)</option></select></div>
+        <div><label>Check 3 (Description)</label><input id="qc_c3" placeholder="e.g. Slump / Cube test / Pond test"></div>
+        <div><label>Check 3 Result</label><select id="qc_r3"><option value="PASS">PASS</option><option value="FAIL">FAIL (Raises NCR)</option></select></div>
+        <div><label>NCR Severity (if any FAIL)</label><select id="qc_sev">${SNAG_SEVERITIES.map(s=>`<option value="${s}" ${s==="major"?"selected":""}>${s}</option>`).join("")}</select></div>
+        <div><label>Required Corrective Action</label><input id="qc_ca" placeholder="Action required before next pour/stage"></div>
+      </div>
+      <div class="row sticky-acts"><button class="b" onclick="saveQualityCheck('${esc(prj.id)}')">Save Inspection / NCR</button></div>
+    </div>`:"")+
+    `<div class="card"><h2>Quality Inspections &amp; Non-Conformance Register (${pQcs.length})</h2>
+      <div class="tw"><table><tr><th>QC No. / Date</th><th>Inspection &amp; Zone</th><th>Checks (Pass/Fail)</th><th>Corrective Action</th><th>Inspector</th><th>Status / Action</th></tr>
+      ${pQcs.map(q=>{
+        const canClose=q.status==="open_ncr"&&canInspectQuality(me)&&q.makerUid!==me.uid;
+        return `<tr><td><b>${esc(q.qcNo)}</b><div class="mut">${dfmt(q.date)} · ${esc(q.stage)}</div></td>
+          <td style="white-space:normal"><b>${esc(q.checklistTitle)}</b><div class="mut">${esc(q.locationZone||q.siteName)}${q.boqItemCode?" · "+esc(q.boqItemCode):""}</div></td>
+          <td><span class="badge ok">${q.passCount} Pass</span> ${q.failCount?`<span class="badge x">${q.failCount} Fail</span>`:""}</td>
+          <td style="white-space:normal">${esc(q.correctiveAction||"-")}</td>
+          <td>${esc(q.makerName)}</td>
+          <td>${q.status==="open_ncr"?(canClose?`<button class="b" style="padding:4px 9px;min-height:32px;font-size:12px" onclick="closeQualityNcr('${esc(q.id)}')">Verify &amp; Close NCR</button>`:`<span class="badge x">Open NCR (${esc(q.ncrSeverity||"major")})</span>`):`<span class="badge ok">${esc(q.status)}</span>${q.closedBy?`<div class="mut">by ${esc(q.closedBy)}</div>`:""}`}</td></tr>`;
+      }).join("")||`<tr><td colspan="6"><div class="empty-st">No quality checklists logged yet.</div></td></tr>`}
+      </table></div>
+    </div>`;
+  }
+
+  // SUBVIEW 2: SNAG / DEFECT REGISTER
+  if(cQualSub==="snags"){
+    const filteredSnags=pSnags.filter(s=>cSnagFilter==="all"||s.status===cSnagFilter);
+    const contractors=(parties||[]).filter(p=>p&&p.active!==false&&(p.isContractor||p.type==="supplier"));
+    return hdr+(canLogSnags(me)&&pSites.length?`<div class="card"><h2>Log Snag / Site Defect</h2>
+      <div class="g">
+        <div><label>Site *</label><select id="sn_site">${pSites.map(s=>`<option value="${esc(s.id)}">${esc(s.code)} — ${esc(s.name)}</option>`).join("")}</select></div>
+        <div><label>Location / Flat / Grid *</label><input id="sn_loc" placeholder="e.g. Tower A - Flat 304 Kitchen"></div>
+        <div><label>Trade / Category</label><input id="sn_trade" placeholder="e.g. Plastering / Plumbing / Painting"></div>
+        <div><label>Severity</label><select id="sn_sev">${SNAG_SEVERITIES.map(s=>`<option value="${s}">${s}</option>`).join("")}</select></div>
+        <div><label>Responsible Contractor / Person</label><input id="sn_resp" list="sn_resp_list" placeholder="Contractor or engineer name"><datalist id="sn_resp_list">${contractors.map(c=>`<option value="${esc(c.name)}"></option>`).join("")}</datalist></div>
+        <div><label>Target Closure Date</label><input id="sn_due" type="date" value="${today()}"></div>
+        <div style="grid-column:1/-1"><label>Defect Description *</label><input id="sn_desc" placeholder="Describe defect clearly for contractor rectification"></div>
+        <div><label>Photo / Drive Link (Optional)</label><input id="sn_url" type="url" placeholder="https://drive.google.com/..."></div>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <label class="b s" style="cursor:pointer">Attach Snag Photo (&lt;80 KB)<input type="file" accept="image/*" style="display:none" onchange="pickProgressPhoto('snag',this.files[0])"></label>
+        ${cSnagPhotoDraft?`<img src="${cSnagPhotoDraft}" alt="snag" style="height:44px;border-radius:6px"><button class="b d" style="padding:4px 8px;min-height:32px;font-size:12px" onclick="cSnagPhotoDraft='';draw()">Remove</button>`:""}
+      </div>
+      <div class="row sticky-acts"><button class="b" onclick="saveSnag('${esc(prj.id)}')">Add to Snag Register</button></div>
+    </div>`:"")+
+    `<div class="card">
+      <div class="row" style="margin:0 0 8px;justify-content:space-between">
+        <h2 style="margin:0">Snag &amp; Defect Register (${filteredSnags.length})</h2>
+        <div class="row" style="margin:0;gap:5px">
+          ${[["all","All"],["open","Open"],["rectified","Rectified (Verify)"],["closed","Closed"]].map(([k,l])=>`<button class="b ${cSnagFilter===k?"":"s"}" style="padding:4px 9px;min-height:32px;font-size:12px" onclick="cSnagFilter='${k}';draw()">${l}</button>`).join("")}
+          <button class="b s" style="padding:4px 9px;min-height:32px;font-size:12px" onclick="exportSnagsCsv('${esc(prj.id)}')">Export CSV</button>
+        </div>
+      </div>
+      <div class="tw"><table><tr><th>Snag No.</th><th>Location &amp; Trade</th><th>Description &amp; Photo</th><th>Severity</th><th>Assigned To / Due</th><th>Status / Action</th></tr>
+      ${filteredSnags.map(s=>`<tr><td><b>${esc(s.snagNo)}</b></td><td style="white-space:normal"><b>${esc(s.locationTag)}</b><div class="mut">${esc(s.trade)}</div></td>
+        <td style="white-space:normal">${esc(s.description)}${s.rectificationNotes?`<div class="mut">Rectified: ${esc(s.rectificationNotes)}</div>`:""}${s.photoThumb?`<div><img src="${s.photoThumb}" alt="snag" style="height:36px;border-radius:4px;margin-top:4px"></div>`:""}${s.docUrl?` <a href="${esc(s.docUrl)}" target="_blank" rel="noopener">Photo ↗</a>`:""}</td>
+        <td><span class="badge ${s.severity==="critical"?"x":(s.severity==="major"?"w":"")}">${esc(s.severity)}</span></td>
+        <td><b>${esc(s.assignedTo)}</b><div class="mut">Due: ${dfmt(s.targetDate)||"-"}</div></td>
+        <td>${s.status==="open"?`<button class="b s" style="padding:4px 8px;min-height:32px;font-size:12px" onclick="transitionSnag('${esc(s.id)}','rectified')">Mark Rectified</button>${canInspectQuality(me)?` <button class="b" style="padding:4px 8px;min-height:32px;font-size:12px" onclick="transitionSnag('${esc(s.id)}','closed')">Close</button>`:""}`:(s.status==="rectified"?(canInspectQuality(me)?`<button class="b" style="padding:4px 8px;min-height:32px;font-size:12px" onclick="transitionSnag('${esc(s.id)}','closed')">Verify &amp; Close</button>`:`<span class="badge w">Awaiting QA Sign-Off</span>`):`<span class="badge ok">Closed</span><div class="mut">by ${esc(s.closedBy||"-")}</div>`)}</td></tr>`).join("")||`<tr><td colspan="6"><div class="empty-st">No snags in this filter.</div></td></tr>`}
+      </table></div>
+    </div>`;
+  }
+
+  // SUBVIEW 3: SITE SAFETY INCIDENTS
+  if(cQualSub==="safety"){
+    return hdr+(canLogSafety(me)&&pSites.length?`<div class="card"><h2>Report Site Safety Incident / Near Miss</h2>
+      <div class="g">
+        <div><label>Date *</label><input id="sf_dt" type="date" value="${today()}"></div>
+        <div><label>Site *</label><select id="sf_site">${pSites.map(s=>`<option value="${esc(s.id)}">${esc(s.code)} — ${esc(s.name)}</option>`).join("")}</select></div>
+        <div><label>Hazard Category</label><select id="sf_cat">${SAFETY_CATEGORIES.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join("")}</select></div>
+        <div><label>Severity</label><select id="sf_sev">${SAFETY_SEVERITIES.map(s=>`<option value="${s}">${s.replace("_"," ")}</option>`).join("")}</select></div>
+        <div style="grid-column:1/-1"><label>Incident Description *</label><input id="sf_desc" placeholder="What happened, exact location and persons involved"></div>
+        <div style="grid-column:1/-1"><label>Immediate Containment Action</label><input id="sf_imm" placeholder="First aid, work stoppage, area cordoning, etc."></div>
+      </div>
+      <div class="row sticky-acts"><button class="b d" onclick="saveSafetyIncident('${esc(prj.id)}')">Log Safety Incident</button></div>
+    </div>`:"")+
+    `<div class="card"><h2>Site Safety Register (${pSafety.length})</h2>
+      <div class="tw"><table><tr><th>Incident No.</th><th>Date &amp; Site</th><th>Category &amp; Severity</th><th>Description &amp; Immediate Action</th><th>Root Cause &amp; CAPA</th><th>Status / Action</th></tr>
+      ${pSafety.map(i=>`<tr><td><b>${esc(i.incidentNo)}</b></td><td>${dfmt(i.date)}<div class="mut">${esc(i.siteName)}</div></td>
+        <td><b>${esc(i.category)}</b><div><span class="badge ${i.severity==="major_incident"?"x":"w"}">${esc(i.severity.replace("_"," "))}</span></div></td>
+        <td style="white-space:normal">${esc(i.description)}${i.immediateAction?`<div class="mut">Immediate: ${esc(i.immediateAction)}</div>`:""}</td>
+        <td style="white-space:normal">${i.rootCause?`<b>RC:</b> ${esc(i.rootCause)}<div class="mut"><b>CAPA:</b> ${esc(i.correctiveAction)}</div>`:"-"}</td>
+        <td>${i.status==="open"?(canInspectQuality(me)?`<button class="b" style="padding:4px 9px;min-height:32px;font-size:12px" onclick="closeSafetyIncident('${esc(i.id)}')">Record CAPA &amp; Close</button>`:`<span class="badge x">Open</span>`):`<span class="badge ok">Closed</span><div class="mut">by ${esc(i.closedBy||"-")}</div>`}</td></tr>`).join("")||`<tr><td colspan="6"><div class="empty-st">Zero safety incidents recorded for this project.</div></td></tr>`}
+      </table></div>
+    </div>`;
+  }
+
+  // SUBVIEW 4: DRAWING & DOCUMENT REGISTER WITH REVISION HISTORY
+  const shownDwgs=cDwgOnlyLatest?pDwgs.filter(d=>d.isLatest):pDwgs;
+  return hdr+(canManageDrawings(me)?`<div class="card"><h2>Issue New Drawing or Revision</h2>
+    <p class="mut">Issuing a new revision with an existing Drawing Number automatically increments the revision (<code>R0 → R1 → R2</code>) and marks older revisions <b>Superseded</b> so site teams never build from outdated drawings.</p>
+    <div class="g">
+      <div><label>Drawing Number *</label><input id="dw_no" placeholder="e.g. STR-205"></div>
+      <div><label>Discipline</label><select id="dw_disc">${DRAWING_DISCIPLINES.map(d=>`<option value="${esc(d)}">${esc(d)}</option>`).join("")}</select></div>
+      <div><label>Issued By (Architect / Consultant)</label><input id="dw_by" value="${esc(prj.architect||prj.consultant||"")}"></div>
+      <div><label>Issue Date</label><input id="dw_dt" type="date" value="${today()}"></div>
+      <div style="grid-column:1/-1"><label>Drawing Title *</label><input id="dw_title" placeholder="e.g. Tower A — 6th Floor Beam & Slab GFC Layout"></div>
+      <div><label>Google Drive / PDF Link</label><input id="dw_url" type="url" placeholder="https://drive.google.com/file/d/..."></div>
+      <div><label>Revision Notes / Change Summary</label><input id="dw_notes" placeholder="e.g. Updated cantilever reinforcement per RFI-12"></div>
+    </div>
+    <div class="row sticky-acts"><button class="b" onclick="saveDrawingRevision('${esc(prj.id)}')">Save Drawing Revision</button></div>
+  </div>`:"")+
+  `<div class="card">
+    <div class="row" style="margin:0 0 8px;justify-content:space-between">
+      <h2 style="margin:0">Drawing &amp; Document Register (${shownDwgs.length})</h2>
+      <div class="row" style="margin:0;gap:6px">
+        <label class="chk"><input type="checkbox" ${cDwgOnlyLatest?"checked":""} onchange="cDwgOnlyLatest=this.checked;draw()"> Show Latest Revisions Only</label>
+      </div>
+    </div>
+    <div class="tw"><table><tr><th>Drawing No.</th><th>Rev</th><th>Discipline &amp; Title</th><th>Issued By / Date</th><th>Change Notes</th><th>File Link</th><th>Status</th></tr>
+    ${shownDwgs.map(d=>`<tr style="${d.isLatest?"":"opacity:.6"}"><td><b>${esc(d.drawingNo)}</b></td><td><span class="badge ${d.isLatest?"ok":""}">${esc(d.revNo)}</span></td><td style="white-space:normal"><b>${esc(d.discipline)}</b><div class="mut">${esc(d.title)}</div></td><td>${esc(d.issuedBy||"-")}<div class="mut">${dfmt(d.issuedDate)}</div></td><td style="white-space:normal">${esc(d.notes||"-")}</td><td>${d.docUrl?`<a href="${esc(d.docUrl)}" target="_blank" rel="noopener">Open Drawing ↗</a>`:"-"}</td><td><span class="badge ${d.isLatest?"ok":"w"}">${d.isLatest?"Current GFC":"Superseded"}</span></td></tr>`).join("")||`<tr><td colspan="7"><div class="empty-st">No drawings registered yet.</div></td></tr>`}
+    </table></div>
+  </div>`;
+}
+
+window.fillQcTemplate=tplKey=>{
+  const pts=QC_TEMPLATES[tplKey];if(!pts)return;
+  if($("#qc_title")&&!$("#qc_title").value)$("#qc_title").value=tplKey+" Inspection";
+  if($("#qc_c1"))$("#qc_c1").value=pts[0]||"";
+  if($("#qc_c2"))$("#qc_c2").value=pts[1]||"";
+  if($("#qc_c3"))$("#qc_c3").value=pts[2]||"";
+};
+
+window.saveQualityCheck=async projectId=>{
+  if(!canInspectQuality(me))return say("Only Admin, Project Manager, or Site Engineer can log quality inspections.",true);
+  const prj=cProjects.find(x=>x.id===projectId),site=cSites.find(x=>x.id===gv("qc_site")),boq=cBoqItems.find(x=>x.id===gv("qc_boq"))||null;
+  const checkItems=[[gv("qc_c1"),gv("qc_r1")],[gv("qc_c2"),gv("qc_r2")],[gv("qc_c3"),gv("qc_r3")]].filter(([c])=>String(c||"").trim()).map(([check,passFail])=>({check,passFail,remark:""}));
+  let doc;
+  try{
+    doc=buildQualityChecklistDoc({checklistTitle:gv("qc_title"),locationZone:gv("qc_zone"),stage:gv("qc_stage"),ncrSeverity:gv("qc_sev"),correctiveAction:gv("qc_ca"),items:checkItems},prj,site,boq,me,Date.now());
+  }catch(e){return say(e.message,true)}
+  if(demoMode){cQualChecks.unshift({id:"QC_"+Date.now(),...doc});draw();return say(`Demo Mode: Saved ${doc.qcNo} (${doc.status}).`)}
+  try{
+    await O("c_quality_checks").add(doc);
+    await audit("Inspected","Quality Check",doc.qcNo,`${doc.checklistTitle} · ${doc.status}`);
+    await reloadCollections(["construction"]);
+    say(`Quality check ${doc.qcNo} saved (${doc.ncrRaised?"NCR Raised":"Passed"}).`);
+  }catch(e){err(e)}
+};
+
+window.closeQualityNcr=async qcId=>{
+  const q=cQualChecks.find(x=>x.id===qcId);if(!q)return;
+  const ca=prompt(`Close NCR ${q.qcNo}? Enter verification & corrective action taken:`);
+  if(!ca)return say("Closure cancelled.",true);
+  let upd;
+  try{upd=evaluateNcrClosure(q,me,ca,Date.now())}catch(e){return say(e.message,true)}
+  if(demoMode){Object.assign(q,upd);draw();return say(`Demo Mode: NCR ${q.qcNo} verified & closed.`)}
+  try{
+    await D("c_quality_checks/"+qcId).update(upd);
+    await audit("Closed NCR","Quality Check",q.qcNo,upd.correctiveAction);
+    await reloadCollections(["construction"]);
+    say(`NCR ${q.qcNo} verified and closed.`);
+  }catch(e){err(e)}
+};
+
+window.saveSnag=async projectId=>{
+  if(!canLogSnags(me))return say("You do not have permission to log snags.",true);
+  const prj=cProjects.find(x=>x.id===projectId),site=cSites.find(x=>x.id===gv("sn_site"));
+  let doc;
+  try{
+    doc=buildSnagDoc({locationTag:gv("sn_loc"),trade:gv("sn_trade"),severity:gv("sn_sev"),assignedTo:gv("sn_resp"),targetDate:gv("sn_due"),description:gv("sn_desc"),docUrl:gv("sn_url"),photoThumb:cSnagPhotoDraft},prj,site,me,cSnags,Date.now());
+  }catch(e){return say(e.message,true)}
+  if(demoMode){cSnags.unshift({id:"SNG_"+Date.now(),...doc});cSnagPhotoDraft="";draw();return say(`Demo Mode: Logged ${doc.snagNo}.`)}
+  try{
+    await O("c_snags").add(doc);
+    await audit("Logged","Snag",doc.snagNo,`${doc.locationTag} · ${doc.severity}`);
+    cSnagPhotoDraft="";
+    await reloadCollections(["construction"]);
+    say(`Snag ${doc.snagNo} added to register.`);
+  }catch(e){err(e)}
+};
+
+window.transitionSnag=async(snagId,nextStatus)=>{
+  const s=cSnags.find(x=>x.id===snagId);if(!s)return;
+  const notes=nextStatus==="rectified"?(prompt(`Rectification remarks for ${s.snagNo}:`)||"Rectified on site"):"";
+  let upd;
+  try{upd=evaluateSnagTransition(s,me,nextStatus,notes,Date.now())}catch(e){return say(e.message,true)}
+  if(demoMode){Object.assign(s,upd);draw();return say(`Demo Mode: Snag ${s.snagNo} marked ${nextStatus}.`)}
+  try{
+    await D("c_snags/"+snagId).update(upd);
+    await audit(nextStatus==="closed"?"Closed":"Rectified","Snag",s.snagNo,s.locationTag);
+    await reloadCollections(["construction"]);
+    say(`Snag ${s.snagNo} marked ${nextStatus}.`);
+  }catch(e){err(e)}
+};
+
+window.exportSnagsCsv=projectId=>{
+  const prj=cProjects.find(x=>x.id===projectId)||{code:"PRJ"};
+  const rows=cSnags.filter(s=>s.cProjectId===projectId).map(s=>[s.snagNo,s.siteName,s.locationTag,s.trade,s.severity,s.description,s.assignedTo,s.targetDate||"",s.status,s.closedBy||""]);
+  csvDownload(`BuildFlow_Snags_${prj.code}_${today()}.csv`,["Snag No","Site","Location","Trade","Severity","Description","Assigned To","Target Date","Status","Closed By"],rows);
+};
+
+window.saveSafetyIncident=async projectId=>{
+  if(!canLogSafety(me))return say("You do not have permission to log safety incidents.",true);
+  const prj=cProjects.find(x=>x.id===projectId),site=cSites.find(x=>x.id===gv("sf_site"));
+  let doc;
+  try{
+    doc=buildSafetyIncidentDoc({date:gv("sf_dt"),category:gv("sf_cat"),severity:gv("sf_sev"),description:gv("sf_desc"),immediateAction:gv("sf_imm")},prj,site,me,cSafetyInc,Date.now());
+  }catch(e){return say(e.message,true)}
+  if(demoMode){cSafetyInc.unshift({id:"SAF_"+Date.now(),...doc});draw();return say(`Demo Mode: Safety incident ${doc.incidentNo} logged.`)}
+  try{
+    await O("c_safety_incidents").add(doc);
+    await audit("Reported","Safety Incident",doc.incidentNo,`${doc.category} (${doc.severity})`);
+    await reloadCollections(["construction"]);
+    say(`Safety incident ${doc.incidentNo} recorded.`);
+  }catch(e){err(e)}
+};
+
+window.closeSafetyIncident=async incId=>{
+  const inc=cSafetyInc.find(x=>x.id===incId);if(!inc)return;
+  const rc=prompt(`Root cause for ${inc.incidentNo}:`);if(!rc)return;
+  const ca=prompt(`Preventive / Corrective Action (CAPA) for ${inc.incidentNo}:`);if(!ca)return;
+  let upd;
+  try{upd=evaluateSafetyClosure(inc,me,rc,ca,Date.now())}catch(e){return say(e.message,true)}
+  if(demoMode){Object.assign(inc,upd);draw();return say(`Demo Mode: Safety incident ${inc.incidentNo} closed.`)}
+  try{
+    await D("c_safety_incidents/"+incId).update(upd);
+    await audit("Closed","Safety Incident",inc.incidentNo,upd.correctiveAction);
+    await reloadCollections(["construction"]);
+    say(`Safety incident ${inc.incidentNo} closed with CAPA.`);
+  }catch(e){err(e)}
+};
+
+window.saveDrawingRevision=async projectId=>{
+  if(!canManageDrawings(me))return say("Only Admin, Project Manager, or Site Engineer can issue drawing revisions.",true);
+  const prj=cProjects.find(x=>x.id===projectId);
+  let built;
+  try{
+    built=buildDrawingRevisionDoc({drawingNo:gv("dw_no"),discipline:gv("dw_disc"),title:gv("dw_title"),issuedBy:gv("dw_by"),issuedDate:gv("dw_dt"),docUrl:gv("dw_url"),notes:gv("dw_notes")},prj,cDrawings,me,Date.now());
+  }catch(e){return say(e.message,true)}
+  if(demoMode){
+    built.supersededIds.forEach(sid=>{const old=cDrawings.find(x=>x.id===sid);if(old){old.isLatest=false;old.status="superseded"}});
+    cDrawings.unshift({id:"DWG_"+Date.now(),...built.doc});
+    draw();return say(`Demo Mode: Issued ${built.doc.drawingNo} ${built.doc.revNo}.`);
+  }
+  try{
+    const b=db.batch();
+    built.supersededIds.forEach(sid=>b.update(D("c_drawings/"+sid),{isLatest:false,status:"superseded",updatedAt:Date.now()}));
+    b.set(O("c_drawings").doc(),built.doc);
+    await b.commit();
+    await audit("Issued","Drawing Revision",`${built.doc.drawingNo} ${built.doc.revNo}`,built.doc.title);
+    await reloadCollections(["construction"]);
+    say(`Issued ${built.doc.drawingNo} ${built.doc.revNo}${built.supersededIds.length?" (older revision superseded)":""}.`);
+  }catch(e){err(e)}
 };
 
 </script></body></html>

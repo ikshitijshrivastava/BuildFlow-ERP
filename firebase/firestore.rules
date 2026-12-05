@@ -1,5 +1,5 @@
 rules_version = '2';
-// BuildFlow-ERP Rules — Version 8 (Build 5: Contractors, Work Orders, Labour Wages, Measurement-Based RA Billing & Anti-Duplicate MB Lock)
+// BuildFlow-ERP Rules — Version 9 (Build 6: Equipment Fleet/Costs, Quality NCRs, Snags, Safety Incidents & Drawings)
 // Preserves all core rules + adds module-gated, project-scoped construction rules.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -670,6 +670,118 @@ service cloud.firestore {
       allow create, update: if modOn(oid, 'construction')
         && staff(oid, ['admin', 'proj_mgr', 'accountant', 'manager'])
         && cProjectAllowed(oid, request.resource.data.cProjectId);
+      allow delete: if false;
+    }
+
+
+    // ---------- BUILD 6: EQUIPMENT, QUALITY CHECKLISTS/NCR, SNAGS, SAFETY INCIDENTS & DRAWINGS ----------
+    match /orgs/{oid}/c_equipment/{eqId} {
+      allow read: if modOn(oid, 'construction') && cProjectAllowed(oid, resource.data.cProjectId);
+      allow create, update: if modOn(oid, 'construction')
+        && staff(oid, ['admin', 'proj_mgr', 'site_eng', 'purchase_mgr', 'manager'])
+        && cProjectAllowed(oid, request.resource.data.cProjectId);
+      allow delete: if false;
+    }
+
+    match /orgs/{oid}/c_equipment_logs/{logId} {
+      allow read: if modOn(oid, 'construction') && cProjectAllowed(oid, resource.data.cProjectId);
+      allow create: if modOn(oid, 'construction')
+        && staff(oid, ['admin', 'proj_mgr', 'site_eng', 'site_supv', 'storekeeper', 'manager'])
+        && cProjectAllowed(oid, request.resource.data.cProjectId)
+        && request.resource.data.makerUid == uid();
+      allow update, delete: if false;
+    }
+
+    // Separated equipment hire, maintenance & fuel costs — strictly hidden from site/contractor/sales roles
+    match /orgs/{oid}/c_equipment_costs/{costId} {
+      allow read: if modOn(oid, 'construction')
+        && cCanViewFinancials(oid)
+        && cProjectAllowed(oid, resource.data.cProjectId);
+      allow create: if modOn(oid, 'construction')
+        && staff(oid, ['admin', 'proj_mgr', 'purchase_mgr', 'accountant', 'manager'])
+        && cProjectAllowed(oid, request.resource.data.cProjectId)
+        && request.resource.data.amount is number
+        && request.resource.data.amount > 0;
+      allow update, delete: if false;
+    }
+
+    // Quality Inspection Checklists & NCRs — NCR closure enforces maker != checker
+    match /orgs/{oid}/c_quality_checks/{qcId} {
+      allow read: if modOn(oid, 'construction') && cProjectAllowed(oid, resource.data.cProjectId);
+      allow create: if modOn(oid, 'construction')
+        && staff(oid, ['admin', 'proj_mgr', 'site_eng', 'manager'])
+        && cProjectAllowed(oid, request.resource.data.cProjectId)
+        && request.resource.data.makerUid == uid()
+        && request.resource.data.status in ['passed', 'open_ncr'];
+      allow update: if modOn(oid, 'construction')
+        && cProjectAllowed(oid, resource.data.cProjectId)
+        && resource.data.status == 'open_ncr'
+        && resource.data.makerUid != uid()
+        && staff(oid, ['admin', 'proj_mgr', 'site_eng', 'manager'])
+        && request.resource.data.status == 'closed'
+        && request.resource.data.closedUid == uid()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'correctiveAction', 'closedBy', 'closedUid', 'closedAt', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // Snag / Defect Register — Contractors may mark rectified; only Site Eng / PM / Admin may close
+    match /orgs/{oid}/c_snags/{snagId} {
+      allow read: if modOn(oid, 'construction') && cProjectAllowed(oid, resource.data.cProjectId);
+      allow create: if modOn(oid, 'construction')
+        && staff(oid, ['admin', 'proj_mgr', 'site_eng', 'site_supv', 'manager'])
+        && cProjectAllowed(oid, request.resource.data.cProjectId)
+        && request.resource.data.status == 'open'
+        && request.resource.data.makerUid == uid()
+        && request.resource.data.get('photoThumb', '').size() <= 85000;
+      allow update: if modOn(oid, 'construction')
+        && cProjectAllowed(oid, resource.data.cProjectId)
+        && resource.data.status != 'closed'
+        && (
+          (
+            resource.data.status == 'open'
+            && staff(oid, ['admin', 'proj_mgr', 'site_eng', 'site_supv', 'contractor', 'manager'])
+            && request.resource.data.status == 'rectified'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'rectificationNotes', 'rectifiedBy', 'rectifiedAt', 'updatedAt'])
+          )
+          ||
+          (
+            staff(oid, ['admin', 'proj_mgr', 'site_eng', 'manager'])
+            && request.resource.data.status == 'closed'
+            && request.resource.data.closedUid == uid()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'closedBy', 'closedUid', 'closedAt', 'updatedAt'])
+          )
+        );
+      allow delete: if false;
+    }
+
+    // Site Safety Incidents — any site staff may report; Site Eng / PM / Admin close with CAPA
+    match /orgs/{oid}/c_safety_incidents/{incId} {
+      allow read: if modOn(oid, 'construction') && cProjectAllowed(oid, resource.data.cProjectId);
+      allow create: if modOn(oid, 'construction')
+        && staff(oid, ['admin', 'proj_mgr', 'site_eng', 'site_supv', 'storekeeper', 'manager'])
+        && cProjectAllowed(oid, request.resource.data.cProjectId)
+        && request.resource.data.status == 'open'
+        && request.resource.data.reportedUid == uid();
+      allow update: if modOn(oid, 'construction')
+        && cProjectAllowed(oid, resource.data.cProjectId)
+        && resource.data.status == 'open'
+        && staff(oid, ['admin', 'proj_mgr', 'site_eng', 'manager'])
+        && request.resource.data.status == 'closed'
+        && request.resource.data.closedUid == uid()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'rootCause', 'correctiveAction', 'closedBy', 'closedUid', 'closedAt', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // Drawing & Document Register — revision history preserved (only supersede flag update allowed; never deleted)
+    match /orgs/{oid}/c_drawings/{dwgId} {
+      allow read: if modOn(oid, 'construction') && cProjectAllowed(oid, resource.data.cProjectId);
+      allow create: if modOn(oid, 'construction')
+        && staff(oid, ['admin', 'proj_mgr', 'site_eng', 'manager'])
+        && cProjectAllowed(oid, request.resource.data.cProjectId);
+      allow update: if modOn(oid, 'construction')
+        && staff(oid, ['admin', 'proj_mgr', 'site_eng', 'manager'])
+        && cProjectAllowed(oid, resource.data.cProjectId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isLatest', 'status', 'updatedAt']);
       allow delete: if false;
     }
 

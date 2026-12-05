@@ -51,6 +51,7 @@ node tests/test_build2_boq_vo.js
 node tests/test_build3_site_inventory.js
 node tests/test_build4_dpr_mb.js
 node tests/test_build5_ra_billing.js
+node tests/test_build6_equipment_quality.js
 rm -f app.js
 echo "ALL CHECKS PASSED"
 node tests/test_backup_schedule.js

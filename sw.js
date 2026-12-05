@@ -1,6 +1,6 @@
 // BuildFlow-ERP service worker: caches the app shell so it opens offline-ish.
 // Firestore and Firebase traffic is cross-origin and is never cached. Data writes still need a connection.
-const CACHE = "buildflow-v8";
+const CACHE = "buildflow-v9";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", e => {

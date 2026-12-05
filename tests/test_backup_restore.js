@@ -6,8 +6,9 @@ let pass = 0;
 const t = async (name, fn) => { await fn(); pass++; console.log('ok  ' + name); };
 
 (async () => {
-  await t('backup inventory covers all 51 collections (including Build 1-5 Contractors, Labour & RA Billing) and 7 settings', async () => {
-    assert.strictEqual(BACKUP_ALL_COLLECTIONS.length, 51);
+  await t('backup inventory covers all 58 collections (including Build 1-6 Equipment, Quality, Snags, Safety & Drawings) and 7 settings', async () => {
+    assert.strictEqual(BACKUP_ALL_COLLECTIONS.length, 58);
+    ['c_equipment','c_equipment_logs','c_equipment_costs','c_quality_checks','c_snags','c_safety_incidents','c_drawings'].forEach(c => assert.ok(BACKUP_ALL_COLLECTIONS.includes(c), 'missing ' + c));
     ['c_work_orders','c_work_order_rates','c_labour_attendance','c_labour_wages','c_ra_bills','c_advances','c_retentions'].forEach(c => assert.ok(BACKUP_ALL_COLLECTIONS.includes(c), 'missing ' + c));
     assert.ok(BACKUP_ALL_COLLECTIONS.includes('c_dpr_entries') && BACKUP_ALL_COLLECTIONS.includes('c_mb_entries'));
     assert.ok(BACKUP_ALL_COLLECTIONS.includes('c_material_requisitions') && BACKUP_ALL_COLLECTIONS.includes('c_boq_norms') && BACKUP_ALL_COLLECTIONS.includes('c_material_reconciliations'));
