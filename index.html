@@ -370,6 +370,7 @@ let me=null,tab="items",busy=false,items=[],whs=[],users=[],stock=[],stockBalanc
 let orgId=null,org=null,orgsList=[];
 let cProjects=[],cProjectFin={},cSites=[],cMilestones=[],cApprovals=[],cApprovalCfg={tier1Limit:100000,tier2Limit:500000,enforceMakerChecker:true},cProjSel="",cAppFilter="pending";
 let cBoqHeaders=[],cBoqItems=[],cBoqRates={},cVarOrders=[],cTenders=[],cBoqProjSel="",cBoqRevSel="",cBoqSub="items",cTenderProjSel="",cTenderQuoteId="";
+let cMatReqs=[],cBoqNorms=[],cMatRecons=[],cMatProjSel="",cMatSiteSel="",cMatSub="reqs",cMatReqFilter="all",cReconPhys={};
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const O=n=>db.collection("orgs/"+orgId+"/"+n);      // this organisation's collection
@@ -378,12 +379,12 @@ const ORG_CARDS=[
   ["items","Items & Excel upload"],["compliance","Compliance master"],["parties","Party master"],["setup","Initial setup"],["backup","Backup"],["whs","Warehouses"],["stock","Stock ledger"],
   ["products","Products (kits)"],["quotes","Sales quotations"],["challans","Delivery challans"],["ewayHub","E-Way & Projects (Rule 55)"],["bills","GST bills & e-way"],["offers","Offers & discounts"],
   ["purchases","Purchase orders"],["intelligentUpload","Intelligent upload"],["reports","Reports & dashboards"],["users","User management"],
-  ["cProjects","Construction Projects & Sites"],["cBoq","BOQ, Estimation & Variation Orders"],["cTenders","Tenders & Quotations"],["cApprovals","Maker-Checker Approvals"],["cCostCentre","Project Cost Centres"],["audit","Audit log"],["company","Company & plan"],["help","Help & guide"],["searchBar","Search & Go to bar"]
+  ["cProjects","Construction Projects & Sites"],["cBoq","BOQ, Estimation & Variation Orders"],["cTenders","Tenders & Quotations"],["cMaterials","Site Materials & Reconciliation"],["cApprovals","Maker-Checker Approvals"],["cCostCentre","Project Cost Centres"],["audit","Audit log"],["company","Company & plan"],["help","Help & guide"],["searchBar","Search & Go to bar"]
 ];
 const USER_PERM_SCREENS=[
   ["items","Items"],["compliance","Compliance master"],["parties","Parties"],["setup","Initial setup"],["backup","Backup"],["whs","Warehouses"],["stock","Stock"],["products","Products"],
   ["quotes","Quotations"],["challans","Challans"],["ewayHub","E-Way & Projects"],["bills","Bills"],["offers","Offers"],["purchases","Purchase orders"],["intelligentUpload","Intelligent upload"],
-  ["cProjects","Construction Projects & Sites"],["cBoq","BOQ, Estimation & Variation Orders"],["cTenders","Tenders & Quotations"],["cApprovals","Maker-Checker Approvals"],["cCostCentre","Project Cost Centres"],["reports","Reports"],["users","Users"],["audit","Audit log"],["company","Company & plan"],["help","Help"]
+  ["cProjects","Construction Projects & Sites"],["cBoq","BOQ, Estimation & Variation Orders"],["cTenders","Tenders & Quotations"],["cMaterials","Site Materials & Reconciliation"],["cApprovals","Maker-Checker Approvals"],["cCostCentre","Project Cost Centres"],["reports","Reports"],["users","Users"],["audit","Audit log"],["company","Company & plan"],["help","Help"]
 ];
 const has=m=>m==="users"?!!(org&&(!org.modules||org.modules.users!==false)):!!(org&&org.modules&&org.modules[m]);
 const cardOn=k=>orgFeatureAllowed(org,k,rulesMeta,!!(me&&me.super),Date.now());
@@ -414,7 +415,7 @@ const audit=(action,entity,ref,detail)=>auditTo(orgId,action,entity,ref,detail);
 const isAdmin=()=>me&&me.role==="admin";
 function say(t,e){note=`<div class="msg ${e?"e":""}">${esc(t)}</div>`;if(!e&&!viewing&&!viewingBill&&!viewingPO)clearFm(tab);draw()}
 function err(e){say(e.message||String(e),true)}
-const resetData=()=>{items=[];whs=[];allItems=[];allWhs=[];rulesMeta=null;stock=[];stockBalances={};stockFilter={wh:"",q:""};stockLimit=50;stockFullLoaded=false;bankReconState={reconciled:{}};bankRows=[];bankFileName="";bankFilter="all";bankEditIdx=null;g2bRecon=null;g2bFileName="";g2bFilter="all";expenses=[];expFilter={cat:"",mode:"",q:""};products=[];challans=[];orgSub=null;subHistory=[];subPayments=[];subInvoices=[];payRequests=[];viewingSubInv=null;inspectSubOrgId=null;inspectSubHist=[];mobMoreOpen=false;company={};complianceRules=[];parties=[];allParties=[];creditNotes=[];projects=[];ewayBills=[];ewayConfig={};quotes=[];viewingParty=null;viewingNote=null;noteDraft=null;viewingQuote=null;qd=null;editingProject=null;viewingProject=null;ewDraft=null;ewActionId=null;ewActionKind="";print3Copies=false;users=[];auditRows=[];bills=[];bd=null;viewingBill=null;purchases=[];pu=null;viewingPO=null;offers=[];accessData=null;itemLabels=null;backupStatus=null;cProjects=[];cProjectFin={};cSites=[];cMilestones=[];cApprovals=[];cApprovalCfg={tier1Limit:100000,tier2Limit:500000,enforceMakerChecker:true};cProjSel="";cAppFilter="pending";cBoqHeaders=[];cBoqItems=[];cBoqRates={};cVarOrders=[];cTenders=[];cBoqProjSel="";cBoqRevSel="";cBoqSub="items";cTenderProjSel="";cTenderQuoteId=""};
+const resetData=()=>{items=[];whs=[];allItems=[];allWhs=[];rulesMeta=null;stock=[];stockBalances={};stockFilter={wh:"",q:""};stockLimit=50;stockFullLoaded=false;bankReconState={reconciled:{}};bankRows=[];bankFileName="";bankFilter="all";bankEditIdx=null;g2bRecon=null;g2bFileName="";g2bFilter="all";expenses=[];expFilter={cat:"",mode:"",q:""};products=[];challans=[];orgSub=null;subHistory=[];subPayments=[];subInvoices=[];payRequests=[];viewingSubInv=null;inspectSubOrgId=null;inspectSubHist=[];mobMoreOpen=false;company={};complianceRules=[];parties=[];allParties=[];creditNotes=[];projects=[];ewayBills=[];ewayConfig={};quotes=[];viewingParty=null;viewingNote=null;noteDraft=null;viewingQuote=null;qd=null;editingProject=null;viewingProject=null;ewDraft=null;ewActionId=null;ewActionKind="";print3Copies=false;users=[];auditRows=[];bills=[];bd=null;viewingBill=null;purchases=[];pu=null;viewingPO=null;offers=[];accessData=null;itemLabels=null;backupStatus=null;cProjects=[];cProjectFin={};cSites=[];cMilestones=[];cApprovals=[];cApprovalCfg={tier1Limit:100000,tier2Limit:500000,enforceMakerChecker:true};cProjSel="";cAppFilter="pending";cBoqHeaders=[];cBoqItems=[];cBoqRates={};cVarOrders=[];cTenders=[];cBoqProjSel="";cBoqRevSel="";cBoqSub="items";cTenderProjSel="";cTenderQuoteId="";cMatReqs=[];cBoqNorms=[];cMatRecons=[];cMatProjSel="";cMatSiteSel="";cMatSub="reqs";cMatReqFilter="all";cReconPhys={}};
 
 auth.onAuthStateChanged(async u=>{
   if(busy)return;
@@ -661,14 +662,20 @@ async function loadAll(){
     cMilestones=cm.docs.map(d=>({id:d.id,...d.data()}));
     cApprovals=ca.docs.map(d=>({id:d.id,...d.data()}));
     if(ac&&ac.exists)cApprovalCfg={...DEFAULT_APPROVAL_CFG,...ac.data()};
-    const [bh,bi,vo]=await Promise.all([
+    const [bh,bi,vo,mr,bn,rc]=await Promise.all([
       O("c_boq_headers").orderBy("createdAt","desc").get().catch(()=>({docs:[]})),
       O("c_boq_items").orderBy("itemCode").get().catch(()=>({docs:[]})),
-      O("c_variation_orders").orderBy("createdAt","desc").get().catch(()=>({docs:[]}))
+      O("c_variation_orders").orderBy("createdAt","desc").get().catch(()=>({docs:[]})),
+      O("c_material_requisitions").orderBy("createdAt","desc").limit(300).get().catch(()=>({docs:[]})),
+      O("c_boq_norms").get().catch(()=>({docs:[]})),
+      O("c_material_reconciliations").orderBy("createdAt","desc").limit(100).get().catch(()=>({docs:[]}))
     ]);
     cBoqHeaders=bh.docs.map(d=>({id:d.id,...d.data()}));
     cBoqItems=bi.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.active!==false);
     cVarOrders=vo.docs.map(d=>({id:d.id,...d.data()}));
+    cMatReqs=mr.docs.map(d=>({id:d.id,...d.data()}));
+    cBoqNorms=bn.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.active!==false);
+    cMatRecons=rc.docs.map(d=>({id:d.id,...d.data()}));
     if(canViewConstructionCosts(me)){
       const [cf,br,tn]=await Promise.all([
         O("c_project_financials").get().catch(()=>({docs:[]})),
@@ -719,14 +726,20 @@ async function reloadCollections(cols){
       cApprovals=ca.docs.map(d=>({id:d.id,...d.data()}));
       if(ac&&ac.exists)cApprovalCfg={...DEFAULT_APPROVAL_CFG,...ac.data()};
       if(w&&w.docs&&w.docs.length){allWhs=w.docs.map(d=>({id:d.id,...d.data()}));whs=allWhs.filter(x=>x.active!==false)}
-      const [bh,bi,vo]=await Promise.all([
+      const [bh,bi,vo,mr,bn,rc]=await Promise.all([
         O("c_boq_headers").orderBy("createdAt","desc").get().catch(()=>({docs:[]})),
         O("c_boq_items").orderBy("itemCode").get().catch(()=>({docs:[]})),
-        O("c_variation_orders").orderBy("createdAt","desc").get().catch(()=>({docs:[]}))
+        O("c_variation_orders").orderBy("createdAt","desc").get().catch(()=>({docs:[]})),
+        O("c_material_requisitions").orderBy("createdAt","desc").limit(300).get().catch(()=>({docs:[]})),
+        O("c_boq_norms").get().catch(()=>({docs:[]})),
+        O("c_material_reconciliations").orderBy("createdAt","desc").limit(100).get().catch(()=>({docs:[]}))
       ]);
       cBoqHeaders=bh.docs.map(d=>({id:d.id,...d.data()}));
       cBoqItems=bi.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.active!==false);
       cVarOrders=vo.docs.map(d=>({id:d.id,...d.data()}));
+      cMatReqs=mr.docs.map(d=>({id:d.id,...d.data()}));
+      cBoqNorms=bn.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.active!==false);
+      cMatRecons=rc.docs.map(d=>({id:d.id,...d.data()}));
       if(canViewConstructionCosts(me)){
         const [cf,br,tn]=await Promise.all([
           O("c_project_financials").get().catch(()=>({docs:[]})),
@@ -767,9 +780,9 @@ function tabsFor(){
     const r=me.role;
     if(r==="contractor")return ["cProjects","cBoq","help"].includes(k);
     if(r==="builder_sales")return ["cProjects","parties","quotes","help"].includes(k);
-    if(r==="site_supv")return ["cProjects","cBoq","items","whs","help"].includes(k);
-    if(r==="site_eng")return ["cProjects","cBoq","items","whs","stock","challans","help"].includes(k);
-    if(r==="storekeeper")return ["cProjects","cBoq","items","whs","stock","challans","purchases","help"].includes(k);
+    if(r==="site_supv")return ["cProjects","cBoq","cMaterials","items","whs","help"].includes(k);
+    if(r==="site_eng")return ["cProjects","cBoq","cMaterials","items","whs","stock","challans","help"].includes(k);
+    if(r==="storekeeper")return ["cProjects","cBoq","cMaterials","items","whs","stock","challans","purchases","help"].includes(k);
     if(k==="setup"||k==="compliance")return canEdit()||(k==="compliance"&&(isCA||r==="accountant"));
     return true;
   };
@@ -781,6 +794,7 @@ function tabsFor(){
   t.push({k:"cProjects",l:"Projects & Sites",on:allow("cProjects","construction",true)});
   t.push({k:"cBoq",l:"BOQ, Estimation & VOs",on:allow("cBoq","construction",true)});
   t.push({k:"cTenders",l:"Tenders & Quotations",on:allow("cTenders","construction",canViewConstructionCosts(me))});
+  t.push({k:"cMaterials",l:"Site Materials & Requisitions",on:allow("cMaterials","construction",roleDefaultScreen("cMaterials"))});
   t.push({k:"cCostCentre",l:"Project Cost Centres",on:allow("cCostCentre","construction",canViewConstructionCosts(me))});
   t.push({k:"cApprovals",l:"Maker-Checker Approvals",on:allow("cApprovals","construction",canAccessApprovals(me))});
   t.push({k:"dashboard",l:"Home Dashboard",on:true});
@@ -838,7 +852,7 @@ function draw(){
   syncDrafts();applyLook();
   const ts=tabsFor(),tMap=Object.fromEntries(ts.map(t=>[t.k,t]));
   if(!ts.some(t=>t.k===tab&&t.on))tab=(ts.find(t=>t.on)||{k:""}).k;
-  const views={cProjects:cProjectsView,cBoq:cBoqView,cTenders:cTendersView,cApprovals:cApprovalsView,cCostCentre:cCostCentreView,items:itemsView,compliance:complianceView,parties:partiesView,whs:whView,stock:stockView,products:productsView,quotes:quotesView,challans:challansView,ewayHub:ewayHubView,users:usersView,audit:auditView,access:accessReportView,setup:setupView,backup:backupView,bills:billsView,offers:offersView,purchases:purchasesView,dashboard:dashboardView,reports:reportsView,payRecv:payRecvView,bankRecon:bankReconView,expenses:expensesView,gstReports:gstReportsView,subscription:subscriptionView,saas:saasOwnerView,company:companyView,help:helpView,orgs:()=>releaseCard()+idpOriginsCard()+orgsView()};
+  const views={cProjects:cProjectsView,cBoq:cBoqView,cTenders:cTendersView,cMaterials:cMaterialsView,cApprovals:cApprovalsView,cCostCentre:cCostCentreView,items:itemsView,compliance:complianceView,parties:partiesView,whs:whView,stock:stockView,products:productsView,quotes:quotesView,challans:challansView,ewayHub:ewayHubView,users:usersView,audit:auditView,access:accessReportView,setup:setupView,backup:backupView,bills:billsView,offers:offersView,purchases:purchasesView,dashboard:dashboardView,reports:reportsView,payRecv:payRecvView,bankRecon:bankReconView,expenses:expensesView,gstReports:gstReportsView,subscription:subscriptionView,saas:saasOwnerView,company:companyView,help:helpView,orgs:()=>releaseCard()+idpOriginsCard()+orgsView()};
   let navHtml="",sideHtml="";
   if(!orgId){
     navHtml=`<nav>${ts.map(t=>`<button class="${tab===t.k?"on":""}" onclick="goTab('${t.k}')">${t.l}</button>`).join("")}</nav>`;
@@ -1032,9 +1046,9 @@ function permEditorCard(){
     if(k==="reports"||k==="setup")return ["manager","proj_mgr","accountant","purchase_mgr"].includes(u.role);
     if(u.role==="contractor")return ["cProjects","cBoq","help"].includes(k);
     if(u.role==="builder_sales")return ["cProjects","parties","quotes","help"].includes(k);
-    if(u.role==="site_supv")return ["cProjects","cBoq","items","whs","help"].includes(k);
-    if(u.role==="site_eng")return ["cProjects","cBoq","items","whs","stock","challans","help"].includes(k);
-    if(u.role==="storekeeper")return ["cProjects","cBoq","items","whs","stock","challans","purchases","help"].includes(k);
+    if(u.role==="site_supv")return ["cProjects","cBoq","cMaterials","items","whs","help"].includes(k);
+    if(u.role==="site_eng")return ["cProjects","cBoq","cMaterials","items","whs","stock","challans","help"].includes(k);
+    if(u.role==="storekeeper")return ["cProjects","cBoq","cMaterials","items","whs","stock","challans","purchases","help"].includes(k);
     return true;
   };
   const checked=(k,def)=>k in p?!!p[k]:def;
@@ -3464,7 +3478,8 @@ const BACKUP_ALL_COLLECTIONS=[
   "staging_vouchers","voucher_keys","vendor_sku_aliases","search_index","audit_logs",
   "expenses","subscription","subscription_history","subscription_payments","subscription_invoices","payment_requests","usage",
   "c_projects","c_project_financials","c_sites","c_milestones","c_approvals",
-  "c_boq_headers","c_boq_items","c_boq_rates","c_variation_orders","c_tenders"
+  "c_boq_headers","c_boq_items","c_boq_rates","c_variation_orders","c_tenders",
+  "c_material_requisitions","c_boq_norms","c_material_reconciliations"
 ];
 const BACKUP_ALL_SETTINGS=[
   "settings/company","settings/itemLabels","settings/compliance","settings/ewayConfig","settings/backupStatus","settings/bankRecon","settings/constructionApprovals"
@@ -5946,7 +5961,8 @@ const MENU_GROUPS=[
     {tab:"purchases",sub:"po",l:"Purchase Order"},
     {tab:"purchases",sub:"manual",l:"Purchase Manual"},
     {tab:"purchases",sub:"intelligent",l:"Purchase (Intelligent Upload)",needIU:true},
-    {tab:"stock",l:"Stock Ledger"}
+    {tab:"stock",l:"Stock Ledger"},
+    {tab:"cMaterials",l:"Site Materials & Requisitions"}
   ]},
   {k:"reports",l:"Reports & Audit",items:[
     {sec:"Business Reports",tab:"dashboard",l:"Executive Dashboard"},
@@ -7371,6 +7387,11 @@ window.startDemoMode=()=>{
   cProjects=demoC.cProjects;cProjectFin=demoC.cProjectFin;cSites=demoC.cSites;cMilestones=demoC.cMilestones;cApprovals=demoC.cApprovals;cApprovalCfg=demoC.cApprovalCfg;
   const demoB2=buildDemoBoqTenderData(Date.now());
   cBoqHeaders=demoB2.cBoqHeaders;cBoqItems=demoB2.cBoqItems;cBoqRates=demoB2.cBoqRates;cVarOrders=demoB2.cVarOrders;cTenders=demoB2.cTenders;
+  const demoB3=buildDemoSiteMaterialData(Date.now());
+  items=[...items,...demoB3.demoItems];
+  stock=[...stock,...demoB3.demoStock];
+  stockBalances={...stockBalances,...demoB3.demoBalances};
+  cMatReqs=demoB3.cMatReqs;cBoqNorms=demoB3.cBoqNorms;cMatRecons=demoB3.cMatRecons;
   whs=[...whs,...demoC.siteWarehouses];
   expenses=[...expenses,...demoC.demoExpenses];
   orgSub=createTrialSubscription("DEMO_ORG","enterprise",Date.now(),14,[]);
@@ -7908,7 +7929,7 @@ window.toggleSidebarGroup=k=>{
 window.switchDemoRole=role=>{
   if(!demoMode||!me)return;
   me={...me,role,assignedProjects:["CP_DEMO_1"]};
-  tab=has("construction")&&(tab==="cProjects"||tab==="cApprovals"||tab==="cCostCentre")?tab:"cProjects";
+  tab=has("construction")&&["cProjects","cBoq","cTenders","cMaterials","cApprovals","cCostCentre"].includes(tab)?tab:"cProjects";
   say(`Demo Mode switched to ${ROLES[role]||role} workspace.`);
 };
 function txRefBanner(){
@@ -9997,7 +10018,7 @@ function cProjectsView(){
       <div class="row" style="margin:0 0 10px;justify-content:space-between">
         <div><h2 style="margin:0">${esc(activePrj.code)} — ${esc(activePrj.name)}</h2>
         <p class="mut" style="margin:4px 0 0">${esc(activePrj.projectType)} · ${esc(activePrj.location||"-")} · Cost Centre: <b>${esc(activePrj.costCentreCode)}</b></p></div>
-        <div class="row" style="margin:0"><span class="badge ${activePrj.status==="active"?"ok":"w"}">${esc(activePrj.status)}</span><button class="b s" onclick="openProjectBoq('${esc(activePrj.id)}')">BOQ &amp; VOs</button>${canFin?`<button class="b s" onclick="openProjectTenders('${esc(activePrj.id)}')">Tenders</button>`:""}<button class="b s" onclick="cProjSel='';draw()">← All Projects</button></div>
+        <div class="row" style="margin:0"><span class="badge ${activePrj.status==="active"?"ok":"w"}">${esc(activePrj.status)}</span><button class="b s" onclick="openProjectBoq('${esc(activePrj.id)}')">BOQ &amp; VOs</button><button class="b s" onclick="openProjectMaterials('${esc(activePrj.id)}')">Site Materials</button>${canFin?`<button class="b s" onclick="openProjectTenders('${esc(activePrj.id)}')">Tenders</button>`:""}<button class="b s" onclick="cProjSel='';draw()">← All Projects</button></div>
       </div>
       <div class="kpi-grid">
         <div><div class="mut">Overall Progress</div><div style="font-size:20px;font-weight:700">${prog.overallPct}%</div><div class="mut">${prog.completedCount}/${prog.totalCount} milestones done${prog.delayedCount?` · <span class="pay">${prog.delayedCount} delayed</span>`:""}</div></div>
@@ -11136,6 +11157,799 @@ window.awardTender=async(tenderId,vendorOrIdx)=>{
     await reloadCollections(["construction"]);
     say(`Tender ${t.packageCode} awarded to ${vendorName} (${upd.workOrderRef}).`);
   }catch(e){err(e)}
+};
+
+
+/*PURE_BF3-BEGIN*/
+/* ---------- BUILDFLOW-ERP BUILD 3 CORE: SITE MATERIALS, REQUISITIONS, ATOMIC TRANSFERS & BOQ CONSUMPTION RECONCILIATION (pure, tested in tests/test_build3_site_inventory.js) ---------- */
+const MAT_REQ_RAISE_ROLES=["admin","proj_mgr","site_eng","site_supv","storekeeper","purchase_mgr","manager"];
+const MAT_REQ_APPROVE_ROLES=["admin","proj_mgr","purchase_mgr","manager"];
+const MAT_ISSUE_ROLES=["admin","proj_mgr","site_eng","storekeeper","manager","keeper"];
+const MAT_WASTAGE_TYPES=["WASTAGE","DAMAGE","SHORTAGE"];
+
+function canRaiseMatReq(u){
+  if(!u)return false;
+  if(u.super)return true;
+  return MAT_REQ_RAISE_ROLES.includes(u.role);
+}
+function canApproveMatReq(u){
+  if(!u)return false;
+  if(u.super)return true;
+  return MAT_REQ_APPROVE_ROLES.includes(u.role);
+}
+function canPostSiteStock(u){
+  if(!u)return false;
+  if(u.super)return true;
+  return MAT_ISSUE_ROLES.includes(u.role);
+}
+
+function buildMaterialRequisitionDoc(input,project,site,item,maker,nowMs){
+  if(!maker||!maker.uid)throw new Error("Authenticated maker is required.");
+  if(!project||!project.id)throw new Error("Valid construction project is required.");
+  if(!site||!site.id||!site.warehouseId)throw new Error("Valid construction site with linked warehouse is required.");
+  if(!item||!item.id)throw new Error("Select a valid material item from BuildFlow-ERP Item Master.");
+  const inp=input||{};
+  const sourceWhId=String(inp.sourceWarehouseId||"").trim();
+  if(!sourceWhId)throw new Error("Select a source warehouse (Godown or another Site Store).");
+  if(sourceWhId===site.warehouseId)throw new Error("Source warehouse cannot be the same as the destination site warehouse.");
+  const reqQty=round2(Number(inp.reqQty));
+  if(!(reqQty>0))throw new Error("Requisition quantity must be greater than zero.");
+  const ts=nowMs||Date.now();
+  return {
+    cProjectId:project.id,
+    projectCode:project.code,
+    cSiteId:site.id,
+    siteCode:site.code||"",
+    siteName:site.name,
+    siteWarehouseId:site.warehouseId,
+    sourceWarehouseId:sourceWhId,
+    sourceWarehouseName:String(inp.sourceWarehouseName||""),
+    boqItemId:String(inp.boqItemId||"").trim(),
+    boqItemCode:String(inp.boqItemCode||"").trim(),
+    itemId:item.id,
+    itemCode:item.code||item.id,
+    itemName:item.name||item.code||item.id,
+    unit:item.unit||"pcs",
+    reqNo:String(inp.reqNo||("MR-"+String(ts).slice(-5))).trim().toUpperCase(),
+    reqQty,
+    approvedQty:0,
+    issuedQty:0,
+    urgency:inp.urgency==="urgent"?"urgent":"normal",
+    notes:String(inp.notes||"").trim().slice(0,300),
+    status:"pending",
+    makerUid:maker.uid,
+    makerName:String(maker.name||""),
+    makerRole:String(maker.role||""),
+    checkerUid:null,
+    checkerName:"",
+    checkerRole:"",
+    decisionReason:"",
+    decidedAt:null,
+    issuedBy:"",
+    issuedUid:null,
+    issuedAt:null,
+    issueTxKey:null,
+    createdAt:ts,
+    updatedAt:ts
+  };
+}
+
+function evaluateMaterialReqDecision(req,actor,decision,approvedQtyInput,reason,nowMs){
+  if(!req||typeof req!=="object")throw new Error("Material requisition not found.");
+  if(req.status!=="pending")throw new Error("Requisition is already "+req.status+".");
+  if(!actor||!actor.uid)throw new Error("Authenticated approver is required.");
+  if(!canApproveMatReq(actor))throw new Error("Only Admin, Project Manager, or Purchase Manager can approve material requisitions.");
+  if(req.makerUid===actor.uid)throw new Error("Maker-checker violation: you cannot approve or reject your own material requisition.");
+  if(decision!=="approved"&&decision!=="rejected")throw new Error("Decision must be approved or rejected.");
+  const cleanReason=String(reason||"").trim();
+  if(decision==="rejected"&&!cleanReason)throw new Error("Rejection reason is mandatory.");
+  let approvedQty=0;
+  if(decision==="approved"){
+    approvedQty=round2(approvedQtyInput!==undefined&&approvedQtyInput!==""?Number(approvedQtyInput):Number(req.reqQty));
+    if(!(approvedQty>0))throw new Error("Approved quantity must be greater than zero.");
+    if(approvedQty>Number(req.reqQty))throw new Error(`Approved qty (${approvedQty}) cannot exceed requested qty (${req.reqQty}).`);
+  }
+  const ts=nowMs||Date.now();
+  return {
+    status:decision,
+    approvedQty,
+    checkerUid:actor.uid,
+    checkerName:String(actor.name||""),
+    checkerRole:String(actor.role||""),
+    decisionReason:cleanReason||(decision==="approved"?"Approved":"Rejected"),
+    decidedAt:ts,
+    updatedAt:ts
+  };
+}
+
+// Pure atomic site-stock engine (used for concurrency, duplicate-issue, inter-site transfer, return & wastage tests)
+function executeSiteStockMove(balancesMap,seenTxKeys,op,nowMs){
+  const seen=seenTxKeys&&typeof seenTxKeys.has==="function"?seenTxKeys:new Set();
+  const next={...(balancesMap||{})};
+  const ts=nowMs||Date.now();
+  if(!op||typeof op!=="object")return {ok:false,error:"Invalid stock operation.",balances:next,ledger:[]};
+  if(op.txKey&&seen.has(op.txKey)){
+    return {ok:true,duplicate:true,balances:next,ledger:[]};
+  }
+  const qty=round2(Number(op.qty));
+  if(!(qty>0))return {ok:false,error:"Quantity must be greater than zero.",balances:next,ledger:[]};
+  const mode=op.mode; // REQUISITION_ISSUE | SITE_CONSUMPTION | SITE_RETURN | INTER_SITE_TRANSFER | WASTAGE_DAMAGE
+  const ledger=[];
+  const baseMeta={
+    cProjectId:String(op.cProjectId||""),
+    cSiteId:String(op.cSiteId||""),
+    boqItemId:String(op.boqItemId||""),
+    reqId:String(op.reqId||""),
+    txKey:String(op.txKey||""),
+    by:String(op.by||""),
+    at:ts,
+    exception:null
+  };
+
+  if(mode==="REQUISITION_ISSUE"||mode==="SITE_RETURN"||mode==="INTER_SITE_TRANSFER"){
+    const fromWh=String(op.fromWh||""),toWh=String(op.toWh||"");
+    if(!fromWh||!toWh)return {ok:false,error:"Source and destination warehouses are required.",balances:next,ledger:[]};
+    if(fromWh===toWh)return {ok:false,error:"Source and destination warehouses must be different.",balances:next,ledger:[]};
+    const fk=stockBalId(fromWh,op.itemId),tk=stockBalId(toWh,op.itemId);
+    const curF=Number(next[fk])||0,curT=Number(next[tk])||0;
+    const afterF=round2(curF-qty),afterT=round2(curT+qty);
+    if(afterF<0){
+      return {ok:false,error:`Insufficient stock in source warehouse (${op.itemId}): need ${qty}, available ${curF}.`,balances:next,ledger:[]};
+    }
+    next[fk]=afterF;next[tk]=afterT;
+    const outSubtype=mode==="REQUISITION_ISSUE"?"SITE_ISSUE":(mode==="SITE_RETURN"?"SITE_RETURN":"INTER_SITE_TRANSFER");
+    const inSubtype=mode==="REQUISITION_ISSUE"?"SITE_RECEIPT":(mode==="SITE_RETURN"?"RETURN_RECEIPT":"INTER_SITE_TRANSFER");
+    ledger.push({...baseMeta,wh:fromWh,item:op.itemId,type:"out",qty,movementSubtype:outSubtype,ref:String(op.ref||outSubtype)});
+    ledger.push({...baseMeta,cProjectId:String(op.toProjectId||op.cProjectId||""),cSiteId:String(op.toSiteId||op.cSiteId||""),wh:toWh,item:op.itemId,type:"in",qty,movementSubtype:inSubtype,ref:String(op.ref||inSubtype)});
+  }else if(mode==="SITE_CONSUMPTION"||mode==="WASTAGE_DAMAGE"){
+    const siteWh=String(op.siteWh||"");
+    if(!siteWh)return {ok:false,error:"Site warehouse is required.",balances:next,ledger:[]};
+    const sk=stockBalId(siteWh,op.itemId);
+    const curS=Number(next[sk])||0;
+    const afterS=round2(curS-qty);
+    if(afterS<0){
+      return {ok:false,error:`Insufficient site stock (${op.itemId}): need ${qty}, available ${curS}.`,balances:next,ledger:[]};
+    }
+    if(mode==="WASTAGE_DAMAGE"&&!String(op.reason||"").trim()){
+      return {ok:false,error:"A reason is mandatory for wastage/damage/shortage write-offs.",balances:next,ledger:[]};
+    }
+    next[sk]=afterS;
+    const ledgerType=mode==="WASTAGE_DAMAGE"?"damage":"out";
+    const sub=mode==="WASTAGE_DAMAGE"?(MAT_WASTAGE_TYPES.includes(op.wastageType)?op.wastageType:"WASTAGE"):"SITE_CONSUMPTION";
+    ledger.push({...baseMeta,wh:siteWh,item:op.itemId,type:ledgerType,qty,movementSubtype:sub,reason:String(op.reason||"").trim(),ref:String(op.ref||sub)});
+  }else{
+    return {ok:false,error:"Unsupported site stock mode: "+mode,balances:next,ledger:[]};
+  }
+
+  if(op.txKey)seen.add(op.txKey);
+  return {ok:true,duplicate:false,balances:next,ledger};
+}
+
+function buildBoqNormDoc(input,boqItem,item,actor,nowMs){
+  if(!boqItem||!boqItem.id)throw new Error("Select a valid BOQ item.");
+  if(!item||!item.id)throw new Error("Select a valid material item.");
+  const inp=input||{};
+  const normQty=round2(Number(inp.normQtyPerUnit));
+  if(!(normQty>0))throw new Error("Material norm quantity per BOQ unit must be greater than zero.");
+  const tol=Math.max(0,Math.min(50,Number(inp.wastageTolerancePct ?? 3)));
+  const ts=nowMs||Date.now();
+  return {
+    cProjectId:boqItem.cProjectId,
+    boqId:boqItem.boqId,
+    boqItemId:boqItem.id,
+    boqItemCode:boqItem.itemCode,
+    boqUnit:boqItem.unit||"",
+    itemId:item.id,
+    itemCode:item.code||item.id,
+    itemName:item.name||item.code||item.id,
+    itemUnit:item.unit||"pcs",
+    normQtyPerUnit:normQty,
+    wastageTolerancePct:tol,
+    active:true,
+    createdAt:ts,
+    updatedAt:ts,
+    createdBy:String((actor&&actor.name)||"")
+  };
+}
+
+function computeSiteStockVisibility(site,itemsList,stockBalMap,ledgerList,canSeeValue){
+  if(!site||!site.warehouseId)return [];
+  const whId=site.warehouseId;
+  const itemMap=new Map((itemsList||[]).map(it=>[it.id,it]));
+  const availMap=new Map();
+  // Prefer authoritative stockBalances when populated for this warehouse, else aggregate ledger
+  const sbEntries=Object.values(stockBalMap||{}).filter(r=>r&&r.wh===whId);
+  if(sbEntries.length){
+    sbEntries.forEach(r=>availMap.set(r.item,round2(Number(r.avail)||0)));
+  }else{
+    (ledgerList||[]).filter(m=>m&&m.wh===whId).forEach(m=>{
+      const cur=availMap.get(m.item)||0;
+      const d=(m.type==="in"||m.type==="return")?(Number(m.qty)||0):-(Number(m.qty)||0);
+      availMap.set(m.item,round2(cur+d));
+    });
+  }
+  const rows=[];
+  availMap.forEach((qty,itemId)=>{
+    const it=itemMap.get(itemId)||{id:itemId,code:itemId,name:itemId,unit:"pcs",rate:0};
+    const rate=Number(it.rate||it.buyRate||0);
+    const row={
+      itemId,
+      itemCode:it.code||itemId,
+      itemName:it.name||itemId,
+      unit:it.unit||"pcs",
+      availableQty:qty
+    };
+    if(canSeeValue){
+      row.unitRate=round2(rate);
+      row.stockValue=round2(Math.max(0,qty)*rate);
+    }
+    rows.push(row);
+  });
+  return rows.sort((a,b)=>String(a.itemCode).localeCompare(String(b.itemCode)));
+}
+
+function computeMaterialReconciliation(project,site,boqItemsList,normsList,ledgerList,stockBalMap,itemsList,physicalClosingMap){
+  if(!project||!site||!site.warehouseId)return {lines:[],flaggedCount:0,totalShortageLines:0};
+  const whId=site.warehouseId;
+  const pBoq=(boqItemsList||[]).filter(b=>b&&b.cProjectId===project.id&&b.active!==false);
+  const pNorms=(normsList||[]).filter(n=>n&&n.cProjectId===project.id&&n.active!==false);
+  const itemMap=new Map((itemsList||[]).map(it=>[it.id,it]));
+  const boqMap=new Map(pBoq.map(b=>[b.id,b]));
+
+  // Aggregate theoretical BOQ requirement per material itemId from executed BOQ quantities
+  const theoMap=new Map(); // itemId -> { theoreticalQty, tolerancePct }
+  pNorms.forEach(n=>{
+    const b=boqMap.get(n.boqItemId);
+    const execQty=b?Math.max(0,Number(b.executedQty)||0):0;
+    const req=execQty*(Number(n.normQtyPerUnit)||0);
+    const cur=theoMap.get(n.itemId)||{theoreticalQty:0,tolerancePct:Number(n.wastageTolerancePct ?? 3)};
+    cur.theoreticalQty=round2(cur.theoreticalQty+req);
+    cur.tolerancePct=Math.max(cur.tolerancePct,Number(n.wastageTolerancePct ?? 3));
+    theoMap.set(n.itemId,cur);
+  });
+
+  // Aggregate site warehouse ledger movements per itemId
+  const moveMap=new Map(); // itemId -> { receipts, returnsOut, directConsumed, wastageDamage }
+  (ledgerList||[]).filter(m=>m&&m.wh===whId).forEach(m=>{
+    const cur=moveMap.get(m.item)||{receipts:0,returnsOut:0,directConsumed:0,wastageDamage:0};
+    const q=Number(m.qty)||0;
+    if(m.type==="in"||m.type==="return")cur.receipts=round2(cur.receipts+q);
+    else if(m.type==="damage")cur.wastageDamage=round2(cur.wastageDamage+q);
+    else if(m.type==="out"){
+      if(m.movementSubtype==="SITE_RETURN"||m.movementSubtype==="INTER_SITE_TRANSFER"){
+        cur.returnsOut=round2(cur.returnsOut+q);
+      }else{
+        cur.directConsumed=round2(cur.directConsumed+q);
+      }
+    }
+    moveMap.set(m.item,cur);
+  });
+
+  const allItemIds=new Set([...theoMap.keys(),...moveMap.keys()]);
+  Object.values(stockBalMap||{}).forEach(r=>{if(r&&r.wh===whId)allItemIds.add(r.item)});
+
+  const lines=[];
+  let flaggedCount=0,totalShortageLines=0;
+  [...allItemIds].sort().forEach(itemId=>{
+    const it=itemMap.get(itemId)||{id:itemId,code:itemId,name:itemId,unit:"pcs"};
+    const th=theoMap.get(itemId)||{theoreticalQty:0,tolerancePct:3};
+    const mv=moveMap.get(itemId)||{receipts:0,returnsOut:0,directConsumed:0,wastageDamage:0};
+    const sbDoc=(stockBalMap||{})[stockBalId(whId,itemId)];
+    const bookClosing=sbDoc?round2(Number(sbDoc.avail)||0):round2(mv.receipts-mv.returnsOut-mv.directConsumed-mv.wastageDamage);
+    const hasPhys=physicalClosingMap&&physicalClosingMap[itemId]!==undefined&&physicalClosingMap[itemId]!=="";
+    const physicalClosing=hasPhys?round2(Math.max(0,Number(physicalClosingMap[itemId])||0)):bookClosing;
+    const shortageQty=round2(bookClosing-physicalClosing); // >0 means physical stock is short vs books
+    const actualConsumed=round2(Math.max(0,mv.receipts-mv.returnsOut-physicalClosing));
+    const varianceQty=round2(actualConsumed-th.theoreticalQty);
+    const wastagePct=th.theoreticalQty>0?Math.round((varianceQty/th.theoreticalQty)*1000)/10:(actualConsumed>0?100:0);
+    const excessWastage=wastagePct>th.tolerancePct;
+    const hasShortage=shortageQty>0.001;
+    const flagged=excessWastage||hasShortage;
+    if(flagged)flaggedCount++;
+    if(hasShortage)totalShortageLines++;
+    lines.push({
+      itemId,
+      itemCode:it.code||itemId,
+      itemName:it.name||itemId,
+      unit:it.unit||"pcs",
+      theoreticalQty:th.theoreticalQty,
+      tolerancePct:th.tolerancePct,
+      receiptsQty:mv.receipts,
+      returnsOutQty:mv.returnsOut,
+      wastageDamageQty:mv.wastageDamage,
+      bookClosingQty:bookClosing,
+      physicalClosingQty:physicalClosing,
+      shortageQty,
+      actualConsumedQty:actualConsumed,
+      varianceQty,
+      wastagePct,
+      status:hasShortage?"shortage":(excessWastage?"excess_wastage":"within_tolerance")
+    });
+  });
+  return {lines,flaggedCount,totalShortageLines};
+}
+
+function buildDemoSiteMaterialData(nowMs){
+  const t=nowMs||Date.now();
+  const demoItems=[
+    {id:"CEM53",code:"CEM53",name:"OPC 53 Grade Cement (50kg Bag)",name1:"UltraTech",name2:"OPC 53 Cement",unit:"bags",hsn:"25232910",gst:28,rate:395,minStock:200},
+    {id:"TMT12",code:"TMT12",name:"Fe550D TMT Rebar Steel",name1:"JSW",name2:"Fe550D TMT",unit:"MT",hsn:"72142090",gst:18,rate:61500,minStock:15},
+    {id:"AAC200",code:"AAC200",name:"200mm AAC Autoclaved Blocks",name1:"Aerocon",name2:"200mm AAC Block",unit:"sqm",hsn:"68101190",gst:12,rate:610,minStock:250}
+  ];
+  const demoStock=[
+    {wh:"dw1",item:"CEM53",type:"in",qty:3000,ref:"PO-CEM-01",by:"Demo Owner",at:t-86400000*25,exception:null},
+    {wh:"dw1",item:"TMT12",type:"in",qty:80,ref:"PO-TMT-01",by:"Demo Owner",at:t-86400000*25,exception:null},
+    {wh:"dw1",item:"AAC200",type:"in",qty:2500,ref:"PO-AAC-01",by:"Demo Owner",at:t-86400000*20,exception:null},
+    {wh:"WH_SITE_CS1",item:"CEM53",type:"in",qty:8500,ref:"GRN-SITE-01",cProjectId:"CP_DEMO_1",cSiteId:"CS_DEMO_1",movementSubtype:"SITE_RECEIPT",by:"Demo Owner",at:t-86400000*18,exception:null},
+    {wh:"WH_SITE_CS1",item:"CEM53",type:"out",qty:8080,ref:"CONS-RCC-01",cProjectId:"CP_DEMO_1",cSiteId:"CS_DEMO_1",boqItemId:"BOQI_2",movementSubtype:"SITE_CONSUMPTION",by:"Ramesh (Storekeeper)",at:t-86400000*6,exception:null},
+    {wh:"WH_SITE_CS1",item:"CEM53",type:"damage",qty:45,ref:"WST-RAIN-01",cProjectId:"CP_DEMO_1",cSiteId:"CS_DEMO_1",movementSubtype:"WASTAGE",reason:"Monsoon moisture setting on 45 bags",by:"Ramesh (Storekeeper)",at:t-86400000*4,exception:null},
+    {wh:"WH_SITE_CS1",item:"TMT12",type:"in",qty:140,ref:"GRN-TMT-02",cProjectId:"CP_DEMO_1",cSiteId:"CS_DEMO_1",movementSubtype:"SITE_RECEIPT",by:"Demo Owner",at:t-86400000*16,exception:null},
+    {wh:"WH_SITE_CS1",item:"TMT12",type:"out",qty:122,ref:"CONS-STEEL-02",cProjectId:"CP_DEMO_1",cSiteId:"CS_DEMO_1",boqItemId:"BOQI_3",movementSubtype:"SITE_CONSUMPTION",by:"Ramesh (Storekeeper)",at:t-86400000*5,exception:null},
+    {wh:"WH_SITE_CS1",item:"AAC200",type:"in",qty:2000,ref:"GRN-AAC-01",cProjectId:"CP_DEMO_1",cSiteId:"CS_DEMO_1",movementSubtype:"SITE_RECEIPT",by:"Demo Owner",at:t-86400000*12,exception:null},
+    {wh:"WH_SITE_CS1",item:"AAC200",type:"out",qty:1690,ref:"CONS-MAS-01",cProjectId:"CP_DEMO_1",cSiteId:"CS_DEMO_1",boqItemId:"BOQI_4",movementSubtype:"SITE_CONSUMPTION",by:"Ramesh (Storekeeper)",at:t-86400000*3,exception:null},
+    {wh:"WH_SITE_CS1",item:"AAC200",type:"damage",qty:65,ref:"DMG-AAC-01",cProjectId:"CP_DEMO_1",cSiteId:"CS_DEMO_1",movementSubtype:"DAMAGE",reason:"Unloading breakage on Site A",by:"Ramesh (Storekeeper)",at:t-86400000*2,exception:null}
+  ];
+  const demoBalances={
+    dw1__CEM53:{wh:"dw1",item:"CEM53",avail:3000},
+    dw1__TMT12:{wh:"dw1",item:"TMT12",avail:80},
+    dw1__AAC200:{wh:"dw1",item:"AAC200",avail:2500},
+    WH_SITE_CS1__CEM53:{wh:"WH_SITE_CS1",item:"CEM53",avail:375},
+    WH_SITE_CS1__TMT12:{wh:"WH_SITE_CS1",item:"TMT12",avail:18},
+    WH_SITE_CS1__AAC200:{wh:"WH_SITE_CS1",item:"AAC200",avail:245}
+  };
+  const cBoqNorms=[
+    {id:"NORM_1",cProjectId:"CP_DEMO_1",boqId:"BOQ_DEMO_1",boqItemId:"BOQI_2",boqItemCode:"BOQ-02",boqUnit:"cum",itemId:"CEM53",itemCode:"CEM53",itemName:"OPC 53 Grade Cement (50kg Bag)",itemUnit:"bags",normQtyPerUnit:8.2,wastageTolerancePct:3,active:true,createdAt:t-86400000*40},
+    {id:"NORM_2",cProjectId:"CP_DEMO_1",boqId:"BOQ_DEMO_1",boqItemId:"BOQI_3",boqItemCode:"BOQ-03",boqUnit:"MT",itemId:"TMT12",itemCode:"TMT12",itemName:"Fe550D TMT Rebar Steel",itemUnit:"MT",normQtyPerUnit:1.02,wastageTolerancePct:3,active:true,createdAt:t-86400000*40},
+    {id:"NORM_3",cProjectId:"CP_DEMO_1",boqId:"BOQ_DEMO_1",boqItemId:"BOQI_4",boqItemCode:"BOQ-04",boqUnit:"sqm",itemId:"AAC200",itemCode:"AAC200",itemName:"200mm AAC Autoclaved Blocks",itemUnit:"sqm",normQtyPerUnit:1.0,wastageTolerancePct:4,active:true,createdAt:t-86400000*40}
+  ];
+  const cMatReqs=[
+    {id:"MR_DEMO_1",cProjectId:"CP_DEMO_1",projectCode:"PRJ-26-01",cSiteId:"CS_DEMO_1",siteCode:"SITE-A",siteName:"Tower A Site Store",siteWarehouseId:"WH_SITE_CS1",sourceWarehouseId:"dw1",sourceWarehouseName:"Main Godown",boqItemId:"BOQI_2",boqItemCode:"BOQ-02",itemId:"CEM53",itemCode:"CEM53",itemName:"OPC 53 Grade Cement (50kg Bag)",unit:"bags",reqNo:"MR-26-001",reqQty:400,approvedQty:0,issuedQty:0,urgency:"urgent",notes:"Required for 6th Floor Slab Pour on Monday",status:"pending",makerUid:"u_demo_eng",makerName:"Karthik (Site Eng)",makerRole:"site_eng",checkerUid:null,checkerName:"",checkerRole:"",decisionReason:"",decidedAt:null,issuedBy:"",issuedUid:null,issuedAt:null,issueTxKey:null,createdAt:t-86400000*1,updatedAt:t-86400000*1},
+    {id:"MR_DEMO_2",cProjectId:"CP_DEMO_1",projectCode:"PRJ-26-01",cSiteId:"CS_DEMO_1",siteCode:"SITE-A",siteName:"Tower A Site Store",siteWarehouseId:"WH_SITE_CS1",sourceWarehouseId:"dw1",sourceWarehouseName:"Main Godown",boqItemId:"BOQI_3",boqItemCode:"BOQ-03",itemId:"TMT12",itemCode:"TMT12",itemName:"Fe550D TMT Rebar Steel",unit:"MT",reqNo:"MR-26-002",reqQty:12,approvedQty:10,issuedQty:0,urgency:"normal",notes:"Approved for 6th floor column reinforcement",status:"approved",makerUid:"u_demo_supv",makerName:"Manoj (Supervisor)",makerRole:"site_supv",checkerUid:"u_demo_pm",checkerName:"Arjun Verma (PM)",checkerRole:"proj_mgr",decisionReason:"Approved 10 MT as per BBS",decidedAt:t-3600000*5,issuedBy:"",issuedUid:null,issuedAt:null,issueTxKey:null,createdAt:t-86400000*2,updatedAt:t-3600000*5}
+  ];
+  const cMatRecons=[];
+  return {demoItems,demoStock,demoBalances,cBoqNorms,cMatReqs,cMatRecons};
+}
+/*PURE_BF3-END*/
+
+/* ---------- BUILD 3 UI: SITE MATERIALS, REQUISITIONS, INTER-SITE TRANSFERS & BOQ CONSUMPTION RECONCILIATION ---------- */
+window.openProjectMaterials=pid=>{cMatProjSel=pid;cMatSiteSel="";cMatSub="reqs";goTab("cMaterials")};
+
+function cMaterialsView(){
+  if(!has("construction"))return `<div class="card"><h2>Construction Management Not Enabled</h2><p class="mut">Enable the <b>Construction Management</b> module to manage site materials and reconciliation.</p></div>`;
+  const visProjs=visibleConstructionProjects(me,cProjects);
+  if(!visProjs.length)return `<div class="card"><h2>Site Materials &amp; Inventory Reconciliation</h2><p class="mut">No construction projects assigned or created yet.</p></div>`;
+  if(!cMatProjSel||!visProjs.some(p=>p.id===cMatProjSel))cMatProjSel=visProjs[0].id;
+  const prj=visProjs.find(p=>p.id===cMatProjSel);
+  const pSites=(cSites||[]).filter(s=>s.cProjectId===prj.id);
+  if(!cMatSiteSel||!pSites.some(s=>s.id===cMatSiteSel))cMatSiteSel=pSites[0]?pSites[0].id:"";
+  const site=pSites.find(s=>s.id===cMatSiteSel)||null;
+  const canFin=canViewConstructionCosts(me);
+  const canRaise=canRaiseMatReq(me);
+  const canApp=canApproveMatReq(me);
+  const canPost=canPostSiteStock(me);
+
+  const pReqs=(cMatReqs||[]).filter(r=>r.cProjectId===prj.id&&(!site||r.cSiteId===site.id)&&(cMatReqFilter==="all"||r.status===cMatReqFilter));
+  const pendCount=(cMatReqs||[]).filter(r=>r.cProjectId===prj.id&&r.status==="pending").length;
+  const appCount=(cMatReqs||[]).filter(r=>r.cProjectId===prj.id&&r.status==="approved").length;
+  const pBoqItems=(cBoqItems||[]).filter(b=>b.cProjectId===prj.id&&b.active!==false);
+  const pNorms=(cBoqNorms||[]).filter(n=>n.cProjectId===prj.id&&n.active!==false);
+
+  const hdr=`<div class="card">
+    <div class="row" style="margin:0 0 8px;justify-content:space-between;align-items:center">
+      <div><h2 style="margin:0">Site Materials, Requisitions &amp; Reconciliation</h2>
+      <p class="mut" style="margin:4px 0 0">Powered 100% by BuildFlow-ERP's single atomic stock ledger (<code>stock</code> + <code>stock_balances</code>) &amp; linked Site Warehouses.</p></div>
+      <div class="row" style="margin:0;gap:6px">
+        <button class="b ${cMatSub==="reqs"?"":"s"}" style="padding:6px 10px;min-height:36px" onclick="cMatSub='reqs';draw()">Requisitions ${pendCount+appCount?`<span class="badge w">${pendCount+appCount}</span>`:""}</button>
+        <button class="b ${cMatSub==="moves"?"":"s"}" style="padding:6px 10px;min-height:36px" onclick="cMatSub='moves';draw()">Site Issue / Transfer / Wastage</button>
+        <button class="b ${cMatSub==="stock"?"":"s"}" style="padding:6px 10px;min-height:36px" onclick="cMatSub='stock';draw()">Site Stock</button>
+        <button class="b ${cMatSub==="recon"?"":"s"}" style="padding:6px 10px;min-height:36px" onclick="cMatSub='recon';draw()">BOQ Reconciliation</button>
+      </div>
+    </div>
+    <div class="g">
+      <div><label>Construction Project</label><select onchange="cMatProjSel=this.value;cMatSiteSel='';cReconPhys={};draw()">${visProjs.map(p=>`<option value="${esc(p.id)}" ${p.id===prj.id?"selected":""}>${esc(p.code)} — ${esc(p.name)}</option>`).join("")}</select></div>
+      <div><label>Construction Site (Linked Warehouse)</label><select onchange="cMatSiteSel=this.value;cReconPhys={};draw()">${pSites.length?pSites.map(s=>`<option value="${esc(s.id)}" ${s.id===cMatSiteSel?"selected":""}>${esc(s.code)} — ${esc(s.name)} (${esc(s.warehouseName||s.warehouseId)})</option>`).join(""):`<option value="">No sites linked to this project</option>`}</select></div>
+    </div>
+    ${!canFin?`<div class="msg" style="margin-top:8px">Role <b>${esc(ROLES[me.role]||me.role)}</b>: Operational stock quantities enabled. Unit purchase rates and rupee stock valuations are hidden.</div>`:""}
+  </div>`;
+
+  if(!site){
+    return hdr+`<div class="card"><div class="empty-st">Project <b>${esc(prj.code)}</b> has no construction site linked yet. Open <b>Projects &amp; Sites</b> to add a site and auto-create its linked Site Warehouse.</div></div>`;
+  }
+
+  const otherWhs=(whs||[]).filter(w=>w.id!==site.warehouseId);
+
+  // SUBVIEW 1: SITE MATERIAL REQUISITIONS & ATOMIC APPROVAL/ISSUE WORKFLOW
+  if(cMatSub==="reqs"){
+    return hdr+(canRaise?`<div class="card"><h2>Raise Site Material Requisition</h2>
+      <div class="g">
+        <div><label>Source Warehouse (Godown / Site) *</label><select id="mr_src">${otherWhs.map(w=>`<option value="${esc(w.id)}">${esc(w.name)}</option>`).join("")||`<option value="">Add a central warehouse first</option>`}</select></div>
+        <div><label>Material Item *</label><select id="mr_item">${items.map(it=>`<option value="${esc(it.id)}">${esc(it.code)} — ${esc(it.name)} (${esc(it.unit||"pcs")})</option>`).join("")}</select></div>
+        <div><label>Requested Qty *</label><input id="mr_qty" type="number" min="0.01" step="0.01" placeholder="e.g. 200"></div>
+        <div><label>Linked BOQ Item (Optional)</label><select id="mr_boq"><option value="">-- General Site Use --</option>${pBoqItems.map(b=>`<option value="${esc(b.id)}">${esc(b.itemCode)} — ${esc(String(b.description||"").slice(0,40))}</option>`).join("")}</select></div>
+        <div><label>Urgency</label><select id="mr_urg"><option value="normal">Normal</option><option value="urgent">Urgent</option></select></div>
+        <div><label>Site Notes / Pour Schedule</label><input id="mr_notes" placeholder="e.g. Needed for 6th floor slab"></div>
+      </div>
+      <div class="row sticky-acts"><button class="b" onclick="saveMaterialReq('${esc(prj.id)}','${esc(site.id)}')">Submit Requisition</button></div>
+    </div>`:"")+
+    `<div class="card">
+      <div class="row" style="margin:0 0 8px;justify-content:space-between">
+        <h2 style="margin:0">Site Requisitions — ${esc(site.name)} (${pReqs.length})</h2>
+        <div class="row" style="margin:0;gap:5px">
+          ${[["all","All"],["pending","Pending"],["approved","Approved (Ready to Issue)"],["issued","Issued"],["rejected","Rejected"]].map(([k,l])=>`<button class="b ${cMatReqFilter===k?"":"s"}" style="padding:4px 9px;min-height:32px;font-size:12px" onclick="cMatReqFilter='${k}';draw()">${l}</button>`).join("")}
+        </div>
+      </div>
+      <div class="tw"><table><tr><th>Req No.</th><th>Material &amp; BOQ</th><th>Source → Site</th><th>Req / Appr / Issued</th><th>Urgency &amp; Notes</th><th>Maker</th><th>Status / Action</th></tr>
+      ${pReqs.map(r=>{
+        const isSelf=r.makerUid===me.uid;
+        return `<tr><td><b>${esc(r.reqNo)}</b><div class="mut">${new Date(r.createdAt||Date.now()).toLocaleDateString()}</div></td>
+          <td style="white-space:normal"><b>${esc(r.itemCode)} — ${esc(r.itemName)}</b>${r.boqItemCode?`<div class="mut">BOQ: ${esc(r.boqItemCode)}</div>`:""}</td>
+          <td style="white-space:normal">${esc(r.sourceWarehouseName||wName(r.sourceWarehouseId))} → <b>${esc(r.siteName)}</b></td>
+          <td>Req: <b>${fmt(r.reqQty)}</b> ${esc(r.unit)}<div class="mut">Appr: ${fmt(r.approvedQty||0)} · Iss: ${fmt(r.issuedQty||0)}</div></td>
+          <td style="white-space:normal"><span class="badge ${r.urgency==="urgent"?"x":""}">${esc(r.urgency)}</span><div class="mut">${esc(r.notes||"-")}</div></td>
+          <td>${esc(r.makerName)}</td>
+          <td>${r.status==="pending"?(canApp&&!isSelf?`<button class="b" style="padding:4px 9px;min-height:32px;font-size:12px" onclick="decideMaterialReq('${esc(r.id)}','approved')">Approve</button> <button class="b d" style="padding:4px 9px;min-height:32px;font-size:12px" onclick="decideMaterialReq('${esc(r.id)}','rejected')">Reject</button>`:`<span class="badge w">${isSelf?"Awaiting Checker":"Pending Approval"}</span>`):(r.status==="approved"?(canPost?`<button class="b" style="padding:4px 9px;min-height:32px;font-size:12px" onclick="issueMaterialReq('${esc(r.id)}')">Issue &amp; Transfer Stock</button>`:`<span class="badge ok">Approved (Awaiting Issue)</span>`):`<span class="badge ${r.status==="issued"?"ok":"x"}">${esc(r.status)}</span><div class="mut">${r.status==="issued"?`Issued by ${esc(r.issuedBy||"-")}`:`${esc(r.checkerName||"-")} · ${esc(r.decisionReason||"")}`}</div>`)}</td></tr>`;
+      }).join("")||`<tr><td colspan="7"><div class="empty-st">No material requisitions in this filter.</div></td></tr>`}
+      </table></div>
+    </div>`;
+  }
+
+  // SUBVIEW 2: DIRECT SITE CONSUMPTION, INTER-SITE TRANSFER, SITE RETURN & WASTAGE/DAMAGE
+  if(cMatSub==="moves"){
+    const siteMoves=(stock||[]).filter(m=>m&&m.wh===site.warehouseId).slice(0,40);
+    return hdr+(canPost?`<div class="g">
+      <div class="card"><h2>Record Site Consumption (Against BOQ)</h2>
+        <p class="mut">Deducts consumed material atomically from <b>${esc(site.warehouseName)}</b> in the single stock ledger.</p>
+        <div class="g">
+          <div><label>Material Item *</label><select id="sc_item">${items.map(it=>`<option value="${esc(it.id)}">${esc(it.code)} — ${esc(it.name)}</option>`).join("")}</select></div>
+          <div><label>Consumed Qty *</label><input id="sc_qty" type="number" min="0.01" step="0.01"></div>
+          <div><label>BOQ Item</label><select id="sc_boq"><option value="">-- Optional --</option>${pBoqItems.map(b=>`<option value="${esc(b.id)}">${esc(b.itemCode)} — ${esc(String(b.description||"").slice(0,36))}</option>`).join("")}</select></div>
+          <div><label>Activity / Ref</label><input id="sc_ref" placeholder="e.g. 6th Floor Slab Pour"></div>
+        </div>
+        <div class="row"><button class="b" onclick="postSiteConsumption('${esc(prj.id)}','${esc(site.id)}')">Post Site Consumption</button></div>
+      </div>
+
+      <div class="card"><h2>Wastage, Damage &amp; Shortage Write-Off</h2>
+        <p class="mut">Logs irreversible <code>damage</code> entries in the stock ledger for audit and material reconciliation.</p>
+        <div class="g">
+          <div><label>Material Item *</label><select id="sw_item">${items.map(it=>`<option value="${esc(it.id)}">${esc(it.code)} — ${esc(it.name)}</option>`).join("")}</select></div>
+          <div><label>Type</label><select id="sw_type">${MAT_WASTAGE_TYPES.map(wt=>`<option value="${wt}">${wt}</option>`).join("")}</select></div>
+          <div><label>Quantity *</label><input id="sw_qty" type="number" min="0.01" step="0.01"></div>
+          <div><label>Mandatory Reason *</label><input id="sw_reason" placeholder="e.g. Rain damage / Unloading breakage"></div>
+        </div>
+        <div class="row"><button class="b d" onclick="postSiteWastage('${esc(prj.id)}','${esc(site.id)}')">Record Wastage / Damage</button></div>
+      </div>
+    </div>
+
+    <div class="card"><h2>Site Return to Godown &amp; Inter-Site Transfer (Atomic)</h2>
+      <div class="g">
+        <div><label>Transfer Mode</label><select id="st_mode"><option value="INTER_SITE_TRANSFER">Inter-Site Transfer (to another Construction Site)</option><option value="SITE_RETURN">Site Return (back to Central Warehouse)</option></select></div>
+        <div><label>Destination Warehouse / Site *</label><select id="st_dest">${otherWhs.map(w=>`<option value="${esc(w.id)}">${esc(w.name)}${w.warehouseType==="CONSTRUCTION_SITE"?" [Site]":" [Central]"}</option>`).join("")||`<option value="">No other warehouse available</option>`}</select></div>
+        <div><label>Material Item *</label><select id="st_item">${items.map(it=>`<option value="${esc(it.id)}">${esc(it.code)} — ${esc(it.name)}</option>`).join("")}</select></div>
+        <div><label>Quantity *</label><input id="st_qty" type="number" min="0.01" step="0.01"></div>
+        <div><label>Transfer Challan / Ref</label><input id="st_ref" placeholder="e.g. IST-004 / Return Slip"></div>
+      </div>
+      <div class="row"><button class="b s" onclick="postSiteTransfer('${esc(prj.id)}','${esc(site.id)}')">Execute Atomic Transfer / Return</button></div>
+    </div>`:"")+
+    `<div class="card"><h2>Recent Site Stock Movements — ${esc(site.warehouseName)} (${siteMoves.length})</h2>
+      <div class="tw"><table><tr><th>Date</th><th>Item</th><th>Ledger Type</th><th>Subtype</th><th>Qty</th><th>Ref / Reason</th><th>By</th></tr>
+      ${siteMoves.map(m=>`<tr><td>${new Date(m.at||Date.now()).toLocaleDateString()}</td><td><b>${esc(iName(m.item))}</b></td><td><span class="badge ${m.type==="in"||m.type==="return"?"ok":(m.type==="damage"?"x":"w")}">${esc(m.type)}</span></td><td>${esc(m.movementSubtype||"-")}</td><td><b>${fmt(m.qty)}</b></td><td style="white-space:normal">${esc(m.ref||"-")}${m.reason?` · <span class="mut">${esc(m.reason)}</span>`:""}</td><td>${esc(m.by||"-")}</td></tr>`).join("")||`<tr><td colspan="7">No stock movements posted at this site yet.</td></tr>`}
+      </table></div>
+    </div>`;
+  }
+
+  // SUBVIEW 3: SITE-WISE STOCK VISIBILITY & VALUATION (COST MASKED FOR RESTRICTED ROLES)
+  if(cMatSub==="stock"){
+    const rows=computeSiteStockVisibility(site,items,stockBalances,stock,canFin);
+    const totVal=canFin?rows.reduce((a,r)=>a+(Number(r.stockValue)||0),0):0;
+    return hdr+`<div class="card">
+      <div class="row" style="margin:0 0 8px;justify-content:space-between">
+        <div><h2 style="margin:0">Site Stock Position — ${esc(site.name)} (${rows.length} Items)</h2>
+        <p class="mut" style="margin:2px 0 0">Live atomic balances from warehouse <b>${esc(site.warehouseName)}</b>.${canFin?` Total Site Stock Valuation: <b>₹${fmt(totVal)}</b>`:""}</p></div>
+        <button class="b s" onclick="exportSiteStockCsv('${esc(prj.id)}','${esc(site.id)}')">Export CSV</button>
+      </div>
+      <div class="tw"><table><tr><th>Item Code</th><th>Material Description</th><th>Unit</th><th>Available Qty</th>${canFin?"<th>Unit Rate (₹)</th><th>Stock Valuation (₹)</th>":""}</tr>
+      ${rows.map(r=>`<tr><td><b>${esc(r.itemCode)}</b></td><td style="white-space:normal">${esc(r.itemName)}</td><td>${esc(r.unit)}</td><td><b>${fmt(r.availableQty)}</b></td>${canFin?`<td>₹${fmt(r.unitRate)}</td><td><b>₹${fmt(r.stockValue)}</b></td>`:""}</tr>`).join("")||`<tr><td colspan="${canFin?6:4}"><div class="empty-st">No stock currently held at this site warehouse.</div></td></tr>`}
+      </table></div>
+    </div>`;
+  }
+
+  // SUBVIEW 4: BOQ MATERIAL NORMS & ACTUAL VS. BOQ CONSUMPTION RECONCILIATION
+  const recon=computeMaterialReconciliation(prj,site,cBoqItems,cBoqNorms,stock,stockBalances,items,cReconPhys);
+  const pSavedRecons=(cMatRecons||[]).filter(r=>r.cProjectId===prj.id&&r.cSiteId===site.id);
+  return hdr+`<div class="card">
+    <div class="row" style="margin:0 0 8px;justify-content:space-between">
+      <div><h2 style="margin:0">Actual vs. BOQ Consumption &amp; Wastage Reconciliation</h2>
+      <p class="mut" style="margin:4px 0 0">Theoretical Qty = <code>Executed BOQ Qty × Material Norm</code>. Enter Physical Closing Stock counts to surface hidden site shortages and excess wastage.</p></div>
+      <div class="row" style="margin:0;gap:6px">
+        ${canPost?`<button class="b" onclick="saveMaterialReconciliation('${esc(prj.id)}','${esc(site.id)}')">Save Reconciliation Snapshot</button>`:""}
+        <button class="b s" onclick="exportReconCsv('${esc(prj.id)}','${esc(site.id)}')">Export CSV</button>
+      </div>
+    </div>
+    <div class="kpi-grid">
+      <div><div class="mut">Materials Tracked</div><div style="font-size:20px;font-weight:700">${recon.lines.length}</div></div>
+      <div><div class="mut">BOQ Material Norms</div><div style="font-size:20px;font-weight:700">${pNorms.length}</div></div>
+      <div><div class="mut">Excess Wastage / Shortage Flags</div><div class="${recon.flaggedCount?"pay":"recv"}" style="font-size:20px;font-weight:700">${recon.flaggedCount}</div></div>
+      <div><div class="mut">Saved Snapshots</div><div style="font-size:20px;font-weight:700">${pSavedRecons.length}</div></div>
+    </div>
+    <div class="tw" style="margin-top:10px"><table>
+      <tr><th>Material</th><th>Receipts</th><th>Returns Out</th><th>Wastage/Dmg</th><th>Book Closing</th><th>Physical Closing</th><th>Shortage</th><th>Actual Consumed</th><th>BOQ Theoretical</th><th>Variance &amp; Wastage %</th><th>Status</th></tr>
+      ${recon.lines.map(l=>`<tr><td><b>${esc(l.itemCode)}</b><div class="mut">${esc(l.itemName)} (${esc(l.unit)})</div></td>
+        <td>${fmt(l.receiptsQty)}</td><td>${fmt(l.returnsOutQty)}</td><td>${fmt(l.wastageDamageQty)}</td><td><b>${fmt(l.bookClosingQty)}</b></td>
+        <td><input type="number" min="0" step="0.01" style="width:88px;padding:4px" value="${esc(l.physicalClosingQty)}" onchange="cReconPhys['${esc(l.itemId)}']=this.value;draw()"></td>
+        <td class="${l.shortageQty>0.001?"pay":""}"><b>${fmt(l.shortageQty)}</b></td>
+        <td><b>${fmt(l.actualConsumedQty)}</b></td><td><b>${fmt(l.theoreticalQty)}</b></td>
+        <td class="${l.status!=="within_tolerance"?"pay":"recv"}">${l.varianceQty>=0?"+":""}${fmt(l.varianceQty)} (${l.wastagePct}% / tol ${l.tolerancePct}%)</td>
+        <td><span class="badge ${l.status==="within_tolerance"?"ok":"x"}">${esc(l.status.replace("_"," "))}</span></td></tr>`).join("")||`<tr><td colspan="11"><div class="empty-st">No site movements or BOQ material norms found yet.</div></td></tr>`}
+    </table></div>
+  </div>
+  ${canEditBoq(me)?`<div class="card"><h2>Define BOQ Material Consumption Norm</h2>
+    <div class="g">
+      <div><label>BOQ Item *</label><select id="bn_boq">${pBoqItems.map(b=>`<option value="${esc(b.id)}">${esc(b.itemCode)} — ${esc(String(b.description||"").slice(0,42))} (${esc(b.unit)})</option>`).join("")}</select></div>
+      <div><label>Material Item *</label><select id="bn_item">${items.map(it=>`<option value="${esc(it.id)}">${esc(it.code)} — ${esc(it.name)} (${esc(it.unit||"pcs")})</option>`).join("")}</select></div>
+      <div><label>Norm Qty per 1 BOQ Unit *</label><input id="bn_qty" type="number" min="0.001" step="0.01" placeholder="e.g. 8.2"></div>
+      <div><label>Allowed Wastage Tolerance %</label><input id="bn_tol" type="number" min="0" max="50" step="0.5" value="3"></div>
+    </div>
+    <div class="row"><button class="b s" onclick="saveBoqMaterialNorm()">Save Material Norm</button></div>
+    <div class="tw" style="margin-top:8px"><table><tr><th>BOQ Item</th><th>Material</th><th>Norm Qty / BOQ Unit</th><th>Wastage Tolerance</th></tr>
+    ${pNorms.map(n=>`<tr><td><b>${esc(n.boqItemCode)}</b> (per ${esc(n.boqUnit)})</td><td><b>${esc(n.itemCode)}</b> — ${esc(n.itemName)}</td><td><b>${fmt(n.normQtyPerUnit)}</b> ${esc(n.itemUnit)}</td><td>${n.wastageTolerancePct}%</td></tr>`).join("")||`<tr><td colspan="4">No BOQ material norms configured yet.</td></tr>`}
+    </table></div>
+  </div>`:""}
+  ${pSavedRecons.length?`<div class="card"><h2>Saved Reconciliation History (${pSavedRecons.length})</h2>
+    <div class="tw"><table><tr><th>Date</th><th>Items Checked</th><th>Flagged Excess / Shortage</th><th>Recorded By</th></tr>
+    ${pSavedRecons.map(r=>`<tr><td>${new Date(r.createdAt||Date.now()).toLocaleDateString()}</td><td>${(r.lines||[]).length}</td><td><span class="badge ${r.flaggedCount?"x":"ok"}">${r.flaggedCount||0} flagged</span></td><td>${esc(r.createdBy||"-")}</td></tr>`).join("")}
+    </table></div></div>`:""}`;
+}
+
+window.saveMaterialReq=async(projectId,siteId)=>{
+  if(!canRaiseMatReq(me))return say("You do not have permission to raise material requisitions.",true);
+  if(guardDemoWrite("raising material requisitions"))return;
+  const prj=cProjects.find(x=>x.id===projectId),site=cSites.find(x=>x.id===siteId),it=items.find(x=>x.id===gv("mr_item"));
+  const srcId=gv("mr_src"),srcWh=whs.find(x=>x.id===srcId),boqIt=cBoqItems.find(x=>x.id===gv("mr_boq"));
+  let doc;
+  try{
+    doc=buildMaterialRequisitionDoc({
+      sourceWarehouseId:srcId,sourceWarehouseName:srcWh?srcWh.name:"",
+      boqItemId:boqIt?boqIt.id:"",boqItemCode:boqIt?boqIt.itemCode:"",
+      reqQty:gv("mr_qty"),urgency:gv("mr_urg"),notes:gv("mr_notes")
+    },prj,site,it,me,Date.now());
+  }catch(e){return say(e.message,true)}
+  try{
+    const lk=await withLock("saveMatReq",async()=>{
+      await O("c_material_requisitions").add(doc);
+      await audit("Submitted","Material Requisition",doc.reqNo,`${doc.itemCode} × ${doc.reqQty} ${doc.unit} → ${doc.siteName}`);
+      await reloadCollections(["construction"]);
+      say(`Material Requisition ${doc.reqNo} submitted for approval.`);
+    });
+    if(lk.locked)return say("Submission already in progress…",false);
+  }catch(e){err(e)}
+};
+
+window.decideMaterialReq=async(reqId,decision)=>{
+  const req=cMatReqs.find(x=>x.id===reqId);if(!req)return;
+  let apprQty=req.reqQty;
+  if(decision==="approved"){
+    const inp=prompt(`Approve quantity for ${req.reqNo} (${req.itemCode}, requested ${req.reqQty} ${req.unit}):`,String(req.reqQty));
+    if(inp===null)return;
+    apprQty=Number(inp);
+  }
+  const reason=decision==="rejected"?prompt("Enter rejection reason (mandatory):"):(prompt("Approval remark:")||"Approved");
+  if(decision==="rejected"&&!reason)return say("Rejection cancelled.",true);
+  let upd;
+  try{upd=evaluateMaterialReqDecision(req,me,decision,apprQty,reason,Date.now())}catch(e){return say(e.message,true)}
+  if(demoMode){Object.assign(req,upd);draw();return say(`Demo Mode: Requisition ${req.reqNo} ${decision}.`)}
+  try{
+    const lk=await withLock("decideMR_"+reqId,async()=>{
+      await D("c_material_requisitions/"+reqId).update(upd);
+      await audit(decision==="approved"?"Approved":"Rejected","Material Requisition",req.reqNo,`${req.itemCode} · qty ${upd.approvedQty} · ${upd.decisionReason}`);
+      await reloadCollections(["construction"]);
+      say(`Requisition ${req.reqNo} ${decision}.`);
+    });
+    if(lk.locked)return say("Decision already in progress…",false);
+  }catch(e){err(e)}
+};
+
+window.issueMaterialReq=async reqId=>{
+  if(!canPostSiteStock(me))return say("You do not have permission to issue site stock.",true);
+  const req=cMatReqs.find(x=>x.id===reqId);if(!req)return;
+  if(req.status!=="approved")return say("Only approved requisitions can be issued.",true);
+  const qty=round2(Number(req.approvedQty)||0);
+  const txKey=`MR_ISSUE_${reqId}`;
+  const ts=Date.now();
+  if(demoMode){
+    const curBals={};
+    Object.entries(stockBalances||{}).forEach(([k,v])=>{curBals[k]=Number(v&&v.avail)||0});
+    const res=executeSiteStockMove(curBals,new Set(),{mode:"REQUISITION_ISSUE",txKey,fromWh:req.sourceWarehouseId,toWh:req.siteWarehouseId,itemId:req.itemId,qty,cProjectId:req.cProjectId,cSiteId:req.cSiteId,boqItemId:req.boqItemId,reqId:req.id,ref:`${req.reqNo} Issue`,by:me.name},ts);
+    if(!res.ok)return say(res.error,true);
+    res.ledger.forEach(l=>stock.unshift(l));
+    stockBalances[stockBalId(req.sourceWarehouseId,req.itemId)]={wh:req.sourceWarehouseId,item:req.itemId,avail:res.balances[stockBalId(req.sourceWarehouseId,req.itemId)]};
+    stockBalances[stockBalId(req.siteWarehouseId,req.itemId)]={wh:req.siteWarehouseId,item:req.itemId,avail:res.balances[stockBalId(req.siteWarehouseId,req.itemId)]};
+    Object.assign(req,{status:"issued",issuedQty:qty,issuedBy:me.name,issuedUid:me.uid,issuedAt:ts,issueTxKey:txKey,updatedAt:ts});
+    draw();return say(`Demo Mode: Issued ${qty} ${req.unit} of ${req.itemCode} to ${req.siteName} atomically.`);
+  }
+  try{
+    const lk=await withLock("issueMR_"+reqId,async()=>{
+      await db.runTransaction(async t=>{
+        const reqRef=D("c_material_requisitions/"+reqId);
+        const fromRef=D("stock_balances/"+stockBalId(req.sourceWarehouseId,req.itemId));
+        const toRef=D("stock_balances/"+stockBalId(req.siteWarehouseId,req.itemId));
+        const [rSnap,fSnap,tSnap]=await Promise.all([t.get(reqRef),t.get(fromRef),t.get(toRef)]);
+        if(!rSnap.exists)throw new Error("Requisition no longer exists.");
+        const rd=rSnap.data();
+        if(rd.status!=="approved"||rd.issueTxKey)throw new Error("Requisition already issued or status changed concurrently.");
+        const curFrom=fSnap.exists?Number(fSnap.data().avail)||0:avail(balances()[req.sourceWarehouseId+"|"+req.itemId]);
+        const curTo=tSnap.exists?Number(tSnap.data().avail)||0:avail(balances()[req.siteWarehouseId+"|"+req.itemId]);
+        const nextFrom=round2(curFrom-qty),nextTo=round2(curTo+qty);
+        if(nextFrom<0)throw new Error(`Insufficient stock in source warehouse (${req.itemCode}): need ${qty}, only ${curFrom} available.`);
+        t.set(fromRef,{wh:req.sourceWarehouseId,item:req.itemId,avail:nextFrom,updatedAt:ts,lastRef:req.reqNo},{merge:true});
+        t.set(toRef,{wh:req.siteWarehouseId,item:req.itemId,avail:nextTo,updatedAt:ts,lastRef:req.reqNo},{merge:true});
+        t.set(O("stock").doc(),{wh:req.sourceWarehouseId,item:req.itemId,type:"out",qty,ref:`Site Issue ${req.reqNo} -> ${req.siteName}`,cProjectId:req.cProjectId,cSiteId:req.cSiteId,boqItemId:req.boqItemId||"",reqId,movementSubtype:"SITE_ISSUE",txKey,by:me.name,at:ts,exception:null});
+        t.set(O("stock").doc(),{wh:req.siteWarehouseId,item:req.itemId,type:"in",qty,ref:`Site Receipt ${req.reqNo} <- ${wName(req.sourceWarehouseId)}`,cProjectId:req.cProjectId,cSiteId:req.cSiteId,boqItemId:req.boqItemId||"",reqId,movementSubtype:"SITE_RECEIPT",txKey,by:me.name,at:ts,exception:null});
+        t.update(reqRef,{status:"issued",issuedQty:qty,issuedBy:me.name,issuedUid:me.uid,issuedAt:ts,issueTxKey:txKey,updatedAt:ts});
+        t.set(O("audit").doc(),auditRec("Issued","Material Requisition",req.reqNo,`${qty} ${req.unit} ${req.itemCode} -> ${req.siteName}`,{prev:String(curFrom),next:String(nextFrom)}));
+      });
+      await reloadCollections(["stock","construction"]);
+      say(`Requisition ${req.reqNo} issued atomically to ${req.siteName}.`);
+    });
+    if(lk.locked)return say("Issue already in progress…",false);
+  }catch(e){err(e)}
+};
+
+window.postSiteConsumption=async(projectId,siteId)=>{
+  if(!canPostSiteStock(me))return say("You do not have permission to post site stock consumption.",true);
+  const site=cSites.find(x=>x.id===siteId);if(!site)return;
+  const itemId=gv("sc_item"),qty=round2(Number(gv("sc_qty"))),boqItemId=gv("sc_boq"),ref=gv("sc_ref").trim()||"Site Consumption";
+  if(!itemId||!(qty>0))return say("Select a material item and enter quantity above zero.",true);
+  const ts=Date.now(),txKey=`SC_${siteId}_${itemId}_${ts}`;
+  if(demoMode){
+    const curBals={};Object.entries(stockBalances||{}).forEach(([k,v])=>{curBals[k]=Number(v&&v.avail)||0});
+    const res=executeSiteStockMove(curBals,new Set(),{mode:"SITE_CONSUMPTION",txKey,siteWh:site.warehouseId,itemId,qty,cProjectId:projectId,cSiteId:siteId,boqItemId,ref,by:me.name},ts);
+    if(!res.ok)return say(res.error,true);
+    res.ledger.forEach(l=>stock.unshift(l));
+    stockBalances[stockBalId(site.warehouseId,itemId)]={wh:site.warehouseId,item:itemId,avail:res.balances[stockBalId(site.warehouseId,itemId)]};
+    draw();return say(`Demo Mode: Posted site consumption of ${qty} × ${iItemLabel(itemId)}.`);
+  }
+  try{
+    const lk=await withLock("siteCons_"+siteId,async()=>{
+      await db.runTransaction(async t=>{
+        const balRef=D("stock_balances/"+stockBalId(site.warehouseId,itemId));
+        const snap=await t.get(balRef);
+        const cur=snap.exists?Number(snap.data().avail)||0:avail(balances()[site.warehouseId+"|"+itemId]);
+        const next=round2(cur-qty);
+        if(next<0)throw new Error(`Insufficient site stock (${iItemLabel(itemId)}): need ${qty}, only ${cur} available at ${site.name}.`);
+        t.set(balRef,{wh:site.warehouseId,item:itemId,avail:next,updatedAt:ts,lastRef:ref},{merge:true});
+        t.set(O("stock").doc(),{wh:site.warehouseId,item:itemId,type:"out",qty,ref,cProjectId:projectId,cSiteId:siteId,boqItemId:boqItemId||"",movementSubtype:"SITE_CONSUMPTION",txKey,by:me.name,at:ts,exception:null});
+        t.set(O("audit").doc(),auditRec("Site consumption","Stock",iItemLabel(itemId),`${site.name} · qty ${qty} · ${ref}`,{prev:String(cur),next:String(next)}));
+      });
+      await reloadCollections(["stock"]);
+      say(`Posted site consumption of ${qty} × ${iItemLabel(itemId)}.`);
+    });
+    if(lk.locked)return say("Save already in progress…",false);
+  }catch(e){err(e)}
+};
+
+window.postSiteWastage=async(projectId,siteId)=>{
+  if(!canPostSiteStock(me))return say("You do not have permission to post wastage/damage entries.",true);
+  const site=cSites.find(x=>x.id===siteId);if(!site)return;
+  const itemId=gv("sw_item"),wType=gv("sw_type"),qty=round2(Number(gv("sw_qty"))),reason=gv("sw_reason").trim();
+  if(!itemId||!(qty>0))return say("Select material item and enter quantity above zero.",true);
+  if(!reason)return say("A reason is mandatory for wastage/damage/shortage write-offs.",true);
+  const ts=Date.now(),txKey=`SW_${siteId}_${itemId}_${ts}`,ref=`${wType} - ${reason.slice(0,50)}`;
+  if(demoMode){
+    const curBals={};Object.entries(stockBalances||{}).forEach(([k,v])=>{curBals[k]=Number(v&&v.avail)||0});
+    const res=executeSiteStockMove(curBals,new Set(),{mode:"WASTAGE_DAMAGE",txKey,siteWh:site.warehouseId,itemId,qty,wastageType:wType,reason,cProjectId:projectId,cSiteId:siteId,ref,by:me.name},ts);
+    if(!res.ok)return say(res.error,true);
+    res.ledger.forEach(l=>stock.unshift(l));
+    stockBalances[stockBalId(site.warehouseId,itemId)]={wh:site.warehouseId,item:itemId,avail:res.balances[stockBalId(site.warehouseId,itemId)]};
+    draw();return say(`Demo Mode: Recorded ${wType} of ${qty} × ${iItemLabel(itemId)}.`);
+  }
+  try{
+    const lk=await withLock("siteWst_"+siteId,async()=>{
+      await db.runTransaction(async t=>{
+        const balRef=D("stock_balances/"+stockBalId(site.warehouseId,itemId));
+        const snap=await t.get(balRef);
+        const cur=snap.exists?Number(snap.data().avail)||0:avail(balances()[site.warehouseId+"|"+itemId]);
+        const next=round2(cur-qty);
+        if(next<0)throw new Error(`Insufficient site stock (${iItemLabel(itemId)}): cannot write off ${qty}, only ${cur} available.`);
+        t.set(balRef,{wh:site.warehouseId,item:itemId,avail:next,updatedAt:ts,lastRef:wType},{merge:true});
+        t.set(O("stock").doc(),{wh:site.warehouseId,item:itemId,type:"damage",qty,ref,reason,cProjectId:projectId,cSiteId:siteId,movementSubtype:wType,txKey,by:me.name,at:ts,exception:null});
+        t.set(O("audit").doc(),auditRec("Site "+wType.toLowerCase(),"Stock",iItemLabel(itemId),`${site.name} · qty ${qty} · ${reason}`,{prev:String(cur),next:String(next),reason}));
+      });
+      await reloadCollections(["stock"]);
+      say(`Recorded ${wType} of ${qty} × ${iItemLabel(itemId)}.`);
+    });
+    if(lk.locked)return say("Write-off already in progress…",false);
+  }catch(e){err(e)}
+};
+
+window.postSiteTransfer=async(projectId,siteId)=>{
+  if(!canPostSiteStock(me))return say("You do not have permission to post site transfers or returns.",true);
+  const site=cSites.find(x=>x.id===siteId);if(!site)return;
+  const mode=gv("st_mode"),toWh=gv("st_dest"),itemId=gv("st_item"),qty=round2(Number(gv("st_qty"))),ref=gv("st_ref").trim()||(mode==="SITE_RETURN"?"Site Return":"Inter-Site Transfer");
+  if(!toWh||toWh===site.warehouseId)return say("Choose a different destination warehouse or site.",true);
+  if(!itemId||!(qty>0))return say("Select a material item and enter quantity above zero.",true);
+  const destSite=cSites.find(x=>x.warehouseId===toWh);
+  const ts=Date.now(),txKey=`ST_${siteId}_${toWh}_${itemId}_${ts}`;
+  if(demoMode){
+    const curBals={};Object.entries(stockBalances||{}).forEach(([k,v])=>{curBals[k]=Number(v&&v.avail)||0});
+    const res=executeSiteStockMove(curBals,new Set(),{mode,txKey,fromWh:site.warehouseId,toWh,itemId,qty,cProjectId:projectId,cSiteId:siteId,toProjectId:destSite?destSite.cProjectId:projectId,toSiteId:destSite?destSite.id:"",ref,by:me.name},ts);
+    if(!res.ok)return say(res.error,true);
+    res.ledger.forEach(l=>stock.unshift(l));
+    stockBalances[stockBalId(site.warehouseId,itemId)]={wh:site.warehouseId,item:itemId,avail:res.balances[stockBalId(site.warehouseId,itemId)]};
+    stockBalances[stockBalId(toWh,itemId)]={wh:toWh,item:itemId,avail:res.balances[stockBalId(toWh,itemId)]};
+    draw();return say(`Demo Mode: Completed ${mode.replace(/_/g," ")} of ${qty} × ${iItemLabel(itemId)}.`);
+  }
+  try{
+    const lk=await withLock("siteTr_"+siteId,async()=>{
+      await db.runTransaction(async t=>{
+        const fromRef=D("stock_balances/"+stockBalId(site.warehouseId,itemId)),toRef=D("stock_balances/"+stockBalId(toWh,itemId));
+        const [fSnap,tSnap]=await Promise.all([t.get(fromRef),t.get(toRef)]);
+        const curF=fSnap.exists?Number(fSnap.data().avail)||0:avail(balances()[site.warehouseId+"|"+itemId]);
+        const curT=tSnap.exists?Number(tSnap.data().avail)||0:avail(balances()[toWh+"|"+itemId]);
+        const nextF=round2(curF-qty),nextT=round2(curT+qty);
+        if(nextF<0)throw new Error(`Insufficient site stock (${iItemLabel(itemId)}): need ${qty}, only ${curF} available at ${site.name}.`);
+        t.set(fromRef,{wh:site.warehouseId,item:itemId,avail:nextF,updatedAt:ts,lastRef:ref},{merge:true});
+        t.set(toRef,{wh:toWh,item:itemId,avail:nextT,updatedAt:ts,lastRef:ref},{merge:true});
+        t.set(O("stock").doc(),{wh:site.warehouseId,item:itemId,type:"out",qty,ref:`${ref} -> ${wName(toWh)}`,cProjectId:projectId,cSiteId:siteId,movementSubtype:mode,txKey,by:me.name,at:ts,exception:null});
+        t.set(O("stock").doc(),{wh:toWh,item:itemId,type:"in",qty,ref:`${ref} <- ${site.name}`,cProjectId:destSite?destSite.cProjectId:projectId,cSiteId:destSite?destSite.id:"",movementSubtype:mode==="SITE_RETURN"?"RETURN_RECEIPT":"INTER_SITE_TRANSFER",txKey,by:me.name,at:ts,exception:null});
+        t.set(O("audit").doc(),auditRec(mode==="SITE_RETURN"?"Site return":"Inter-site transfer","Stock",iItemLabel(itemId),`${site.name} -> ${wName(toWh)} · qty ${qty}`,{prev:String(curF),next:String(nextF)}));
+      });
+      await reloadCollections(["stock"]);
+      say(`Completed ${mode==="SITE_RETURN"?"Site Return":"Inter-Site Transfer"} of ${qty} × ${iItemLabel(itemId)}.`);
+    });
+    if(lk.locked)return say("Transfer already in progress…",false);
+  }catch(e){err(e)}
+};
+
+window.saveBoqMaterialNorm=async()=>{
+  if(!canEditBoq(me))return say("Only Admin, Project Manager, or Purchase Manager can define BOQ material norms.",true);
+  if(guardDemoWrite("saving BOQ material norms"))return;
+  const boqIt=cBoqItems.find(x=>x.id===gv("bn_boq")),matIt=items.find(x=>x.id===gv("bn_item"));
+  let doc;
+  try{doc=buildBoqNormDoc({normQtyPerUnit:gv("bn_qty"),wastageTolerancePct:gv("bn_tol")},boqIt,matIt,me,Date.now())}catch(e){return say(e.message,true)}
+  try{
+    await O("c_boq_norms").add(doc);
+    await audit("Saved","BOQ Material Norm",`${doc.boqItemCode}/${doc.itemCode}`,`${doc.normQtyPerUnit} ${doc.itemUnit} per ${doc.boqUnit}`);
+    await reloadCollections(["construction"]);
+    say(`Saved material norm: ${doc.normQtyPerUnit} ${doc.itemUnit} of ${doc.itemCode} per ${doc.boqUnit} of ${doc.boqItemCode}.`);
+  }catch(e){err(e)}
+};
+
+window.saveMaterialReconciliation=async(projectId,siteId)=>{
+  if(!canPostSiteStock(me))return say("You do not have permission to save material reconciliations.",true);
+  const prj=cProjects.find(x=>x.id===projectId),site=cSites.find(x=>x.id===siteId);
+  if(!prj||!site)return;
+  const recon=computeMaterialReconciliation(prj,site,cBoqItems,cBoqNorms,stock,stockBalances,items,cReconPhys);
+  if(!recon.lines.length)return say("Nothing to reconcile on this site yet.",true);
+  const doc={
+    cProjectId:projectId,projectCode:prj.code,cSiteId:siteId,siteName:site.name,siteWarehouseId:site.warehouseId,
+    asOfDate:today(),lines:recon.lines,flaggedCount:recon.flaggedCount,totalShortageLines:recon.totalShortageLines,
+    createdAt:Date.now(),createdBy:me.name,createdUid:me.uid
+  };
+  if(demoMode){cMatRecons.unshift({id:"REC_"+Date.now(),...doc});draw();return say(`Demo Mode: Saved material reconciliation (${recon.flaggedCount} flagged).`)}
+  try{
+    await O("c_material_reconciliations").add(doc);
+    await audit("Reconciled","Site Materials",`${prj.code}/${site.code}`,`${recon.lines.length} materials, ${recon.flaggedCount} flagged`);
+    await reloadCollections(["construction"]);
+    say(`Saved immutable material reconciliation snapshot (${recon.flaggedCount} flagged).`);
+  }catch(e){err(e)}
+};
+
+window.exportSiteStockCsv=(projectId,siteId)=>{
+  const prj=cProjects.find(x=>x.id===projectId)||{code:"PRJ"},site=cSites.find(x=>x.id===siteId);
+  if(!site)return;
+  const canFin=canViewConstructionCosts(me);
+  const rows=computeSiteStockVisibility(site,items,stockBalances,stock,canFin);
+  const headers=canFin?["Item Code","Material","Unit","Available Qty","Unit Rate (INR)","Stock Valuation (INR)"]:["Item Code","Material","Unit","Available Qty"];
+  csvDownload(`BuildFlow_SiteStock_${prj.code}_${site.code||"SITE"}_${today()}.csv`,headers,rows.map(r=>canFin?[r.itemCode,r.itemName,r.unit,r.availableQty,r.unitRate,r.stockValue]:[r.itemCode,r.itemName,r.unit,r.availableQty]));
+};
+
+window.exportReconCsv=(projectId,siteId)=>{
+  const prj=cProjects.find(x=>x.id===projectId)||{code:"PRJ"},site=cSites.find(x=>x.id===siteId);
+  if(!site)return;
+  const recon=computeMaterialReconciliation(prj,site,cBoqItems,cBoqNorms,stock,stockBalances,items,cReconPhys);
+  csvDownload(`BuildFlow_MaterialRecon_${prj.code}_${site.code||"SITE"}_${today()}.csv`,
+    ["Item Code","Material","Unit","Receipts","Returns Out","Wastage/Damage","Book Closing","Physical Closing","Shortage","Actual Consumed","BOQ Theoretical","Variance","Wastage %","Tolerance %","Status"],
+    recon.lines.map(l=>[l.itemCode,l.itemName,l.unit,l.receiptsQty,l.returnsOutQty,l.wastageDamageQty,l.bookClosingQty,l.physicalClosingQty,l.shortageQty,l.actualConsumedQty,l.theoreticalQty,l.varianceQty,l.wastagePct,l.tolerancePct,l.status]));
 };
 
 </script></body></html>

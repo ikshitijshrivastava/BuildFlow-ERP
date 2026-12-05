@@ -24,6 +24,7 @@ await testEnv.withSecurityRulesDisabled(async (ctx) => {
     ['u_supv', 'site_supv', ['P1']],
     ['u_acc', 'accountant', []],
     ['u_cont', 'contractor', ['P1']],
+    ['u_store', 'storekeeper', ['P1']],
   ]) {
     await db.doc(`userOrg/${uid}`).set({ orgId: 'orgA' });
     await db.doc(`orgs/orgA/users/${uid}`).set({ name: role, role, active: true, assignedProjects });
@@ -118,6 +119,7 @@ try {
   const supv = testEnv.authenticatedContext('u_supv').firestore();
   const acc = testEnv.authenticatedContext('u_acc').firestore();
   const cont = testEnv.authenticatedContext('u_cont').firestore();
+  const store = testEnv.authenticatedContext('u_store').firestore();
   const nocon = testEnv.authenticatedContext('u_nocon').firestore();
 
   await t('Build 1: construction module flag blocks construction collections when disabled', async () => {
@@ -188,7 +190,48 @@ try {
     await assertFails(admin.doc('orgs/orgA/c_variation_orders/VO1').delete());
   });
 
-  console.log(`\n${pass} Firebase Emulator Firestore security rules tests passed (Core + Build 1 + Build 2 BOQ/VO/Tenders)!`);
+  await t('Build 3: c_material_requisitions enforces site creation, maker != checker approval, atomic issue transition & post-issue immutability', async () => {
+    // Supervisor creates requisition on assigned project P1
+    await assertSucceeds(supv.doc('orgs/orgA/c_material_requisitions/MR1').set({
+      cProjectId: 'P1', cSiteId: 'S1', siteWarehouseId: 'WH1', sourceWarehouseId: 'W0',
+      itemId: 'CEM53', reqQty: 100, approvedQty: 0, issuedQty: 0, status: 'pending',
+      makerUid: 'u_supv', checkerUid: null, issueTxKey: null
+    }));
+    // Supervisor cannot create requisition on unassigned project P2
+    await assertFails(supv.doc('orgs/orgA/c_material_requisitions/MR_BAD').set({
+      cProjectId: 'P2', cSiteId: 'S2', siteWarehouseId: 'WH2', sourceWarehouseId: 'W0',
+      itemId: 'CEM53', reqQty: 10, status: 'pending', makerUid: 'u_supv', checkerUid: null, issueTxKey: null
+    }));
+    // Supervisor cannot approve own requisition; PM approves it
+    await assertFails(supv.doc('orgs/orgA/c_material_requisitions/MR1').update({
+      status: 'approved', approvedQty: 100, checkerUid: 'u_supv', checkerName: 'Supv', checkerRole: 'site_supv', decisionReason: 'self', decidedAt: 2, updatedAt: 2
+    }));
+    await assertSucceeds(pm.doc('orgs/orgA/c_material_requisitions/MR1').update({
+      status: 'approved', approvedQty: 80, checkerUid: 'u_pm', checkerName: 'PM', checkerRole: 'proj_mgr', decisionReason: 'ok', decidedAt: 2, updatedAt: 2
+    }));
+    // Storekeeper executes atomic issue transition (approved -> issued)
+    await assertSucceeds(store.doc('orgs/orgA/c_material_requisitions/MR1').update({
+      status: 'issued', issuedQty: 80, issuedBy: 'Store', issuedUid: 'u_store', issuedAt: 3, issueTxKey: 'MR_ISSUE_MR1', updatedAt: 3
+    }));
+    // Issued requisition is now immutable (blocks double issuance or tampering) and cannot be deleted
+    await assertFails(store.doc('orgs/orgA/c_material_requisitions/MR1').update({
+      status: 'issued', issuedQty: 160, issuedBy: 'Store', issuedUid: 'u_store', issuedAt: 4, issueTxKey: 'MR_ISSUE_MR1_DUP', updatedAt: 4
+    }));
+    await assertFails(admin.doc('orgs/orgA/c_material_requisitions/MR1').delete());
+  });
+
+  await t('Build 3: c_material_reconciliations snapshots are append-only (immutable) and project-scoped', async () => {
+    await assertSucceeds(store.doc('orgs/orgA/c_material_reconciliations/REC1').set({
+      cProjectId: 'P1', cSiteId: 'S1', flaggedCount: 1, createdUid: 'u_store', createdAt: 10
+    }));
+    await assertFails(admin.doc('orgs/orgA/c_material_reconciliations/REC1').update({ flaggedCount: 0 }));
+    await assertFails(admin.doc('orgs/orgA/c_material_reconciliations/REC1').delete());
+    await assertFails(store.doc('orgs/orgA/c_material_reconciliations/REC_P2').set({
+      cProjectId: 'P2', cSiteId: 'S2', flaggedCount: 0, createdUid: 'u_store', createdAt: 10
+    }));
+  });
+
+  console.log(`\n${pass} Firebase Emulator Firestore security rules tests passed (Core + Build 1 + Build 2 + Build 3 Site Materials)!`);
 } finally {
   await testEnv.cleanup();
 }

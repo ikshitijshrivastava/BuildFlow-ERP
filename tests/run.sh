@@ -48,6 +48,7 @@ node tests/smoke-screens.js
 node tests/test_build0.js
 node tests/test_build1_projects_rbac.js
 node tests/test_build2_boq_vo.js
+node tests/test_build3_site_inventory.js
 rm -f app.js
 echo "ALL CHECKS PASSED"
 node tests/test_backup_schedule.js

@@ -1,5 +1,5 @@
 rules_version = '2';
-// BuildFlow-ERP Rules — Version 5 (Build 2: BOQ, Separated Cost Rates, Variation Orders Maker-Checker & Tenders)
+// BuildFlow-ERP Rules — Version 6 (Build 3: Site Material Requisitions Maker-Checker, BOQ Norms & Material Reconciliation)
 // Preserves all core rules + adds module-gated, project-scoped construction rules.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -414,6 +414,64 @@ service cloud.firestore {
         && staff(oid, ['admin', 'proj_mgr', 'purchase_mgr', 'accountant', 'manager'])
         && cProjectAllowed(oid, resource.data.cProjectId);
       allow delete: if false;
+    }
+
+
+    // ---------- BUILD 3: SITE MATERIAL REQUISITIONS, BOQ NORMS & MATERIAL RECONCILIATION ----------
+    match /orgs/{oid}/c_material_requisitions/{reqId} {
+      allow read: if modOn(oid, 'construction') && cProjectAllowed(oid, resource.data.cProjectId);
+      allow create: if modOn(oid, 'construction')
+        && staff(oid, ['admin', 'proj_mgr', 'site_eng', 'site_supv', 'storekeeper', 'purchase_mgr', 'manager'])
+        && cProjectAllowed(oid, request.resource.data.cProjectId)
+        && request.resource.data.status == 'pending'
+        && request.resource.data.makerUid == uid()
+        && request.resource.data.checkerUid == null
+        && request.resource.data.issueTxKey == null
+        && request.resource.data.reqQty is number
+        && request.resource.data.reqQty > 0;
+      allow update: if modOn(oid, 'construction')
+        && cProjectAllowed(oid, resource.data.cProjectId)
+        && (
+          // Step 1: Maker-Checker approval/rejection (makerUid != uid)
+          (
+            resource.data.status == 'pending'
+            && resource.data.makerUid != uid()
+            && staff(oid, ['admin', 'proj_mgr', 'purchase_mgr', 'manager'])
+            && request.resource.data.status in ['approved', 'rejected']
+            && request.resource.data.checkerUid == uid()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'approvedQty', 'checkerUid', 'checkerName', 'checkerRole', 'decisionReason', 'decidedAt', 'updatedAt'])
+          )
+          ||
+          // Step 2: Atomic stock issue transition (approved -> issued, once only, immutable thereafter)
+          (
+            resource.data.status == 'approved'
+            && resource.data.issueTxKey == null
+            && staff(oid, ['admin', 'proj_mgr', 'site_eng', 'storekeeper', 'manager', 'keeper'])
+            && request.resource.data.status == 'issued'
+            && request.resource.data.issuedUid == uid()
+            && request.resource.data.issueTxKey is string
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'issuedQty', 'issuedBy', 'issuedUid', 'issuedAt', 'issueTxKey', 'updatedAt'])
+          )
+        );
+      allow delete: if false;
+    }
+
+    match /orgs/{oid}/c_boq_norms/{normId} {
+      allow read: if modOn(oid, 'construction') && cProjectAllowed(oid, resource.data.cProjectId);
+      allow create, update: if modOn(oid, 'construction')
+        && staff(oid, ['admin', 'proj_mgr', 'purchase_mgr', 'manager'])
+        && cProjectAllowed(oid, request.resource.data.cProjectId);
+      allow delete: if false;
+    }
+
+    // Material reconciliation snapshots are append-only / immutable audit records
+    match /orgs/{oid}/c_material_reconciliations/{recId} {
+      allow read: if modOn(oid, 'construction') && cProjectAllowed(oid, resource.data.cProjectId);
+      allow create: if modOn(oid, 'construction')
+        && staff(oid, ['admin', 'proj_mgr', 'site_eng', 'storekeeper', 'accountant', 'manager'])
+        && cProjectAllowed(oid, request.resource.data.cProjectId)
+        && request.resource.data.createdUid == uid();
+      allow update, delete: if false;
     }
 
     match /orgs/{oid}/audit/{id} {
