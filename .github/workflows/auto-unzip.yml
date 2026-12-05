@@ -1,0 +1,103 @@
+name: Auto-Unzip Uploaded Releases
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '*.zip'
+      - '*.ZIP'
+      - '.github/workflows/auto-unzip.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: auto-unzip
+  cancel-in-progress: false
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract uploaded ZIP files
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob nocaseglob
+
+          zips=(*.zip)
+          if [ ${#zips[@]} -eq 0 ]; then
+            echo "No ZIP files found in repository root."
+            exit 0
+          fi
+
+          processed=""
+          for zipfile in "${zips[@]}"; do
+            echo "Unzipping: $zipfile"
+            rm -rf _extracted _incoming.zip
+            mkdir -p _extracted
+
+            # Rename temporarily so parentheses, spaces, or brackets never break unzip
+            mv -- "$zipfile" _incoming.zip
+            unzip -oq _incoming.zip -d _extracted
+            rm -f _incoming.zip
+
+            # Remove macOS metadata and any accidental nested .git directory
+            rm -rf _extracted/__MACOSX _extracted/.git _extracted/.DS_Store
+
+            # If the ZIP wraps everything inside one top-level folder, unwrap it automatically
+            entries=()
+            while IFS= read -r -d '' entry; do
+              entries+=("$entry")
+            done < <(find _extracted -mindepth 1 -maxdepth 1 -print0)
+
+            src_dir="_extracted"
+            if [ ${#entries[@]} -eq 1 ] && [ -d "${entries[0]}" ] && [ "$(basename "${entries[0]}")" != ".github" ]; then
+              src_dir="${entries[0]}"
+              echo "Unwrapping top-level folder: $(basename "$src_dir")"
+            fi
+
+            # Park any bundled workflow files in _pending_workflows (GitHub blocks bot pushes to .github/workflows)
+            if [ -d "$src_dir/.github/workflows" ]; then
+              mkdir -p _pending_workflows
+              cp -af "$src_dir/.github/workflows/." _pending_workflows/
+              rm -rf "$src_dir/.github/workflows"
+            fi
+
+            # Copy extracted files into repository root and clean up
+            cp -af "$src_dir/." .
+            rm -rf _extracted
+
+            if [ -z "$processed" ]; then
+              processed="$zipfile"
+            else
+              processed="$processed, $zipfile"
+            fi
+          done
+
+          printf 'Auto-unzip: %s\n' "$processed" > .git/AUTO_UNZIP_MSG
+
+      - name: Commit and push extracted files
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -f .git/AUTO_UNZIP_MSG ]; then
+            echo "Nothing to commit."
+            exit 0
+          fi
+
+          git config user.name "BuildFlow Auto-Unzip"
+          git config user.email "autounzip@buildflow-erp.local"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No file changes detected after extraction."
+            exit 0
+          fi
+          git commit -F .git/AUTO_UNZIP_MSG
+          git push
+          
