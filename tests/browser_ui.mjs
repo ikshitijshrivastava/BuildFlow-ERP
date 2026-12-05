@@ -54,6 +54,8 @@ try {
     ['02f-construction-tenders', "goTab('cTenders')"],
     ['02g-site-materials', "goTab('cMaterials')"],
     ['02h-dpr-mb', "goTab('cProgress')"],
+    ['02i-contractors-labour', "goTab('cContractors')"],
+    ['02j-ra-billing', "goTab('cRaBills')"],
     ['02c-construction-approvals', "goTab('cApprovals')"],
     ['02d-construction-cost-centres', "goTab('cCostCentre')"],
     ['03-inventory', "goTab('items')"],

@@ -203,6 +203,78 @@
           "order": "ASCENDING"
         }
       ]
+    },
+    {
+      "collectionGroup": "c_work_orders",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "cProjectId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "contractorPartyId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "c_labour_attendance",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "cProjectId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "wageRunId",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "c_ra_bills",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "cProjectId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "billType",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "c_advances",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "cProjectId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "partyType",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        }
+      ]
     }
   ],
   "fieldOverrides": []

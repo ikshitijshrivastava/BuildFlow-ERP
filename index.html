@@ -372,6 +372,7 @@ let cProjects=[],cProjectFin={},cSites=[],cMilestones=[],cApprovals=[],cApproval
 let cBoqHeaders=[],cBoqItems=[],cBoqRates={},cVarOrders=[],cTenders=[],cBoqProjSel="",cBoqRevSel="",cBoqSub="items",cTenderProjSel="",cTenderQuoteId="";
 let cMatReqs=[],cBoqNorms=[],cMatRecons=[],cMatProjSel="",cMatSiteSel="",cMatSub="reqs",cMatReqFilter="all",cReconPhys={};
 let cDprEntries=[],cMbEntries=[],cProgProjSel="",cProgSiteSel="",cProgSub="dpr",cMbFilter="all",cDprPhotoDraft="",cMbPhotoDraft="";
+let cWorkOrders=[],cWorkOrderRates={},cLabourAtt=[],cLabourWages=[],cRaBills=[],cAdvances=[],cRetentions=[],cContProjSel="",cContSub="wo",cRaProjSel="",cRaSub="client",cRaSelMbs={};
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const O=n=>db.collection("orgs/"+orgId+"/"+n);      // this organisation's collection
@@ -380,12 +381,12 @@ const ORG_CARDS=[
   ["items","Items & Excel upload"],["compliance","Compliance master"],["parties","Party master"],["setup","Initial setup"],["backup","Backup"],["whs","Warehouses"],["stock","Stock ledger"],
   ["products","Products (kits)"],["quotes","Sales quotations"],["challans","Delivery challans"],["ewayHub","E-Way & Projects (Rule 55)"],["bills","GST bills & e-way"],["offers","Offers & discounts"],
   ["purchases","Purchase orders"],["intelligentUpload","Intelligent upload"],["reports","Reports & dashboards"],["users","User management"],
-  ["cProjects","Construction Projects & Sites"],["cBoq","BOQ, Estimation & Variation Orders"],["cTenders","Tenders & Quotations"],["cMaterials","Site Materials & Reconciliation"],["cProgress","DPR & Measurement Book"],["cApprovals","Maker-Checker Approvals"],["cCostCentre","Project Cost Centres"],["audit","Audit log"],["company","Company & plan"],["help","Help & guide"],["searchBar","Search & Go to bar"]
+  ["cProjects","Construction Projects & Sites"],["cBoq","BOQ, Estimation & Variation Orders"],["cTenders","Tenders & Quotations"],["cMaterials","Site Materials & Reconciliation"],["cProgress","DPR & Measurement Book"],["cContractors","Contractors, Work Orders & Labour"],["cRaBills","Client & Contractor RA Billing"],["cApprovals","Maker-Checker Approvals"],["cCostCentre","Project Cost Centres"],["audit","Audit log"],["company","Company & plan"],["help","Help & guide"],["searchBar","Search & Go to bar"]
 ];
 const USER_PERM_SCREENS=[
   ["items","Items"],["compliance","Compliance master"],["parties","Parties"],["setup","Initial setup"],["backup","Backup"],["whs","Warehouses"],["stock","Stock"],["products","Products"],
   ["quotes","Quotations"],["challans","Challans"],["ewayHub","E-Way & Projects"],["bills","Bills"],["offers","Offers"],["purchases","Purchase orders"],["intelligentUpload","Intelligent upload"],
-  ["cProjects","Construction Projects & Sites"],["cBoq","BOQ, Estimation & Variation Orders"],["cTenders","Tenders & Quotations"],["cMaterials","Site Materials & Reconciliation"],["cProgress","DPR & Measurement Book"],["cApprovals","Maker-Checker Approvals"],["cCostCentre","Project Cost Centres"],["reports","Reports"],["users","Users"],["audit","Audit log"],["company","Company & plan"],["help","Help"]
+  ["cProjects","Construction Projects & Sites"],["cBoq","BOQ, Estimation & Variation Orders"],["cTenders","Tenders & Quotations"],["cMaterials","Site Materials & Reconciliation"],["cProgress","DPR & Measurement Book"],["cContractors","Contractors, Work Orders & Labour"],["cRaBills","Client & Contractor RA Billing"],["cApprovals","Maker-Checker Approvals"],["cCostCentre","Project Cost Centres"],["reports","Reports"],["users","Users"],["audit","Audit log"],["company","Company & plan"],["help","Help"]
 ];
 const has=m=>m==="users"?!!(org&&(!org.modules||org.modules.users!==false)):!!(org&&org.modules&&org.modules[m]);
 const cardOn=k=>orgFeatureAllowed(org,k,rulesMeta,!!(me&&me.super),Date.now());
@@ -416,7 +417,7 @@ const audit=(action,entity,ref,detail)=>auditTo(orgId,action,entity,ref,detail);
 const isAdmin=()=>me&&me.role==="admin";
 function say(t,e){note=`<div class="msg ${e?"e":""}">${esc(t)}</div>`;if(!e&&!viewing&&!viewingBill&&!viewingPO)clearFm(tab);draw()}
 function err(e){say(e.message||String(e),true)}
-const resetData=()=>{items=[];whs=[];allItems=[];allWhs=[];rulesMeta=null;stock=[];stockBalances={};stockFilter={wh:"",q:""};stockLimit=50;stockFullLoaded=false;bankReconState={reconciled:{}};bankRows=[];bankFileName="";bankFilter="all";bankEditIdx=null;g2bRecon=null;g2bFileName="";g2bFilter="all";expenses=[];expFilter={cat:"",mode:"",q:""};products=[];challans=[];orgSub=null;subHistory=[];subPayments=[];subInvoices=[];payRequests=[];viewingSubInv=null;inspectSubOrgId=null;inspectSubHist=[];mobMoreOpen=false;company={};complianceRules=[];parties=[];allParties=[];creditNotes=[];projects=[];ewayBills=[];ewayConfig={};quotes=[];viewingParty=null;viewingNote=null;noteDraft=null;viewingQuote=null;qd=null;editingProject=null;viewingProject=null;ewDraft=null;ewActionId=null;ewActionKind="";print3Copies=false;users=[];auditRows=[];bills=[];bd=null;viewingBill=null;purchases=[];pu=null;viewingPO=null;offers=[];accessData=null;itemLabels=null;backupStatus=null;cProjects=[];cProjectFin={};cSites=[];cMilestones=[];cApprovals=[];cApprovalCfg={tier1Limit:100000,tier2Limit:500000,enforceMakerChecker:true};cProjSel="";cAppFilter="pending";cBoqHeaders=[];cBoqItems=[];cBoqRates={};cVarOrders=[];cTenders=[];cBoqProjSel="";cBoqRevSel="";cBoqSub="items";cTenderProjSel="";cTenderQuoteId="";cMatReqs=[];cBoqNorms=[];cMatRecons=[];cMatProjSel="";cMatSiteSel="";cMatSub="reqs";cMatReqFilter="all";cReconPhys={};cDprEntries=[];cMbEntries=[];cProgProjSel="";cProgSiteSel="";cProgSub="dpr";cMbFilter="all";cDprPhotoDraft="";cMbPhotoDraft=""};
+const resetData=()=>{items=[];whs=[];allItems=[];allWhs=[];rulesMeta=null;stock=[];stockBalances={};stockFilter={wh:"",q:""};stockLimit=50;stockFullLoaded=false;bankReconState={reconciled:{}};bankRows=[];bankFileName="";bankFilter="all";bankEditIdx=null;g2bRecon=null;g2bFileName="";g2bFilter="all";expenses=[];expFilter={cat:"",mode:"",q:""};products=[];challans=[];orgSub=null;subHistory=[];subPayments=[];subInvoices=[];payRequests=[];viewingSubInv=null;inspectSubOrgId=null;inspectSubHist=[];mobMoreOpen=false;company={};complianceRules=[];parties=[];allParties=[];creditNotes=[];projects=[];ewayBills=[];ewayConfig={};quotes=[];viewingParty=null;viewingNote=null;noteDraft=null;viewingQuote=null;qd=null;editingProject=null;viewingProject=null;ewDraft=null;ewActionId=null;ewActionKind="";print3Copies=false;users=[];auditRows=[];bills=[];bd=null;viewingBill=null;purchases=[];pu=null;viewingPO=null;offers=[];accessData=null;itemLabels=null;backupStatus=null;cProjects=[];cProjectFin={};cSites=[];cMilestones=[];cApprovals=[];cApprovalCfg={tier1Limit:100000,tier2Limit:500000,enforceMakerChecker:true};cProjSel="";cAppFilter="pending";cBoqHeaders=[];cBoqItems=[];cBoqRates={};cVarOrders=[];cTenders=[];cBoqProjSel="";cBoqRevSel="";cBoqSub="items";cTenderProjSel="";cTenderQuoteId="";cMatReqs=[];cBoqNorms=[];cMatRecons=[];cMatProjSel="";cMatSiteSel="";cMatSub="reqs";cMatReqFilter="all";cReconPhys={};cDprEntries=[];cMbEntries=[];cProgProjSel="";cProgSiteSel="";cProgSub="dpr";cMbFilter="all";cDprPhotoDraft="";cMbPhotoDraft="";cWorkOrders=[];cWorkOrderRates={};cLabourAtt=[];cLabourWages=[];cRaBills=[];cAdvances=[];cRetentions=[];cContProjSel="";cContSub="wo";cRaProjSel="";cRaSub="client";cRaSelMbs={}};
 
 auth.onAuthStateChanged(async u=>{
   if(busy)return;
@@ -663,7 +664,7 @@ async function loadAll(){
     cMilestones=cm.docs.map(d=>({id:d.id,...d.data()}));
     cApprovals=ca.docs.map(d=>({id:d.id,...d.data()}));
     if(ac&&ac.exists)cApprovalCfg={...DEFAULT_APPROVAL_CFG,...ac.data()};
-    const [bh,bi,vo,mr,bn,rc,dprS,mbS]=await Promise.all([
+    const [bh,bi,vo,mr,bn,rc,dprS,mbS,woS,laS]=await Promise.all([
       O("c_boq_headers").orderBy("createdAt","desc").get().catch(()=>({docs:[]})),
       O("c_boq_items").orderBy("itemCode").get().catch(()=>({docs:[]})),
       O("c_variation_orders").orderBy("createdAt","desc").get().catch(()=>({docs:[]})),
@@ -671,7 +672,9 @@ async function loadAll(){
       O("c_boq_norms").get().catch(()=>({docs:[]})),
       O("c_material_reconciliations").orderBy("createdAt","desc").limit(100).get().catch(()=>({docs:[]})),
       O("c_dpr_entries").orderBy("createdAt","desc").limit(300).get().catch(()=>({docs:[]})),
-      O("c_mb_entries").orderBy("createdAt","desc").limit(400).get().catch(()=>({docs:[]}))
+      O("c_mb_entries").orderBy("createdAt","desc").limit(400).get().catch(()=>({docs:[]})),
+      O("c_work_orders").orderBy("createdAt","desc").get().catch(()=>({docs:[]})),
+      O("c_labour_attendance").orderBy("createdAt","desc").limit(400).get().catch(()=>({docs:[]}))
     ]);
     cBoqHeaders=bh.docs.map(d=>({id:d.id,...d.data()}));
     cBoqItems=bi.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.active!==false);
@@ -681,17 +684,29 @@ async function loadAll(){
     cMatRecons=rc.docs.map(d=>({id:d.id,...d.data()}));
     cDprEntries=dprS.docs.map(d=>({id:d.id,...d.data()}));
     cMbEntries=mbS.docs.map(d=>({id:d.id,...d.data()}));
+    cWorkOrders=woS.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.active!==false);
+    cLabourAtt=laS.docs.map(d=>({id:d.id,...d.data()}));
     if(canViewConstructionCosts(me)){
-      const [cf,br,tn]=await Promise.all([
+      const [cf,br,tn,wor,lw,ra,adv,ret]=await Promise.all([
         O("c_project_financials").get().catch(()=>({docs:[]})),
         O("c_boq_rates").get().catch(()=>({docs:[]})),
-        O("c_tenders").orderBy("createdAt","desc").get().catch(()=>({docs:[]}))
+        O("c_tenders").orderBy("createdAt","desc").get().catch(()=>({docs:[]})),
+        O("c_work_order_rates").get().catch(()=>({docs:[]})),
+        O("c_labour_wages").orderBy("createdAt","desc").limit(200).get().catch(()=>({docs:[]})),
+        O("c_ra_bills").orderBy("createdAt","desc").limit(300).get().catch(()=>({docs:[]})),
+        O("c_advances").orderBy("createdAt","desc").get().catch(()=>({docs:[]})),
+        O("c_retentions").orderBy("createdAt","desc").get().catch(()=>({docs:[]}))
       ]);
       cProjectFin=Object.fromEntries((cf.docs||[]).map(d=>[d.id,d.data()]));
       cBoqRates=Object.fromEntries((br.docs||[]).map(d=>[d.id,d.data()]));
       cTenders=tn.docs.map(d=>({id:d.id,...d.data()}));
+      cWorkOrderRates=Object.fromEntries((wor.docs||[]).map(d=>[d.id,d.data()]));
+      cLabourWages=lw.docs.map(d=>({id:d.id,...d.data()}));
+      cRaBills=ra.docs.map(d=>({id:d.id,...d.data()}));
+      cAdvances=adv.docs.map(d=>({id:d.id,...d.data()}));
+      cRetentions=ret.docs.map(d=>({id:d.id,...d.data()}));
     }else{
-      cProjectFin={};cBoqRates={};cTenders=[];
+      cProjectFin={};cBoqRates={};cTenders=[];cWorkOrderRates={};cLabourWages=[];cRaBills=[];cAdvances=[];cRetentions=[];
     }
   })());
   if(isAdmin())P.push((async()=>{const u=await O("users").get();users=u.docs.map(d=>({id:d.id,...d.data()}))})());
@@ -731,7 +746,7 @@ async function reloadCollections(cols){
       cApprovals=ca.docs.map(d=>({id:d.id,...d.data()}));
       if(ac&&ac.exists)cApprovalCfg={...DEFAULT_APPROVAL_CFG,...ac.data()};
       if(w&&w.docs&&w.docs.length){allWhs=w.docs.map(d=>({id:d.id,...d.data()}));whs=allWhs.filter(x=>x.active!==false)}
-      const [bh,bi,vo,mr,bn,rc,dprS,mbS]=await Promise.all([
+      const [bh,bi,vo,mr,bn,rc,dprS,mbS,woS,laS]=await Promise.all([
         O("c_boq_headers").orderBy("createdAt","desc").get().catch(()=>({docs:[]})),
         O("c_boq_items").orderBy("itemCode").get().catch(()=>({docs:[]})),
         O("c_variation_orders").orderBy("createdAt","desc").get().catch(()=>({docs:[]})),
@@ -739,7 +754,9 @@ async function reloadCollections(cols){
         O("c_boq_norms").get().catch(()=>({docs:[]})),
         O("c_material_reconciliations").orderBy("createdAt","desc").limit(100).get().catch(()=>({docs:[]})),
         O("c_dpr_entries").orderBy("createdAt","desc").limit(300).get().catch(()=>({docs:[]})),
-        O("c_mb_entries").orderBy("createdAt","desc").limit(400).get().catch(()=>({docs:[]}))
+        O("c_mb_entries").orderBy("createdAt","desc").limit(400).get().catch(()=>({docs:[]})),
+        O("c_work_orders").orderBy("createdAt","desc").get().catch(()=>({docs:[]})),
+        O("c_labour_attendance").orderBy("createdAt","desc").limit(400).get().catch(()=>({docs:[]}))
       ]);
       cBoqHeaders=bh.docs.map(d=>({id:d.id,...d.data()}));
       cBoqItems=bi.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.active!==false);
@@ -749,16 +766,28 @@ async function reloadCollections(cols){
       cMatRecons=rc.docs.map(d=>({id:d.id,...d.data()}));
       cDprEntries=dprS.docs.map(d=>({id:d.id,...d.data()}));
       cMbEntries=mbS.docs.map(d=>({id:d.id,...d.data()}));
+      cWorkOrders=woS.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.active!==false);
+      cLabourAtt=laS.docs.map(d=>({id:d.id,...d.data()}));
       if(canViewConstructionCosts(me)){
-        const [cf,br,tn]=await Promise.all([
+        const [cf,br,tn,wor,lw,ra,adv,ret]=await Promise.all([
           O("c_project_financials").get().catch(()=>({docs:[]})),
           O("c_boq_rates").get().catch(()=>({docs:[]})),
-          O("c_tenders").orderBy("createdAt","desc").get().catch(()=>({docs:[]}))
+          O("c_tenders").orderBy("createdAt","desc").get().catch(()=>({docs:[]})),
+          O("c_work_order_rates").get().catch(()=>({docs:[]})),
+          O("c_labour_wages").orderBy("createdAt","desc").limit(200).get().catch(()=>({docs:[]})),
+          O("c_ra_bills").orderBy("createdAt","desc").limit(300).get().catch(()=>({docs:[]})),
+          O("c_advances").orderBy("createdAt","desc").get().catch(()=>({docs:[]})),
+          O("c_retentions").orderBy("createdAt","desc").get().catch(()=>({docs:[]}))
         ]);
         cProjectFin=Object.fromEntries((cf.docs||[]).map(d=>[d.id,d.data()]));
         cBoqRates=Object.fromEntries((br.docs||[]).map(d=>[d.id,d.data()]));
         cTenders=tn.docs.map(d=>({id:d.id,...d.data()}));
-      }else{cProjectFin={};cBoqRates={};cTenders=[]}
+        cWorkOrderRates=Object.fromEntries((wor.docs||[]).map(d=>[d.id,d.data()]));
+        cLabourWages=lw.docs.map(d=>({id:d.id,...d.data()}));
+        cRaBills=ra.docs.map(d=>({id:d.id,...d.data()}));
+        cAdvances=adv.docs.map(d=>({id:d.id,...d.data()}));
+        cRetentions=ret.docs.map(d=>({id:d.id,...d.data()}));
+      }else{cProjectFin={};cBoqRates={};cTenders=[];cWorkOrderRates={};cLabourWages=[];cRaBills=[];cAdvances=[];cRetentions=[]}
     })());
     await Promise.all(P);
   }finally{isLoadingData=false}
@@ -787,10 +816,10 @@ function tabsFor(){
   const roleDefaultScreen=k=>{
     if(!me||me.super||me.role==="admin")return true;
     const r=me.role;
-    if(r==="contractor")return ["cProjects","cBoq","cProgress","help"].includes(k);
+    if(r==="contractor")return ["cProjects","cBoq","cProgress","cContractors","help"].includes(k);
     if(r==="builder_sales")return ["cProjects","parties","quotes","help"].includes(k);
-    if(r==="site_supv")return ["cProjects","cBoq","cProgress","cMaterials","items","whs","help"].includes(k);
-    if(r==="site_eng")return ["cProjects","cBoq","cProgress","cMaterials","items","whs","stock","challans","help"].includes(k);
+    if(r==="site_supv")return ["cProjects","cBoq","cProgress","cContractors","cMaterials","items","whs","help"].includes(k);
+    if(r==="site_eng")return ["cProjects","cBoq","cProgress","cContractors","cMaterials","items","whs","stock","challans","help"].includes(k);
     if(r==="storekeeper")return ["cProjects","cBoq","cMaterials","items","whs","stock","challans","purchases","help"].includes(k);
     if(k==="setup"||k==="compliance")return canEdit()||(k==="compliance"&&(isCA||r==="accountant"));
     return true;
@@ -805,6 +834,8 @@ function tabsFor(){
   t.push({k:"cTenders",l:"Tenders & Quotations",on:allow("cTenders","construction",canViewConstructionCosts(me))});
   t.push({k:"cMaterials",l:"Site Materials & Requisitions",on:allow("cMaterials","construction",roleDefaultScreen("cMaterials"))});
   t.push({k:"cProgress",l:"DPR & Measurement Book",on:allow("cProgress","construction",roleDefaultScreen("cProgress"))});
+  t.push({k:"cContractors",l:"Contractors, WOs & Labour",on:allow("cContractors","construction",roleDefaultScreen("cContractors"))});
+  t.push({k:"cRaBills",l:"RA Billing, Retention & Advances",on:allow("cRaBills","construction",canViewConstructionCosts(me))});
   t.push({k:"cCostCentre",l:"Project Cost Centres",on:allow("cCostCentre","construction",canViewConstructionCosts(me))});
   t.push({k:"cApprovals",l:"Maker-Checker Approvals",on:allow("cApprovals","construction",canAccessApprovals(me))});
   t.push({k:"dashboard",l:"Home Dashboard",on:true});
@@ -862,7 +893,7 @@ function draw(){
   syncDrafts();applyLook();
   const ts=tabsFor(),tMap=Object.fromEntries(ts.map(t=>[t.k,t]));
   if(!ts.some(t=>t.k===tab&&t.on))tab=(ts.find(t=>t.on)||{k:""}).k;
-  const views={cProjects:cProjectsView,cBoq:cBoqView,cTenders:cTendersView,cMaterials:cMaterialsView,cProgress:cProgressView,cApprovals:cApprovalsView,cCostCentre:cCostCentreView,items:itemsView,compliance:complianceView,parties:partiesView,whs:whView,stock:stockView,products:productsView,quotes:quotesView,challans:challansView,ewayHub:ewayHubView,users:usersView,audit:auditView,access:accessReportView,setup:setupView,backup:backupView,bills:billsView,offers:offersView,purchases:purchasesView,dashboard:dashboardView,reports:reportsView,payRecv:payRecvView,bankRecon:bankReconView,expenses:expensesView,gstReports:gstReportsView,subscription:subscriptionView,saas:saasOwnerView,company:companyView,help:helpView,orgs:()=>releaseCard()+idpOriginsCard()+orgsView()};
+  const views={cProjects:cProjectsView,cBoq:cBoqView,cTenders:cTendersView,cMaterials:cMaterialsView,cProgress:cProgressView,cContractors:cContractorsView,cRaBills:cRaBillsView,cApprovals:cApprovalsView,cCostCentre:cCostCentreView,items:itemsView,compliance:complianceView,parties:partiesView,whs:whView,stock:stockView,products:productsView,quotes:quotesView,challans:challansView,ewayHub:ewayHubView,users:usersView,audit:auditView,access:accessReportView,setup:setupView,backup:backupView,bills:billsView,offers:offersView,purchases:purchasesView,dashboard:dashboardView,reports:reportsView,payRecv:payRecvView,bankRecon:bankReconView,expenses:expensesView,gstReports:gstReportsView,subscription:subscriptionView,saas:saasOwnerView,company:companyView,help:helpView,orgs:()=>releaseCard()+idpOriginsCard()+orgsView()};
   let navHtml="",sideHtml="";
   if(!orgId){
     navHtml=`<nav>${ts.map(t=>`<button class="${tab===t.k?"on":""}" onclick="goTab('${t.k}')">${t.l}</button>`).join("")}</nav>`;
@@ -1051,13 +1082,13 @@ function permEditorCard(){
   const p=u.perms||{};
   const defTab=k=>{
     if(k==="users"||k==="audit"||k==="company"||k==="backup")return false;
-    if(k==="cCostCentre"||k==="cTenders")return canViewConstructionCosts(u);
+    if(k==="cCostCentre"||k==="cTenders"||k==="cRaBills")return canViewConstructionCosts(u);
     if(k==="cApprovals")return canAccessApprovals(u);
     if(k==="reports"||k==="setup")return ["manager","proj_mgr","accountant","purchase_mgr"].includes(u.role);
-    if(u.role==="contractor")return ["cProjects","cBoq","cProgress","help"].includes(k);
+    if(u.role==="contractor")return ["cProjects","cBoq","cProgress","cContractors","help"].includes(k);
     if(u.role==="builder_sales")return ["cProjects","parties","quotes","help"].includes(k);
-    if(u.role==="site_supv")return ["cProjects","cBoq","cProgress","cMaterials","items","whs","help"].includes(k);
-    if(u.role==="site_eng")return ["cProjects","cBoq","cProgress","cMaterials","items","whs","stock","challans","help"].includes(k);
+    if(u.role==="site_supv")return ["cProjects","cBoq","cProgress","cContractors","cMaterials","items","whs","help"].includes(k);
+    if(u.role==="site_eng")return ["cProjects","cBoq","cProgress","cContractors","cMaterials","items","whs","stock","challans","help"].includes(k);
     if(u.role==="storekeeper")return ["cProjects","cBoq","cMaterials","items","whs","stock","challans","purchases","help"].includes(k);
     return true;
   };
@@ -3490,7 +3521,8 @@ const BACKUP_ALL_COLLECTIONS=[
   "c_projects","c_project_financials","c_sites","c_milestones","c_approvals",
   "c_boq_headers","c_boq_items","c_boq_rates","c_variation_orders","c_tenders",
   "c_material_requisitions","c_boq_norms","c_material_reconciliations",
-  "c_dpr_entries","c_mb_entries"
+  "c_dpr_entries","c_mb_entries",
+  "c_work_orders","c_work_order_rates","c_labour_attendance","c_labour_wages","c_ra_bills","c_advances","c_retentions"
 ];
 const BACKUP_ALL_SETTINGS=[
   "settings/company","settings/itemLabels","settings/compliance","settings/ewayConfig","settings/backupStatus","settings/bankRecon","settings/constructionApprovals"
@@ -5207,6 +5239,10 @@ function partiesView(){
       <div><label>City / Place</label><input id="pt_pl" value="${esc(e.place||"")}"></div>
       <div><label>Pincode</label><input id="pt_pin" inputmode="numeric" value="${esc(e.pincode||"")}"></div>
       <div><label>Credit days</label><input id="pt_cd" type="number" min="0" value="${esc(e.creditDays||"")}"></div>
+      ${has("construction")?`<div><label>PAN (for TDS)</label><input id="pt_pan" value="${esc(e.pan||"")}" placeholder="10-char PAN"></div>
+      <div><label>Contractor Trade</label><input id="pt_trade" value="${esc(e.contractorTrade||"")}" placeholder="e.g. Civil / MEP / Bar Bending"></div>
+      <div><label>TDS Category (Configurable)</label><select id="pt_tds">${TDS_PROFILES.map(tp=>`<option value="${esc(tp.code)}" ${(e.tdsSection||"194C_CORP")===tp.code?"selected":""}>${esc(tp.label)}</option>`).join("")}</select></div>
+      <div style="align-self:end"><label class="chk"><input type="checkbox" id="pt_iscont" ${e.isContractor?"checked":""}> Construction Contractor / Subcontractor</label></div>`:""}
     </div>
     <div style="margin-top:8px"><label>Address</label><input id="pt_ad" value="${esc(e.addr||"")}"></div>
     <div class="row"><button class="b" onclick="saveParty()">Save party</button>${editingParty?`<button class="b s" onclick="editingParty=null;draw()">Cancel</button>`:""}</div>
@@ -5233,7 +5269,9 @@ function partyLedgerView(p){
 }
 window.saveParty=async()=>{
   const name=gv("pt_n").trim();if(!name)return say("Party name is required.",true);
-  const d={name,type:gv("pt_t")||"customer",gstin:gv("pt_g").trim().toUpperCase(),phone:gv("pt_ph").trim(),place:gv("pt_pl").trim(),pincode:gv("pt_pin").trim(),creditDays:Number(gv("pt_cd"))||0,addr:gv("pt_ad").trim(),active:true,updatedAt:Date.now(),updatedBy:me.name};
+  const tdsCode=gv("pt_tds")||"194C_CORP";
+  const tdsDef=TDS_PROFILES.find(x=>x.code===tdsCode)||TDS_PROFILES[0];
+  const d={name,type:gv("pt_t")||"customer",gstin:gv("pt_g").trim().toUpperCase(),phone:gv("pt_ph").trim(),place:gv("pt_pl").trim(),pincode:gv("pt_pin").trim(),creditDays:Number(gv("pt_cd"))||0,addr:gv("pt_ad").trim(),isContractor:!!($("#pt_iscont")&&$("#pt_iscont").checked),pan:gv("pt_pan").trim().toUpperCase(),contractorTrade:gv("pt_trade").trim(),tdsSection:tdsCode,tdsPct:tdsDef.pct,active:true,updatedAt:Date.now(),updatedBy:me.name};
   const dup=parties.find(x=>(!editingParty||x.id!==editingParty)&&normKey(x.name)===normKey(name));
   if(dup){
     const ex=readException("Duplicate entry",`Party "${dup.name}" already exists`);
@@ -5963,7 +6001,7 @@ const MENU_GROUPS=[
     {tab:"cProjects",l:"Projects & Sites (Construction)"},{tab:"cBoq",l:"BOQ, Estimation & VOs"},{tab:"cProgress",l:"DPR & Measurement Book"},{tab:"cTenders",l:"Tenders & Quotations"},{tab:"whs",l:"Warehouses"},{tab:"compliance",l:"Compliance (GST)"},{tab:"offers",l:"Offers & Discounts"}
   ]},
   {k:"sales",l:"Sales & Dispatch",items:[
-    {tab:"quotes",l:"Quotations"},{tab:"challans",l:"Delivery Challans"},{tab:"bills",l:"GST Bills & Notes"},
+    {tab:"quotes",l:"Quotations"},{tab:"challans",l:"Delivery Challans"},{tab:"bills",l:"GST Bills & Notes"},{tab:"cRaBills",l:"Client & Contractor RA Bills"},
     {tab:"ewayHub",sub:"projects",l:"Projects & Batches (Rule 55)"},
     {tab:"ewayHub",sub:"tools",l:"Returnable Tools at Site"},
     {tab:"ewayHub",sub:"eways",l:"E-Way Bills & Lifecycle"}
@@ -5973,7 +6011,8 @@ const MENU_GROUPS=[
     {tab:"purchases",sub:"manual",l:"Purchase Manual"},
     {tab:"purchases",sub:"intelligent",l:"Purchase (Intelligent Upload)",needIU:true},
     {tab:"stock",l:"Stock Ledger"},
-    {tab:"cMaterials",l:"Site Materials & Requisitions"}
+    {tab:"cMaterials",l:"Site Materials & Requisitions"},
+    {tab:"cContractors",l:"Contractors, WOs & Labour"}
   ]},
   {k:"reports",l:"Reports & Audit",items:[
     {sec:"Business Reports",tab:"dashboard",l:"Executive Dashboard"},
@@ -7405,6 +7444,11 @@ window.startDemoMode=()=>{
   cMatReqs=demoB3.cMatReqs;cBoqNorms=demoB3.cBoqNorms;cMatRecons=demoB3.cMatRecons;
   const demoB4=buildDemoDprMbData(Date.now());
   cDprEntries=demoB4.cDprEntries;cMbEntries=demoB4.cMbEntries;
+  const demoB5=buildDemoContractorRaData(Date.now());
+  parties=[...parties,...demoB5.demoContractors];
+  cWorkOrders=demoB5.cWorkOrders;cWorkOrderRates=demoB5.cWorkOrderRates;
+  cLabourAtt=demoB5.cLabourAtt;cLabourWages=demoB5.cLabourWages;
+  cAdvances=demoB5.cAdvances;cRetentions=demoB5.cRetentions;cRaBills=demoB5.cRaBills;
   whs=[...whs,...demoC.siteWarehouses];
   expenses=[...expenses,...demoC.demoExpenses];
   orgSub=createTrialSubscription("DEMO_ORG","enterprise",Date.now(),14,[]);
@@ -7942,7 +7986,7 @@ window.toggleSidebarGroup=k=>{
 window.switchDemoRole=role=>{
   if(!demoMode||!me)return;
   me={...me,role,assignedProjects:["CP_DEMO_1"]};
-  tab=has("construction")&&["cProjects","cBoq","cProgress","cTenders","cMaterials","cApprovals","cCostCentre"].includes(tab)?tab:"cProjects";
+  tab=has("construction")&&["cProjects","cBoq","cProgress","cContractors","cRaBills","cTenders","cMaterials","cApprovals","cCostCentre"].includes(tab)?tab:"cProjects";
   say(`Demo Mode switched to ${ROLES[role]||role} workspace.`);
 };
 function txRefBanner(){
@@ -10031,7 +10075,7 @@ function cProjectsView(){
       <div class="row" style="margin:0 0 10px;justify-content:space-between">
         <div><h2 style="margin:0">${esc(activePrj.code)} — ${esc(activePrj.name)}</h2>
         <p class="mut" style="margin:4px 0 0">${esc(activePrj.projectType)} · ${esc(activePrj.location||"-")} · Cost Centre: <b>${esc(activePrj.costCentreCode)}</b></p></div>
-        <div class="row" style="margin:0"><span class="badge ${activePrj.status==="active"?"ok":"w"}">${esc(activePrj.status)}</span><button class="b s" onclick="openProjectBoq('${esc(activePrj.id)}')">BOQ &amp; VOs</button><button class="b s" onclick="openProjectMaterials('${esc(activePrj.id)}')">Site Materials</button><button class="b s" onclick="openProjectProgress('${esc(activePrj.id)}')">DPR &amp; MB</button>${canFin?`<button class="b s" onclick="openProjectTenders('${esc(activePrj.id)}')">Tenders</button>`:""}<button class="b s" onclick="cProjSel='';draw()">← All Projects</button></div>
+        <div class="row" style="margin:0"><span class="badge ${activePrj.status==="active"?"ok":"w"}">${esc(activePrj.status)}</span><button class="b s" onclick="openProjectBoq('${esc(activePrj.id)}')">BOQ &amp; VOs</button><button class="b s" onclick="openProjectMaterials('${esc(activePrj.id)}')">Site Materials</button><button class="b s" onclick="openProjectProgress('${esc(activePrj.id)}')">DPR &amp; MB</button><button class="b s" onclick="openProjectContractors('${esc(activePrj.id)}')">Contractors &amp; Labour</button>${canFin?`<button class="b s" onclick="openProjectRaBills('${esc(activePrj.id)}')">RA Billing</button>`:""}${canFin?`<button class="b s" onclick="openProjectTenders('${esc(activePrj.id)}')">Tenders</button>`:""}<button class="b s" onclick="cProjSel='';draw()">← All Projects</button></div>
       </div>
       <div class="kpi-grid">
         <div><div class="mut">Overall Progress</div><div style="font-size:20px;font-weight:700">${prog.overallPct}%</div><div class="mut">${prog.completedCount}/${prog.totalCount} milestones done${prog.delayedCount?` · <span class="pay">${prog.delayedCount} delayed</span>`:""}</div></div>
@@ -12621,6 +12665,995 @@ window.exportBoqProgressCsv=projectId=>{
   const dash=computeBoqExecutionDashboard(projectId,cBoqItems,cMbEntries,cDprEntries,cMilestones,today());
   csvDownload(`BuildFlow_BOQ_Progress_${prj.code}_${today()}.csv`,["BOQ Code","Description","Unit","Allowed Qty","Executed Qty","Pending MB","Unbilled Approved MB","DPR Logged","Balance Qty","Completion %"],
     dash.rows.map(r=>[r.itemCode,r.description,r.unit,r.allowedQty,r.executedQty,r.pendingMbQty,r.unbilledApprovedQty,r.dprLoggedQty,r.balanceQty,r.execPct]));
+};
+
+
+/*PURE_BF5-BEGIN*/
+/* ---------- BUILDFLOW-ERP BUILD 5 CORE: CONTRACTORS, WORK ORDERS, LABOUR WAGES & MEASUREMENT-BASED RA BILLING (pure, tested in tests/test_build5_ra_billing.js) ---------- */
+const TDS_PROFILES=[
+  {code:"194C_CORP",label:"Sec 194C — Company / Firm (2% default)",pct:2},
+  {code:"194C_IND",label:"Sec 194C — Individual / HUF (1% default)",pct:1},
+  {code:"194C_NOPAN",label:"Sec 206AA — No PAN Provided (20% default)",pct:20},
+  {code:"194J_TECH",label:"Sec 194J — Technical / Architect (10% default)",pct:10},
+  {code:"EXEMPT",label:"Exempt / Lower Deduction Cert (0%)",pct:0}
+];
+const LABOUR_CATEGORIES=["Mason","Helper / Mazdoor","Bar Bender / Fitter","Carpenter / Shuttering","Electrician","Plumber","Welder","Painter / Tiler","Site Supervisor","Operator"];
+const WO_MANAGE_ROLES=["admin","proj_mgr","purchase_mgr","manager"];
+const LABOUR_ATT_ROLES=["admin","proj_mgr","site_eng","site_supv","contractor","manager"];
+const RA_BILL_ROLES=["admin","accountant","proj_mgr","manager"];
+const RA_CERTIFY_ROLES=["admin","accountant","proj_mgr","manager"];
+
+function canManageWorkOrders(u){
+  if(!u)return false;
+  if(u.super)return true;
+  return WO_MANAGE_ROLES.includes(u.role);
+}
+function canMarkLabourAtt(u){
+  if(!u)return false;
+  if(u.super)return true;
+  return LABOUR_ATT_ROLES.includes(u.role);
+}
+function canDraftRaBill(u){
+  if(!u)return false;
+  if(u.super)return true;
+  return RA_BILL_ROLES.includes(u.role);
+}
+function canCertifyRaBill(u){
+  if(!u)return false;
+  if(u.super)return true;
+  return RA_CERTIFY_ROLES.includes(u.role);
+}
+
+function buildWorkOrderAndRateDocs(input,project,contractorParty,boqItem,actor,nowMs){
+  if(!project||!project.id)throw new Error("Select a valid construction project.");
+  if(!contractorParty||!contractorParty.id)throw new Error("Select a contractor from Party Master.");
+  if(!boqItem||!boqItem.id)throw new Error("Link Work Order to a valid BOQ item.");
+  const inp=input||{};
+  const woNo=String(inp.woNo||("WO-"+project.code+"-"+String(nowMs||Date.now()).slice(-3))).trim().toUpperCase();
+  if(woNo.length<3)throw new Error("Work Order number must be at least 3 characters.");
+  const agreedQty=round2(Number(inp.agreedQty));
+  if(!(agreedQty>0))throw new Error("Agreed Work Order quantity must be greater than zero.");
+  const agreedRate=round2(Number(inp.agreedRate));
+  if(!(agreedRate>0))throw new Error("Agreed Work Order unit rate must be greater than zero.");
+  const retentionPct=Math.max(0,Math.min(25,Number(inp.retentionPct ?? 5)));
+  const retentionCapPct=Math.max(retentionPct,Math.min(50,Number(inp.retentionCapPct ?? 5)));
+  const mobAdvancePct=Math.max(0,Math.min(30,Number(inp.mobAdvancePct ?? 10)));
+  const tdsSection=String(inp.tdsSection||contractorParty.tdsSection||"194C_CORP");
+  const tdsDef=TDS_PROFILES.find(x=>x.code===tdsSection)||TDS_PROFILES[0];
+  const tdsPct=inp.tdsPct!==undefined&&inp.tdsPct!==""?Math.max(0,Math.min(30,Number(inp.tdsPct))):tdsDef.pct;
+  const gstPct=Math.max(0,Math.min(28,Number(inp.gstPct ?? 18)));
+  const totalWoValue=round2(agreedQty*agreedRate);
+  const ts=nowMs||Date.now();
+
+  // Operational Work Order (no agreedRate or totalWoValue — safe for Site Engineers/Supervisors)
+  const woDoc={
+    cProjectId:project.id,
+    projectCode:project.code,
+    woNo,
+    contractorPartyId:contractorParty.id,
+    contractorName:contractorParty.name,
+    contractorGstin:contractorParty.gstin||"",
+    boqItemId:boqItem.id,
+    boqItemCode:boqItem.itemCode,
+    unit:boqItem.unit||"cum",
+    scopeSummary:String(inp.scopeSummary||boqItem.description||"").trim().slice(0,250),
+    agreedQty,
+    completedQty:0,
+    retentionPct,
+    retentionCapPct,
+    mobAdvancePct,
+    tdsSection,
+    tdsPct,
+    gstPct,
+    status:"active",
+    active:true,
+    createdAt:ts,
+    updatedAt:ts,
+    createdBy:String((actor&&actor.name)||"")
+  };
+
+  // Document-level separated financial rate doc (blocked in Firestore rules from site/sales roles)
+  const rateDoc={
+    cProjectId:project.id,
+    woNo,
+    contractorPartyId:contractorParty.id,
+    boqItemId:boqItem.id,
+    agreedRate,
+    totalWoValue,
+    retentionCapAmount:round2(totalWoValue*(retentionCapPct/100)),
+    updatedAt:ts,
+    updatedBy:String((actor&&actor.name)||"")
+  };
+
+  return {woDoc,rateDoc};
+}
+
+function buildLabourAttendanceDoc(input,project,site,contractorParty,maker,nowMs){
+  if(!maker||!maker.uid)throw new Error("Authenticated user is required.");
+  if(!project||!project.id)throw new Error("Select a construction project.");
+  if(!site||!site.id)throw new Error("Select a construction site.");
+  const inp=input||{};
+  const date=String(inp.date||"").trim();
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date))throw new Error("Valid attendance date (YYYY-MM-DD) is required.");
+  const category=String(inp.category||LABOUR_CATEGORIES[0]).trim();
+  const headcount=Math.floor(Number(inp.headcount)||0);
+  if(!(headcount>0))throw new Error("Worker headcount must be at least 1.");
+  const hoursPerWorker=Math.max(1,Math.min(16,Number(inp.hoursPerWorker)||8));
+  const overtimeHours=Math.max(0,round2(Number(inp.overtimeHours)||0));
+  const ts=nowMs||Date.now();
+  return {
+    cProjectId:project.id,
+    projectCode:project.code,
+    cSiteId:site.id,
+    siteName:site.name,
+    date,
+    contractorPartyId:contractorParty?contractorParty.id:"",
+    contractorName:contractorParty?contractorParty.name:"Direct Departmental Labour",
+    category,
+    headcount,
+    hoursPerWorker,
+    overtimeHours,
+    notes:String(inp.notes||"").trim().slice(0,200),
+    status:"submitted",
+    wageRunId:null,
+    makerUid:maker.uid,
+    makerName:String(maker.name||""),
+    verifiedUid:null,
+    verifiedBy:"",
+    verifiedAt:null,
+    createdAt:ts,
+    updatedAt:ts
+  };
+}
+
+function buildLabourWageRunDoc(input,project,verifiedAttendanceList,maker,nowMs){
+  if(!maker||!maker.uid)throw new Error("Authenticated maker is required.");
+  if(!project||!project.id)throw new Error("Select a construction project.");
+  const inp=input||{};
+  const eligible=(verifiedAttendanceList||[]).filter(a=>a&&a.cProjectId===project.id&&a.status==="verified"&&!a.wageRunId);
+  if(!eligible.length)throw new Error("No verified, unpaid labour attendance entries found for this selection.");
+  const dailyRate=round2(Number(inp.dailyRate));
+  if(!(dailyRate>0))throw new Error("Daily wage rate (₹/worker-day) must be greater than zero.");
+  const otRatePerHr=round2(Math.max(0,Number(inp.otRatePerHr ?? (dailyRate/8)*1.5)));
+  const deductions=round2(Math.max(0,Number(inp.deductions)||0));
+  const totalManDays=eligible.reduce((a,x)=>a+(Number(x.headcount)||0),0);
+  const totalOvertimeHours=round2(eligible.reduce((a,x)=>a+(Number(x.overtimeHours)||0),0));
+  const regularWages=round2(totalManDays*dailyRate);
+  const overtimeWages=round2(totalOvertimeHours*otRatePerHr);
+  const grossWages=round2(regularWages+overtimeWages);
+  if(deductions>grossWages)throw new Error("Deductions cannot exceed gross wages.");
+  const netPayable=round2(grossWages-deductions);
+  const ts=nowMs||Date.now();
+  const dates=eligible.map(x=>x.date).sort();
+  return {
+    cProjectId:project.id,
+    projectCode:project.code,
+    costCentreCode:project.costCentreCode||("CC-"+project.code),
+    runNo:String(inp.runNo||("WG-"+String(ts).slice(-5))).trim().toUpperCase(),
+    periodFrom:dates[0]||"",
+    periodTo:dates[dates.length-1]||"",
+    contractorName:String(inp.contractorName||eligible[0].contractorName||"Site Labour"),
+    attendanceIds:eligible.map(x=>x.id),
+    totalManDays,
+    totalOvertimeHours,
+    dailyRate,
+    otRatePerHr,
+    regularWages,
+    overtimeWages,
+    grossWages,
+    deductions,
+    netPayable,
+    paymentMode:String(inp.paymentMode||"Cash"),
+    notes:String(inp.notes||"").trim().slice(0,250),
+    status:"pending",
+    linkedExpenseId:null,
+    makerUid:maker.uid,
+    makerName:String(maker.name||""),
+    checkerUid:null,
+    checkerName:"",
+    decidedAt:null,
+    createdAt:ts,
+    updatedAt:ts
+  };
+}
+
+function buildAdvanceDoc(input,project,party,workOrder,actor,nowMs){
+  if(!project||!project.id)throw new Error("Select a construction project.");
+  const inp=input||{};
+  const partyType=inp.partyType==="CLIENT"?"CLIENT":"CONTRACTOR";
+  const partyName=String((party&&party.name)||inp.partyName||project.clientName||"").trim();
+  if(!partyName)throw new Error("Party / Client / Contractor name is required.");
+  const amt=round2(Number(inp.sanctionedAmount));
+  if(!(amt>0))throw new Error("Advance amount must be greater than zero.");
+  const ts=nowMs||Date.now();
+  return {
+    cProjectId:project.id,
+    projectCode:project.code,
+    partyType,
+    partyId:String((party&&party.id)||inp.partyId||""),
+    partyName,
+    workOrderId:workOrder?workOrder.id:"",
+    workOrderNo:workOrder?workOrder.woNo:"",
+    advanceType:["MOBILISATION","MATERIAL","LABOUR"].includes(inp.advanceType)?inp.advanceType:"MOBILISATION",
+    date:String(inp.date||new Date(ts).toISOString().slice(0,10)),
+    ref:String(inp.ref||("ADV-"+String(ts).slice(-4))).trim().toUpperCase(),
+    sanctionedAmount:amt,
+    recoveredAmount:0,
+    balanceAmount:amt,
+    status:"active",
+    createdAt:ts,
+    updatedAt:ts,
+    createdBy:String((actor&&actor.name)||"")
+  };
+}
+
+// Core Measurement-Based RA Bill Calculation Engine (Cumulative Method with Caps, GST, TDS & Anti-Duplicate Verification)
+function calculateRaBill(params){
+  const p=params||{};
+  const billType=p.billType==="CONTRACTOR"?"CONTRACTOR":"CLIENT";
+  const selectedMbs=(p.selectedMbs||[]).filter(Boolean);
+  if(!selectedMbs.length)throw new Error("Select at least one approved, unbilled Measurement Book entry.");
+
+  // Enforce strict duplicate-billing guard and approved-only guard
+  const seenIds=new Set();
+  selectedMbs.forEach(m=>{
+    if(seenIds.has(m.id))throw new Error(`Duplicate MB entry ${m.entryNo||m.id} in selection.`);
+    seenIds.add(m.id);
+    if(m.status!=="approved")throw new Error(`Measurement ${m.entryNo||m.id} is "${m.status}" — only APPROVED measurements can be billed.`);
+    if(billType==="CLIENT"&&m.clientRaBillId)throw new Error(`Duplicate billing blocked: Measurement ${m.entryNo||m.id} is already billed in Client RA ${m.clientRaBillId}.`);
+    if(billType==="CONTRACTOR"&&m.contractorRaBillId)throw new Error(`Duplicate billing blocked: Measurement ${m.entryNo||m.id} is already billed in Contractor RA ${m.contractorRaBillId}.`);
+  });
+
+  // Aggregate current quantities by BOQ item and value using BOQ Sell Rate (Client RA) or Work Order Rate (Contractor RA)
+  const lineMap=new Map();
+  selectedMbs.forEach(m=>{
+    const key=m.boqItemId;
+    const cur=lineMap.get(key)||{boqItemId:key,boqItemCode:m.boqItemCode,description:m.boqDescription||m.locationDesc||m.boqItemCode,unit:m.unit||"cum",currQty:0,mbIds:[]};
+    cur.currQty=round2(cur.currQty+(Number(m.executedQty)||0));
+    cur.mbIds.push(m.id);
+    lineMap.set(key,cur);
+  });
+
+  const ratesMap=p.boqRatesMap||{};
+  const woRate=Number(p.workOrderRate)||0;
+  const boqItemsMap=new Map((p.boqItems||[]).map(b=>[b.id,b]));
+
+  const lines=[];
+  let currGross=0;
+  lineMap.forEach(l=>{
+    if(Math.abs(l.currQty)<0.0001)return;
+    const boqIt=boqItemsMap.get(l.boqItemId);
+    let unitRate=0;
+    if(billType==="CONTRACTOR"){
+      unitRate=woRate>0?woRate:Number((ratesMap[l.boqItemId]||{}).costRate||0);
+    }else{
+      unitRate=Number((ratesMap[l.boqItemId]||{}).sellRate||0);
+    }
+    if(!(unitRate>0))throw new Error(`Missing rate for BOQ item ${l.boqItemCode}. Configure BOQ Sell Rate / Work Order Rate first.`);
+    const prevBilledQty=billType==="CLIENT"?Number((boqIt&&boqIt.billedClientQty)||0):Number(p.prevWoBilledQty||0);
+    const allowedQty=boqIt?Number(boqIt.totalAllowedQty)||0:Infinity;
+    if(billType==="CLIENT"&&Number.isFinite(allowedQty)&&round2(prevBilledQty+l.currQty)>allowedQty+0.001){
+      throw new Error(`BOQ billing overrun blocked: ${l.boqItemCode} billed qty (${round2(prevBilledQty+l.currQty)}) exceeds allowed ${allowedQty}.`);
+    }
+    const amount=round2(l.currQty*unitRate);
+    currGross=round2(currGross+amount);
+    lines.push({
+      boqItemId:l.boqItemId,
+      code:l.boqItemCode,
+      name:l.description,
+      hsn:String(p.hsnSac||"9954"),
+      unit:l.unit,
+      prevQty:prevBilledQty,
+      qty:l.currQty,
+      cumQty:round2(prevBilledQty+l.currQty),
+      rate:unitRate,
+      taxable:amount,
+      mbIds:l.mbIds
+    });
+  });
+
+  if(!(currGross>0))throw new Error("Net current billable gross value must be greater than zero.");
+
+  const prevCumGross=round2(Math.max(0,Number(p.prevCumGross)||0));
+  const cumGross=round2(prevCumGross+currGross);
+
+  // Mobilisation Advance Recovery (capped at remaining active advance balance)
+  const mobRecPct=Math.max(0,Math.min(100,Number(p.mobRecoveryPct)||0));
+  const advBal=Math.max(0,Number(p.advanceBalance)||0);
+  const rawMobRec=round2(currGross*(mobRecPct/100));
+  const mobAdvanceRecovery=round2(Math.min(rawMobRec,advBal));
+
+  // Retention Money (capped at Retention Cap Amount if provided)
+  const retPct=Math.max(0,Math.min(50,Number(p.retentionPct)||0));
+  const cumRetHeld=Math.max(0,Number(p.prevRetentionHeld)||0);
+  const retCapAmt=Number(p.retentionCapAmount)>0?Number(p.retentionCapAmount):Infinity;
+  const rawRet=round2(currGross*(retPct/100));
+  const remainingRetRoom=Number.isFinite(retCapAmt)?Math.max(0,round2(retCapAmt-cumRetHeld)):Infinity;
+  const retentionHeld=round2(Math.min(rawRet,remainingRetRoom));
+
+  const materialRecovery=billType==="CONTRACTOR"?round2(Math.max(0,Number(p.materialRecovery)||0)):0;
+  const otherDeductions=round2(Math.max(0,Number(p.otherDeductions)||0));
+
+  // Configurable Works-Contract GST (computed in integer paise for zero rounding drift)
+  const gstPct=Math.max(0,Math.min(28,Number(p.gstPct ?? 18)));
+  const interState=!!p.interState;
+  const taxableP=Math.round(currGross*100);
+  let cgstP=0,sgstP=0,igstP=0;
+  if(interState){
+    igstP=Math.round(taxableP*gstPct/100);
+  }else{
+    cgstP=Math.round(taxableP*(gstPct/2)/100);
+    sgstP=Math.round(taxableP*(gstPct/2)/100);
+  }
+  const gstAmount=Math.round(cgstP+sgstP+igstP)/100;
+  const cgst=cgstP/100,sgst=sgstP/100,igst=igstP/100;
+  const grossPlusGst=round2(currGross+gstAmount);
+
+  // Configurable TDS (applied on base taxable value currGross per Indian Income Tax practice; subject to CA review)
+  const tdsPct=Math.max(0,Math.min(30,Number(p.tdsPct)||0));
+  const tdsAmount=round2(currGross*(tdsPct/100));
+
+  const totalDeductions=round2(mobAdvanceRecovery+retentionHeld+materialRecovery+otherDeductions+tdsAmount);
+  const netPayable=round2(grossPlusGst-totalDeductions);
+  if(netPayable<0)throw new Error(`Total deductions (₹${totalDeductions}) exceed Gross + GST (₹${grossPlusGst}). Reduce recovery/deduction amounts.`);
+
+  // Enrich line GST splits so Client RA posts cleanly into BuildFlow-ERP GST bills
+  const enrichedLines=lines.map(l=>{
+    const lp=Math.round(l.taxable*100);
+    const lCg=interState?0:Math.round(lp*(gstPct/2)/100)/100;
+    const lSg=interState?0:Math.round(lp*(gstPct/2)/100)/100;
+    const lIg=interState?Math.round(lp*gstPct/100)/100:0;
+    return {...l,gross:l.taxable,disc:0,gst:gstPct,inter:interState,cgst:lCg,sgst:lSg,igst:lIg,amount:round2(l.taxable+lCg+lSg+lIg)};
+  });
+
+  return {
+    billType,
+    mbEntryIds:selectedMbs.map(m=>m.id),
+    lines:enrichedLines,
+    prevCumGross,
+    currGross,
+    cumGross,
+    mobRecoveryPct:mobRecPct,
+    mobAdvanceRecovery,
+    retentionPct:retPct,
+    retentionHeld,
+    materialRecovery,
+    otherDeductions,
+    gstPct,
+    interState,
+    cgst,
+    sgst,
+    igst,
+    gstAmount,
+    grossPlusGst,
+    tdsSection:String(p.tdsSection||"EXEMPT"),
+    tdsPct,
+    tdsAmount,
+    totalDeductions,
+    netPayable
+  };
+}
+
+// Pure Atomic RA Bill Certification Simulator (used to test concurrent double-billing prevention & single-ledger posting)
+function simulateRaCertificationTx(mbStore,raBill,checker,seenTxKeys,nowMs){
+  const seen=seenTxKeys&&typeof seenTxKeys.has==="function"?seenTxKeys:new Set();
+  const ts=nowMs||Date.now();
+  if(!raBill||!checker||!checker.uid)return {ok:false,error:"RA Bill and authenticated checker are required."};
+  if(raBill.status!=="draft")return {ok:false,error:"RA Bill is already finalized ("+raBill.status+")."};
+  if(raBill.makerUid===checker.uid)return {ok:false,error:"Maker-checker violation: maker cannot certify their own RA Bill."};
+  if(!canCertifyRaBill(checker))return {ok:false,error:"Only Admin, Accountant, or Project Manager can certify RA Bills."};
+  if(raBill.txKey&&seen.has(raBill.txKey))return {ok:true,duplicate:true,mbStore};
+
+  const nextStore={};
+  Object.entries(mbStore||{}).forEach(([k,v])=>{nextStore[k]={...v}});
+  const field=raBill.billType==="CONTRACTOR"?"contractorRaBillId":"clientRaBillId";
+  for(const mbId of (raBill.mbEntryIds||[])){
+    const m=nextStore[mbId];
+    if(!m)return {ok:false,error:`Measurement ${mbId} not found.`};
+    if(m.status!=="approved")return {ok:false,error:`Measurement ${m.entryNo||mbId} is ${m.status}, cannot certify.`};
+    if(m[field])return {ok:false,error:`Concurrent duplicate billing blocked: Measurement ${m.entryNo||mbId} already locked to ${m[field]}.`};
+  }
+  for(const mbId of (raBill.mbEntryIds||[])){
+    const m=nextStore[mbId];
+    m[field]=raBill.id||raBill.raNo;
+    if(m.clientRaBillId&&m.contractorRaBillId)m.status="locked";
+    m.updatedAt=ts;
+  }
+  if(raBill.txKey)seen.add(raBill.txKey);
+  return {ok:true,duplicate:false,mbStore:nextStore,certifiedAt:ts,checkerUid:checker.uid};
+}
+
+function buildDemoContractorRaData(nowMs){
+  const t=nowMs||Date.now();
+  const demoContractors=[
+    {id:"PT_CONT_1",name:"BuildRight Infra Contractors",type:"supplier",isContractor:true,gstin:"29AABCB4512K1Z4",pan:"AABCB4512K",phone:"9845011223",place:"Bengaluru",pincode:"560035",creditDays:30,contractorTrade:"RCC & Civil Structure",tdsSection:"194C_CORP",tdsPct:2,active:true},
+    {id:"PT_CONT_2",name:"Sri Lakshmi Masonry Works",type:"supplier",isContractor:true,gstin:"29BKLPS8821M1Z2",pan:"BKLPS8821M",phone:"9845099887",place:"Bengaluru",pincode:"560035",creditDays:15,contractorTrade:"AAC Blockwork & Plastering",tdsSection:"194C_IND",tdsPct:1,active:true}
+  ];
+  const cWorkOrders=[
+    {id:"WO_DEMO_1",cProjectId:"CP_DEMO_1",projectCode:"PRJ-26-01",woNo:"WO-TND-RMC-01",contractorPartyId:"PT_CONT_1",contractorName:"BuildRight Infra Contractors",contractorGstin:"29AABCB4512K1Z4",boqItemId:"BOQI_2",boqItemCode:"BOQ-02",unit:"cum",scopeSummary:"M30 Grade RCC Casting, Vibrating & Shuttering for Slabs",agreedQty:1500,completedQty:86.4,retentionPct:5,retentionCapPct:5,mobAdvancePct:10,tdsSection:"194C_CORP",tdsPct:2,gstPct:18,status:"active",active:true,createdAt:t-86400000*42},
+    {id:"WO_DEMO_2",cProjectId:"CP_DEMO_1",projectCode:"PRJ-26-01",woNo:"WO-MAS-01",contractorPartyId:"PT_CONT_2",contractorName:"Sri Lakshmi Masonry Works",contractorGstin:"29BKLPS8821M1Z2",boqItemId:"BOQI_4",boqItemCode:"BOQ-04",unit:"sqm",scopeSummary:"200mm AAC Block Masonry Labour & Tooling",agreedQty:6400,completedQty:216,retentionPct:5,retentionCapPct:5,mobAdvancePct:5,tdsSection:"194C_IND",tdsPct:1,gstPct:18,status:"active",active:true,createdAt:t-86400000*30}
+  ];
+  const cWorkOrderRates={
+    WO_DEMO_1:{cProjectId:"CP_DEMO_1",woNo:"WO-TND-RMC-01",contractorPartyId:"PT_CONT_1",boqItemId:"BOQI_2",agreedRate:6950,totalWoValue:10425000,retentionCapAmount:521250,updatedAt:t-86400000*42},
+    WO_DEMO_2:{cProjectId:"CP_DEMO_1",woNo:"WO-MAS-01",contractorPartyId:"PT_CONT_2",boqItemId:"BOQI_4",agreedRate:920,totalWoValue:5888000,retentionCapAmount:294400,updatedAt:t-86400000*30}
+  };
+  const cLabourAtt=[
+    {id:"LA_DEMO_1",cProjectId:"CP_DEMO_1",projectCode:"PRJ-26-01",cSiteId:"CS_DEMO_1",siteName:"Tower A Site Store",date:"2026-12-03",contractorPartyId:"PT_CONT_1",contractorName:"BuildRight Infra Contractors",category:"Mason",headcount:14,hoursPerWorker:8,overtimeHours:6,notes:"5th floor slab finishing",status:"verified",wageRunId:null,makerUid:"u_demo_supv",makerName:"Manoj (Supervisor)",verifiedUid:"u_demo_eng",verifiedBy:"Karthik (Site Eng)",verifiedAt:t-86400000*2,createdAt:t-86400000*2},
+    {id:"LA_DEMO_2",cProjectId:"CP_DEMO_1",projectCode:"PRJ-26-01",cSiteId:"CS_DEMO_1",siteName:"Tower A Site Store",date:"2026-12-04",contractorPartyId:"PT_CONT_1",contractorName:"BuildRight Infra Contractors",category:"Helper / Mazdoor",headcount:18,hoursPerWorker:8,overtimeHours:4,notes:"Curing & material shifting",status:"verified",wageRunId:null,makerUid:"u_demo_supv",makerName:"Manoj (Supervisor)",verifiedUid:"u_demo_eng",verifiedBy:"Karthik (Site Eng)",verifiedAt:t-86400000*1,createdAt:t-86400000*1},
+    {id:"LA_DEMO_3",cProjectId:"CP_DEMO_1",projectCode:"PRJ-26-01",cSiteId:"CS_DEMO_1",siteName:"Tower A Site Store",date:"2026-12-05",contractorPartyId:"PT_CONT_2",contractorName:"Sri Lakshmi Masonry Works",category:"Bar Bender / Fitter",headcount:10,hoursPerWorker:8,overtimeHours:0,notes:"6th floor columns",status:"submitted",wageRunId:null,makerUid:"u_demo_supv",makerName:"Manoj (Supervisor)",verifiedUid:null,verifiedBy:"",verifiedAt:null,createdAt:t-3600000*3}
+  ];
+  const cLabourWages=[];
+  const cAdvances=[
+    {id:"ADV_DEMO_1",cProjectId:"CP_DEMO_1",projectCode:"PRJ-26-01",partyType:"CLIENT",partyId:"CLIENT_EMERALD",partyName:"Emerald Developers Pvt Ltd",workOrderId:"",workOrderNo:"",advanceType:"MOBILISATION",date:"2026-04-10",ref:"MOB-CLI-01",sanctionedAmount:4850000,recoveredAmount:0,balanceAmount:4850000,status:"active",createdAt:t-86400000*55},
+    {id:"ADV_DEMO_2",cProjectId:"CP_DEMO_1",projectCode:"PRJ-26-01",partyType:"CONTRACTOR",partyId:"PT_CONT_1",partyName:"BuildRight Infra Contractors",workOrderId:"WO_DEMO_1",workOrderNo:"WO-TND-RMC-01",advanceType:"MOBILISATION",date:"2026-05-02",ref:"MOB-WO-01",sanctionedAmount:1000000,recoveredAmount:0,balanceAmount:1000000,status:"active",createdAt:t-86400000*40}
+  ];
+  const cRetentions=[];
+  const cRaBills=[];
+  return {demoContractors,cWorkOrders,cWorkOrderRates,cLabourAtt,cLabourWages,cAdvances,cRetentions,cRaBills};
+}
+/*PURE_BF5-END*/
+
+/* ---------- BUILD 5 UI: CONTRACTORS, WORK ORDERS, LABOUR & MEASUREMENT-BASED RA BILLING ---------- */
+window.openProjectContractors=pid=>{cContProjSel=pid;cContSub="wo";goTab("cContractors")};
+window.openProjectRaBills=pid=>{cRaProjSel=pid;cRaSub="client";cRaSelMbs={};goTab("cRaBills")};
+
+function cContractorsView(){
+  if(!has("construction"))return `<div class="card"><h2>Construction Management Not Enabled</h2></div>`;
+  const visProjs=visibleConstructionProjects(me,cProjects);
+  if(!visProjs.length)return `<div class="card"><h2>Contractors, Work Orders &amp; Labour</h2><p class="mut">No construction projects assigned or created yet.</p></div>`;
+  if(!cContProjSel||!visProjs.some(p=>p.id===cContProjSel))cContProjSel=visProjs[0].id;
+  const prj=visProjs.find(p=>p.id===cContProjSel);
+  const canFin=canViewConstructionCosts(me);
+  const canWo=canManageWorkOrders(me);
+  const canAtt=canMarkLabourAtt(me);
+  const contractors=(parties||[]).filter(p=>p&&p.active!==false&&(p.isContractor||p.type==="supplier"||p.type==="both"));
+  const pSites=(cSites||[]).filter(s=>s.cProjectId===prj.id);
+  const pBoq=(cBoqItems||[]).filter(b=>b.cProjectId===prj.id&&b.active!==false);
+  const pWos=(cWorkOrders||[]).filter(w=>w.cProjectId===prj.id);
+  const pAtt=(cLabourAtt||[]).filter(a=>a.cProjectId===prj.id);
+  const pWages=(cLabourWages||[]).filter(w=>w.cProjectId===prj.id);
+  const unbilledVerAtt=pAtt.filter(a=>a.status==="verified"&&!a.wageRunId);
+
+  const hdr=`<div class="card">
+    <div class="row" style="margin:0 0 8px;justify-content:space-between;align-items:center">
+      <div><h2 style="margin:0">Contractors, Work Orders &amp; Site Labour</h2>
+      <p class="mut" style="margin:4px 0 0">Contractors link directly to BuildFlow-ERP's single <b>Party Master</b>. Approved Labour Wage Runs post atomically into <b>Expenses &amp; Cash Book</b>.</p></div>
+      <div class="row" style="margin:0;gap:6px">
+        <button class="b ${cContSub==="wo"?"":"s"}" style="padding:6px 10px;min-height:36px" onclick="cContSub='wo';draw()">Work Orders (${pWos.length})</button>
+        <button class="b ${cContSub==="att"?"":"s"}" style="padding:6px 10px;min-height:36px" onclick="cContSub='att';draw()">Labour Attendance (${pAtt.length})</button>
+        ${canFin?`<button class="b ${cContSub==="wages"?"":"s"}" style="padding:6px 10px;min-height:36px" onclick="cContSub='wages';draw()">Wage Runs (${pWages.length})</button>`:""}
+        <button class="b s" style="padding:6px 10px;min-height:36px" onclick="goTab('parties')">Party / Contractor Master</button>
+      </div>
+    </div>
+    <div class="g">
+      <div><label>Construction Project</label><select onchange="cContProjSel=this.value;draw()">${visProjs.map(p=>`<option value="${esc(p.id)}" ${p.id===prj.id?"selected":""}>${esc(p.code)} — ${esc(p.name)}</option>`).join("")}</select></div>
+    </div>
+    ${!canFin?`<div class="msg" style="margin-top:8px">Role <b>${esc(ROLES[me.role]||me.role)}</b>: Operational view active. Work Order agreed rates, total contract values, and wage runs are hidden by role policy.</div>`:""}
+  </div>`;
+
+  // SUBVIEW 1: WORK ORDERS
+  if(cContSub==="wo"){
+    return hdr+(canWo&&canFin?`<div class="card"><h2>Issue Contractor / Subcontractor Work Order</h2>
+      <div class="g">
+        <div><label>Work Order No.</label><input id="wo_no" placeholder="e.g. WO-PRJ26-03"></div>
+        <div><label>Contractor (Party Master) *</label><select id="wo_cont">${contractors.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}${c.contractorTrade?" ("+esc(c.contractorTrade)+")":""}</option>`).join("")||`<option value="">Add contractor in Parties first</option>`}</select></div>
+        <div><label>Linked BOQ Item *</label><select id="wo_boq">${pBoq.map(b=>`<option value="${esc(b.id)}">${esc(b.itemCode)} (${esc(b.unit)}) — ${esc(String(b.description||"").slice(0,40))}</option>`).join("")}</select></div>
+        <div><label>Agreed Qty *</label><input id="wo_qty" type="number" min="0.01" step="0.01"></div>
+        <div><label>Agreed Unit Rate (₹) *</label><input id="wo_rate" type="number" min="0.01" step="0.01"></div>
+        <div><label>Works GST %</label><input id="wo_gst" type="number" min="0" max="28" step="0.5" value="18"></div>
+        <div><label>Retention %</label><input id="wo_ret" type="number" min="0" max="25" step="0.5" value="5"></div>
+        <div><label>Retention Cap %</label><input id="wo_rcap" type="number" min="0" max="50" step="0.5" value="5"></div>
+        <div><label>Mobilisation Advance %</label><input id="wo_mob" type="number" min="0" max="30" step="0.5" value="10"></div>
+        <div><label>TDS Rule (CA Validated)</label><select id="wo_tds">${TDS_PROFILES.map(tp=>`<option value="${esc(tp.code)}">${esc(tp.label)}</option>`).join("")}</select></div>
+        <div style="grid-column:1/-1"><label>Scope of Work</label><input id="wo_scope" placeholder="Deliverables, quality standards, material free-issue terms"></div>
+      </div>
+      <div class="row sticky-acts"><button class="b" onclick="saveWorkOrder('${esc(prj.id)}')">Create Work Order</button></div>
+    </div>`:"")+
+    `<div class="card"><h2>Active Work Orders (${pWos.length})</h2>
+      <div class="tw"><table><tr><th>WO No.</th><th>Contractor</th><th>BOQ Scope</th><th>Agreed / Done / Balance</th>${canFin?"<th>Rate &amp; WO Value</th><th>Ret / Mob / TDS</th>":""}<th>Status</th></tr>
+      ${pWos.map(w=>{
+        const r=canFin?(cWorkOrderRates[w.id]||{}):null;
+        const bal=round2(Math.max(0,(Number(w.agreedQty)||0)-(Number(w.completedQty)||0)));
+        return `<tr><td><b>${esc(w.woNo)}</b></td><td style="white-space:normal"><b>${esc(w.contractorName)}</b></td><td style="white-space:normal"><b>${esc(w.boqItemCode)}</b><div class="mut">${esc(w.scopeSummary||"")}</div></td><td>Agreed: <b>${fmt(w.agreedQty)}</b> ${esc(w.unit)}<div class="mut">Done: ${fmt(w.completedQty||0)} · Bal: ${fmt(bal)}</div></td>${canFin?`<td>₹${fmt(r.agreedRate||0)} / ${esc(w.unit)}<div class="mut">Total: <b>₹${fmt(r.totalWoValue||0)}</b></div></td><td>Ret ${w.retentionPct}% (Cap ${w.retentionCapPct}%)<div class="mut">Mob ${w.mobAdvancePct}% · TDS ${w.tdsPct}% · GST ${w.gstPct}%</div></td>`:""}<td><span class="badge ok">${esc(w.status)}</span></td></tr>`;
+      }).join("")||`<tr><td colspan="${canFin?7:5}"><div class="empty-st">No Work Orders issued for this project yet.</div></td></tr>`}
+      </table></div>
+    </div>`;
+  }
+
+  // SUBVIEW 2: LABOUR ATTENDANCE
+  if(cContSub==="att"){
+    return hdr+(canAtt&&pSites.length?`<div class="card"><h2>Record Daily Site Labour Attendance</h2>
+      <div class="g">
+        <div><label>Date *</label><input id="la_dt" type="date" value="${today()}"></div>
+        <div><label>Site *</label><select id="la_site">${pSites.map(s=>`<option value="${esc(s.id)}">${esc(s.code)} — ${esc(s.name)}</option>`).join("")}</select></div>
+        <div><label>Contractor / Agency</label><select id="la_cont"><option value="">Direct Departmental Labour</option>${contractors.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")}</select></div>
+        <div><label>Labour Category</label><select id="la_cat">${LABOUR_CATEGORIES.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join("")}</select></div>
+        <div><label>Headcount *</label><input id="la_cnt" type="number" min="1" value="1"></div>
+        <div><label>Hours / Worker</label><input id="la_hrs" type="number" min="1" max="16" value="8"></div>
+        <div><label>Total Overtime Hours</label><input id="la_ot" type="number" min="0" step="0.5" value="0"></div>
+        <div><label>Work Notes</label><input id="la_notes" placeholder="e.g. Slab curing / column shuttering"></div>
+      </div>
+      <div class="row sticky-acts"><button class="b" onclick="saveLabourAttendance('${esc(prj.id)}')">Save Attendance</button></div>
+    </div>`:"")+
+    `<div class="card"><h2>Labour Attendance Register (${pAtt.length})</h2>
+      <div class="tw"><table><tr><th>Date</th><th>Site</th><th>Contractor</th><th>Category</th><th>Headcount</th><th>Hours / OT</th><th>Status / Action</th></tr>
+      ${pAtt.map(a=>{
+        const canVer=a.status==="submitted"&&canVerifyDpr(me)&&a.makerUid!==me.uid;
+        return `<tr><td><b>${dfmt(a.date)}</b></td><td>${esc(a.siteName)}</td><td>${esc(a.contractorName)}</td><td><b>${esc(a.category)}</b><div class="mut">${esc(a.notes||"")}</div></td><td><b>${a.headcount}</b></td><td>${a.hoursPerWorker}h${a.overtimeHours?` + ${a.overtimeHours}h OT`:""}</td>
+        <td>${a.wageRunId?`<span class="badge ok">Paid (${esc(a.wageRunId)})</span>`:(a.status==="verified"?`<span class="badge ok">Verified</span><div class="mut">by ${esc(a.verifiedBy||"-")}</div>`:(canVer?`<button class="b s" style="padding:4px 9px;min-height:32px;font-size:12px" onclick="verifyLabourAtt('${esc(a.id)}')">Verify</button>`:`<span class="badge w">Submitted</span>`))}</td></tr>`;
+      }).join("")||`<tr><td colspan="7"><div class="empty-st">No labour attendance logged yet.</div></td></tr>`}
+      </table></div>
+    </div>`;
+  }
+
+  // SUBVIEW 3: LABOUR WAGE RUNS (FINANCIALLY RESTRICTED, MAKER-CHECKER -> POSTS TO CORE EXPENSES)
+  if(!canFin)return hdr+`<div class="card"><h2>Restricted</h2><p class="mut">Wage calculations are restricted to financial &amp; management roles.</p></div>`;
+  return hdr+`<div class="card"><h2>Generate Labour Wage Run (${unbilledVerAtt.length} Verified Unpaid Attendance Entries)</h2>
+    <p class="mut">Approving a Wage Run (<b>Maker ≠ Checker</b>) posts directly into BuildFlow-ERP's existing <b>Expenses &amp; Cash Book</b> under Cost Centre <b>${esc(prj.costCentreCode)}</b> and locks attendance against duplicate payment.</p>
+    <div class="g">
+      <div><label>Daily Wage Rate (₹/man-day) *</label><input id="lw_rate" type="number" min="1" value="650"></div>
+      <div><label>Overtime Rate (₹/hr)</label><input id="lw_ot" type="number" min="0" value="120"></div>
+      <div><label>Advance / Other Deductions (₹)</label><input id="lw_ded" type="number" min="0" value="0"></div>
+      <div><label>Payment Mode</label><select id="lw_mode">${EXPENSE_MODES.map(m=>`<option value="${esc(m)}">${esc(m)}</option>`).join("")}</select></div>
+      <div style="grid-column:1/-1"><label>Remarks</label><input id="lw_notes" placeholder="e.g. Weekly muster roll settlement"></div>
+    </div>
+    <div class="row"><button class="b" ${unbilledVerAtt.length?"":"disabled"} onclick="createLabourWageRun('${esc(prj.id)}')">Create Wage Run for Approval</button></div>
+  </div>
+  <div class="card"><h2>Wage Runs Register (${pWages.length})</h2>
+    <div class="tw"><table><tr><th>Run No.</th><th>Period</th><th>Man-Days &amp; OT</th><th>Gross / Ded</th><th>Net Payable</th><th>Mode</th><th>Status / Action</th></tr>
+    ${pWages.map(w=>{
+      const isSelf=w.makerUid===me.uid;
+      const canAct=w.status==="pending"&&!isSelf&&canCertifyRaBill(me);
+      return `<tr><td><b>${esc(w.runNo)}</b></td><td>${dfmt(w.periodFrom)} → ${dfmt(w.periodTo)}</td><td>${w.totalManDays} days${w.totalOvertimeHours?` + ${w.totalOvertimeHours}h OT`:""}</td><td>₹${fmt(w.grossWages)}<div class="mut">Ded: ₹${fmt(w.deductions||0)}</div></td><td class="pay"><b>₹${fmt(w.netPayable)}</b></td><td>${esc(w.paymentMode)}</td>
+      <td>${w.status==="pending"?(canAct?`<button class="b" style="padding:4px 9px;min-height:32px;font-size:12px" onclick="approveLabourWageRun('${esc(w.id)}')">Approve &amp; Post Expense</button>`:`<span class="badge w">${isSelf?"Awaiting Checker":"Pending Approval"}</span>`):`<span class="badge ok">${esc(w.status)}</span><div class="mut">by ${esc(w.checkerName||"-")}</div>`}</td></tr>`;
+    }).join("")||`<tr><td colspan="7"><div class="empty-st">No wage runs generated yet.</div></td></tr>`}
+    </table></div>
+  </div>`;
+}
+
+window.saveWorkOrder=async projectId=>{
+  if(!canManageWorkOrders(me)||!canViewConstructionCosts(me))return say("Only Admin, Project Manager, or Purchase Manager can issue Work Orders.",true);
+  const prj=cProjects.find(x=>x.id===projectId),cont=parties.find(x=>x.id===gv("wo_cont")),boqIt=cBoqItems.find(x=>x.id===gv("wo_boq"));
+  let built;
+  try{
+    built=buildWorkOrderAndRateDocs({
+      woNo:gv("wo_no"),agreedQty:gv("wo_qty"),agreedRate:gv("wo_rate"),gstPct:gv("wo_gst"),
+      retentionPct:gv("wo_ret"),retentionCapPct:gv("wo_rcap"),mobAdvancePct:gv("wo_mob"),
+      tdsSection:gv("wo_tds"),scopeSummary:gv("wo_scope")
+    },prj,cont,boqIt,me,Date.now());
+  }catch(e){return say(e.message,true)}
+  if(demoMode){
+    const id="WO_"+Date.now();cWorkOrders.unshift({id,...built.woDoc});cWorkOrderRates[id]=built.rateDoc;
+    draw();return say(`Demo Mode: Work Order ${built.woDoc.woNo} created.`);
+  }
+  try{
+    const lk=await withLock("saveWO",async()=>{
+      const wref=O("c_work_orders").doc();
+      const b=db.batch();
+      b.set(wref,built.woDoc);
+      b.set(D("c_work_order_rates/"+wref.id),built.rateDoc);
+      await b.commit();
+      await audit("Created","Work Order",built.woDoc.woNo,`${built.woDoc.contractorName} · ${built.woDoc.boqItemCode} (${built.woDoc.agreedQty} ${built.woDoc.unit})`);
+      await reloadCollections(["construction"]);
+      say(`Work Order ${built.woDoc.woNo} issued.`);
+    });
+    if(lk.locked)return say("Save already in progress…",false);
+  }catch(e){err(e)}
+};
+
+window.saveLabourAttendance=async projectId=>{
+  if(!canMarkLabourAtt(me))return say("You do not have permission to log labour attendance.",true);
+  const prj=cProjects.find(x=>x.id===projectId),site=cSites.find(x=>x.id===gv("la_site")),cont=parties.find(x=>x.id===gv("la_cont"))||null;
+  let doc;
+  try{
+    doc=buildLabourAttendanceDoc({date:gv("la_dt"),category:gv("la_cat"),headcount:gv("la_cnt"),hoursPerWorker:gv("la_hrs"),overtimeHours:gv("la_ot"),notes:gv("la_notes")},prj,site,cont,me,Date.now());
+  }catch(e){return say(e.message,true)}
+  if(demoMode){cLabourAtt.unshift({id:"LA_"+Date.now(),...doc});draw();return say("Demo Mode: Labour attendance logged.")}
+  try{
+    await O("c_labour_attendance").add(doc);
+    await audit("Logged","Labour Attendance",`${doc.projectCode}/${doc.date}`,`${doc.category} × ${doc.headcount}`);
+    await reloadCollections(["construction"]);
+    say(`Attendance logged: ${doc.headcount} ${doc.category}(s).`);
+  }catch(e){err(e)}
+};
+
+window.verifyLabourAtt=async attId=>{
+  const a=cLabourAtt.find(x=>x.id===attId);if(!a||a.status!=="submitted")return;
+  if(!canVerifyDpr(me))return say("Only Admin, Project Manager, or Site Engineer can verify attendance.",true);
+  if(a.makerUid===me.uid)return say("Maker-checker violation: you cannot verify your own attendance entry.",true);
+  const upd={status:"verified",verifiedUid:me.uid,verifiedBy:me.name,verifiedAt:Date.now(),updatedAt:Date.now()};
+  if(demoMode){Object.assign(a,upd);draw();return say("Demo Mode: Attendance verified.")}
+  try{
+    await D("c_labour_attendance/"+attId).update(upd);
+    await reloadCollections(["construction"]);
+    say("Labour attendance verified.");
+  }catch(e){err(e)}
+};
+
+window.createLabourWageRun=async projectId=>{
+  if(!canViewConstructionCosts(me))return say("Restricted to financial/management roles.",true);
+  const prj=cProjects.find(x=>x.id===projectId);
+  let doc;
+  try{
+    doc=buildLabourWageRunDoc({dailyRate:gv("lw_rate"),otRatePerHr:gv("lw_ot"),deductions:gv("lw_ded"),paymentMode:gv("lw_mode"),notes:gv("lw_notes")},prj,cLabourAtt,me,Date.now());
+  }catch(e){return say(e.message,true)}
+  if(demoMode){cLabourWages.unshift({id:"WG_"+Date.now(),...doc});draw();return say(`Demo Mode: Wage Run ${doc.runNo} created for Checker approval.`)}
+  try{
+    await O("c_labour_wages").add(doc);
+    await audit("Submitted","Labour Wage Run",doc.runNo,`₹${fmt(doc.netPayable)} (${doc.totalManDays} man-days)`);
+    await reloadCollections(["construction"]);
+    say(`Wage Run ${doc.runNo} submitted for Maker-Checker approval.`);
+  }catch(e){err(e)}
+};
+
+window.approveLabourWageRun=async runId=>{
+  const run=cLabourWages.find(x=>x.id===runId);if(!run||run.status!=="pending")return;
+  if(!canCertifyRaBill(me))return say("Only Admin, Accountant, or Project Manager can approve Wage Runs.",true);
+  if(run.makerUid===me.uid)return say("Maker-checker violation: you cannot approve your own Wage Run.",true);
+  const ts=Date.now();
+  const expDoc=buildExpenseDoc({
+    date:today(),category:"Construction Labour Wages",mode:run.paymentMode||"Cash",amount:run.netPayable,
+    ref:run.runNo,gstEligible:false,gstPct:0,notes:`${run.contractorName} · ${run.totalManDays} man-days (${run.periodFrom} to ${run.periodTo})`
+  },me,ts);
+  expDoc.cProjectId=run.cProjectId;expDoc.costCentreCode=run.costCentreCode||"";expDoc.wageRunId=runId;
+  if(demoMode){
+    const expId="EXP_WG_"+ts;
+    expenses.unshift({id:expId,...expDoc});
+    Object.assign(run,{status:"approved",linkedExpenseId:expId,checkerUid:me.uid,checkerName:me.name,decidedAt:ts,updatedAt:ts});
+    (run.attendanceIds||[]).forEach(aid=>{const a=cLabourAtt.find(x=>x.id===aid);if(a)a.wageRunId=run.runNo});
+    draw();return say(`Demo Mode: Wage Run ${run.runNo} approved and posted to Expenses (₹${fmt(run.netPayable)}).`);
+  }
+  try{
+    const lk=await withLock("apprWage_"+runId,async()=>{
+      await db.runTransaction(async t=>{
+        const rRef=D("c_labour_wages/"+runId);
+        const rSnap=await t.get(rRef);
+        if(!rSnap.exists||rSnap.data().status!=="pending")throw new Error("Wage run already processed.");
+        const attSnaps=await Promise.all((run.attendanceIds||[]).map(aid=>t.get(D("c_labour_attendance/"+aid))));
+        attSnaps.forEach((s,idx)=>{if(!s.exists||s.data().wageRunId)throw new Error("Attendance "+run.attendanceIds[idx]+" already paid in another wage run.");});
+        const expRef=O("expenses").doc();
+        t.set(expRef,expDoc);
+        t.update(rRef,{status:"approved",linkedExpenseId:expRef.id,checkerUid:me.uid,checkerName:me.name,decidedAt:ts,updatedAt:ts});
+        (run.attendanceIds||[]).forEach(aid=>t.update(D("c_labour_attendance/"+aid),{wageRunId:run.runNo,updatedAt:ts}));
+        t.set(O("audit").doc(),auditRec("Approved","Labour Wage Run",run.runNo,`Posted ₹${fmt(run.netPayable)} to Expenses`));
+      });
+      await reloadCollections(["expenses","construction"]);
+      say(`Wage Run ${run.runNo} approved and atomically posted into Expenses.`);
+    });
+    if(lk.locked)return say("Approval already in progress…",false);
+  }catch(e){err(e)}
+};
+
+/* ---------- MEASUREMENT-BASED CLIENT & CONTRACTOR RA BILLING, RETENTION & ADVANCES UI ---------- */
+function cRaBillsView(){
+  if(!has("construction"))return `<div class="card"><h2>Construction Management Not Enabled</h2></div>`;
+  if(!canViewConstructionCosts(me))return `<div class="card"><h2>Financial Access Restricted</h2><p class="mut">RA Billing, Retention, and Advances are restricted to financial &amp; project management roles.</p></div>`;
+  const visProjs=visibleConstructionProjects(me,cProjects);
+  if(!visProjs.length)return `<div class="card"><h2>RA Billing, Retention &amp; Advances</h2><p class="mut">No construction projects available.</p></div>`;
+  if(!cRaProjSel||!visProjs.some(p=>p.id===cRaProjSel))cRaProjSel=visProjs[0].id;
+  const prj=visProjs.find(p=>p.id===cRaProjSel);
+  const fin=cProjectFin[prj.id]||{};
+  const pBills=(cRaBills||[]).filter(b=>b.cProjectId===prj.id);
+  const pAdvs=(cAdvances||[]).filter(a=>a.cProjectId===prj.id);
+  const pRets=(cRetentions||[]).filter(r=>r.cProjectId===prj.id);
+  const pWos=(cWorkOrders||[]).filter(w=>w.cProjectId===prj.id);
+  const contractors=(parties||[]).filter(p=>p&&p.active!==false&&(p.isContractor||p.type==="supplier"||p.type==="both"));
+
+  const totClientRa=pBills.filter(b=>b.billType==="CLIENT"&&b.status==="certified").reduce((a,b)=>a+(Number(b.grossPlusGst)||0),0);
+  const totContRa=pBills.filter(b=>b.billType==="CONTRACTOR"&&b.status==="certified").reduce((a,b)=>a+(Number(b.netPayable)||0),0);
+  const totRetHeld=pRets.reduce((a,r)=>a+(Number(r.balanceHeld)||0),0);
+  const totAdvBal=pAdvs.reduce((a,x)=>a+(Number(x.balanceAmount)||0),0);
+
+  const hdr=`<div class="card">
+    <div class="row" style="margin:0 0 8px;justify-content:space-between;align-items:center">
+      <div><h2 style="margin:0">Measurement-Based RA Billing, Retention &amp; Advances</h2>
+      <p class="mut" style="margin:4px 0 0">Certifying a <b>Client RA Bill</b> posts directly to <b>GST Bills</b>; certifying a <b>Contractor RA Bill</b> posts directly to <b>Expenses/Payables</b> and atomically locks billed MB entries against duplicate billing.</p></div>
+      <div class="row" style="margin:0;gap:6px">
+        <button class="b ${cRaSub==="client"?"":"s"}" style="padding:6px 10px;min-height:36px" onclick="cRaSub='client';cRaSelMbs={};draw()">Client RA Bills</button>
+        <button class="b ${cRaSub==="contractor"?"":"s"}" style="padding:6px 10px;min-height:36px" onclick="cRaSub='contractor';cRaSelMbs={};draw()">Contractor RA Bills</button>
+        <button class="b ${cRaSub==="advret"?"":"s"}" style="padding:6px 10px;min-height:36px" onclick="cRaSub='advret';draw()">Advances &amp; Retention</button>
+        <button class="b s" style="padding:6px 10px;min-height:36px" onclick="exportRaBillsCsv('${esc(prj.id)}')">Export CSV</button>
+      </div>
+    </div>
+    <div class="g">
+      <div><label>Construction Project</label><select onchange="cRaProjSel=this.value;cRaSelMbs={};draw()">${visProjs.map(p=>`<option value="${esc(p.id)}" ${p.id===prj.id?"selected":""}>${esc(p.code)} — ${esc(p.name)}</option>`).join("")}</select></div>
+    </div>
+    <div class="kpi-grid" style="margin-top:10px">
+      <div><div class="mut">Certified Client RA (incl. GST)</div><div class="recv" style="font-size:19px;font-weight:700">₹${fmt(totClientRa)}</div></div>
+      <div><div class="mut">Certified Contractor RA (Net)</div><div class="pay" style="font-size:19px;font-weight:700">₹${fmt(totContRa)}</div></div>
+      <div><div class="mut">Active Advance Balance</div><div style="font-size:19px;font-weight:700">₹${fmt(totAdvBal)}</div></div>
+      <div><div class="mut">Retention Money Held</div><div style="font-size:19px;font-weight:700">₹${fmt(totRetHeld)}</div></div>
+    </div>
+    <div class="msg" style="margin-top:8px"><b>Statutory Compliance Notice:</b> Works-contract GST (SAC 9954), TDS (Sec 194C/194J), retention, and recovery percentages are fully configurable. Have a Chartered Accountant independently review all tax settings before commercial filing.</div>
+  </div>`;
+
+  // SUBVIEW 3: MOBILISATION ADVANCES & RETENTION LEDGER
+  if(cRaSub==="advret"){
+    return hdr+`<div class="card"><h2>Record Mobilisation / Material Advance</h2>
+      <div class="g">
+        <div><label>Party Side</label><select id="adv_side"><option value="CLIENT">Client Advance (Received)</option><option value="CONTRACTOR">Contractor Advance (Paid)</option></select></div>
+        <div><label>Advance Type</label><select id="adv_type"><option value="MOBILISATION">Mobilisation Advance</option><option value="MATERIAL">Material Advance</option><option value="LABOUR">Labour Advance</option></select></div>
+        <div><label>Contractor / Party (if Contractor side)</label><select id="adv_party"><option value="">Project Client (${esc(prj.clientName||"Client")})</option>${contractors.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")}</select></div>
+        <div><label>Linked Work Order (Optional)</label><select id="adv_wo"><option value="">-- Project Level --</option>${pWos.map(w=>`<option value="${esc(w.id)}">${esc(w.woNo)} — ${esc(w.contractorName)}</option>`).join("")}</select></div>
+        <div><label>Sanctioned Amount (₹) *</label><input id="adv_amt" type="number" min="1"></div>
+        <div><label>Reference / Bank UTR</label><input id="adv_ref" placeholder="e.g. UTR-MOB-01"></div>
+      </div>
+      <div class="row"><button class="b" onclick="saveConstructionAdvance('${esc(prj.id)}')">Save Advance</button></div>
+    </div>
+    <div class="card"><h2>Advances &amp; Recovery Ledger (${pAdvs.length})</h2>
+      <div class="tw"><table><tr><th>Ref / Date</th><th>Side &amp; Type</th><th>Party / WO</th><th>Sanctioned</th><th>Recovered</th><th>Balance</th><th>Status</th></tr>
+      ${pAdvs.map(a=>`<tr><td><b>${esc(a.ref)}</b><div class="mut">${dfmt(a.date)}</div></td><td><span class="badge">${esc(a.partyType)}</span> · ${esc(a.advanceType)}</td><td><b>${esc(a.partyName)}</b>${a.workOrderNo?`<div class="mut">${esc(a.workOrderNo)}</div>`:""}</td><td>₹${fmt(a.sanctionedAmount)}</td><td>₹${fmt(a.recoveredAmount||0)}</td><td><b>₹${fmt(a.balanceAmount||0)}</b></td><td><span class="badge ${a.status==="recovered"?"ok":"w"}">${esc(a.status)}</span></td></tr>`).join("")||`<tr><td colspan="7">No advances recorded for this project.</td></tr>`}
+      </table></div>
+    </div>
+    <div class="card"><h2>Retention &amp; Security Deposit Ledger (${pRets.length})</h2>
+      <div class="tw"><table><tr><th>RA Bill</th><th>Side &amp; Party</th><th>Held Amount</th><th>Released</th><th>Balance Held</th><th>Release Due</th><th>Action</th></tr>
+      ${pRets.map(r=>`<tr><td><b>${esc(r.raNo)}</b></td><td><span class="badge">${esc(r.partyType)}</span> · <b>${esc(r.partyName)}</b></td><td>₹${fmt(r.amountHeld)}</td><td>₹${fmt(r.releasedAmount||0)}</td><td><b>₹${fmt(r.balanceHeld||0)}</b></td><td>${dfmt(r.releaseDueDate)||"-"}</td><td>${r.status==="held"&&canCertifyRaBill(me)?`<button class="b s" style="padding:4px 9px;min-height:32px;font-size:12px" onclick="releaseRetention('${esc(r.id)}')">Release Retention</button>`:`<span class="badge ok">${esc(r.status)}</span>`}</td></tr>`).join("")||`<tr><td colspan="7">No retention money held yet. Retention entries are created automatically when RA Bills are certified.</td></tr>`}
+      </table></div>
+    </div>`;
+  }
+
+  // SUBVIEWS 1 & 2: CLIENT RA BILLS OR CONTRACTOR RA BILLS
+  const isCont=cRaSub==="contractor";
+  const bType=isCont?"CONTRACTOR":"CLIENT";
+  const eligibleMbs=(cMbEntries||[]).filter(m=>m.cProjectId===prj.id&&m.status==="approved"&&(isCont?!m.contractorRaBillId:!m.clientRaBillId));
+  const listBills=pBills.filter(b=>b.billType===bType);
+  const activeAdvBal=pAdvs.filter(a=>a.partyType===bType&&a.status==="active").reduce((s,a)=>s+(Number(a.balanceAmount)||0),0);
+
+  return hdr+(canDraftRaBill(me)?`<div class="card"><h2>Draft ${isCont?"Contractor / Subcontractor":"Client"} Running-Account (RA) Bill</h2>
+    <p class="mut">Select verified &amp; approved unbilled Measurement Book entries below. Already-billed measurements are automatically excluded and locked against duplicate billing.</p>
+    <div class="g">
+      <div><label>RA Bill Date *</label><input id="ra_dt" type="date" value="${today()}"></div>
+      ${isCont?`<div><label>Work Order *</label><select id="ra_wo">${pWos.map(w=>`<option value="${esc(w.id)}">${esc(w.woNo)} — ${esc(w.contractorName)} (${esc(w.boqItemCode)})</option>`).join("")||`<option value="">Create a Work Order first</option>`}</select></div>`:`<div><label>Client Name</label><input id="ra_party" value="${esc(prj.clientName||"")}"></div>`}
+      <div><label>Party GSTIN (Optional)</label><input id="ra_gstin" placeholder="15-char GSTIN"></div>
+      <div><label>Works GST % (Configurable)</label><input id="ra_gst" type="number" min="0" max="28" step="0.5" value="18"></div>
+      <div><label>Retention %</label><input id="ra_ret" type="number" min="0" max="50" step="0.5" value="${Number(fin.retentionPct??5)}"></div>
+      <div><label>Mob. Advance Recovery % (Bal: ₹${fmt(activeAdvBal)})</label><input id="ra_mob" type="number" min="0" max="100" step="0.5" value="${Number(fin.mobAdvancePct??10)}"></div>
+      <div><label>TDS Rule (CA Validated)</label><select id="ra_tds">${TDS_PROFILES.map(tp=>`<option value="${esc(tp.code)}" ${(isCont?"194C_CORP":"EXEMPT")===tp.code?"selected":""}>${esc(tp.label)}</option>`).join("")}</select></div>
+      ${isCont?`<div><label>Material Recovery (₹)</label><input id="ra_matrec" type="number" min="0" step="0.01" value="0"></div>`:`<div><label>Other Deductions (₹)</label><input id="ra_other" type="number" min="0" step="0.01" value="0"></div>`}
+      <div style="align-self:end"><label class="chk"><input type="checkbox" id="ra_inter"> Inter-State IGST Supply</label></div>
+    </div>
+    <h3 style="margin-top:12px">Unbilled Approved Measurement Book Entries (${eligibleMbs.length})</h3>
+    <div class="tw"><table><tr><th>Select</th><th>MB Entry</th><th>Date</th><th>BOQ Item &amp; Location</th><th>WO Ref</th><th>Approved Qty</th></tr>
+    ${eligibleMbs.map(m=>`<tr><td><input type="checkbox" ${cRaSelMbs[m.id]?"checked":""} onchange="cRaSelMbs['${esc(m.id)}']=this.checked"></td><td><b>${esc(m.entryNo)}</b></td><td>${dfmt(m.date)}</td><td style="white-space:normal"><b>${esc(m.boqItemCode)}</b> — ${esc(m.locationDesc)}</td><td>${esc(m.workOrderRef||"-")}</td><td><b>${fmt(m.executedQty)}</b> ${esc(m.unit)}</td></tr>`).join("")||`<tr><td colspan="6"><div class="empty-st">No unbilled approved Measurement Book entries available. Approve measurements under <b>DPR &amp; Measurement Book</b> first.</div></td></tr>`}
+    </table></div>
+    <div class="row sticky-acts"><button class="b" ${eligibleMbs.length?"":"disabled"} onclick="createRaBillDraft('${esc(prj.id)}','${bType}')">Create ${isCont?"Contractor":"Client"} RA Bill Draft</button></div>
+  </div>`:"")+
+  `<div class="card"><h2>${isCont?"Contractor":"Client"} RA Bills Register (${listBills.length})</h2>
+    <div class="tw"><table><tr><th>RA No. / Date</th><th>Party &amp; MBs</th><th>Prev / Curr / Cum Gross</th><th>GST</th><th>Deductions (Mob/Ret/TDS)</th><th>Net Payable</th><th>Core Ledger Link</th><th>Status / Action</th></tr>
+    ${listBills.map(b=>{
+      const isSelf=b.makerUid===me.uid;
+      const canCert=b.status==="draft"&&!isSelf&&canCertifyRaBill(me);
+      return `<tr><td><b>${esc(b.raNo)}</b><div class="mut">${dfmt(b.date)}</div></td>
+        <td style="white-space:normal"><b>${esc(b.partyName)}</b><div class="mut">${(b.mbEntryIds||[]).length} MB entry(s)${b.workOrderNo?" · "+esc(b.workOrderNo):""}</div></td>
+        <td>Prev: ₹${fmt(b.prevCumGross||0)}<div class="mut">Curr: <b>₹${fmt(b.currGross)}</b> · Cum: ₹${fmt(b.cumGross)}</div></td>
+        <td>₹${fmt(b.gstAmount||0)}<div class="mut">${b.gstPct}% ${b.interState?"IGST":"CGST+SGST"}</div></td>
+        <td>Mob: ₹${fmt(b.mobAdvanceRecovery||0)} · Ret: ₹${fmt(b.retentionHeld||0)}<div class="mut">TDS: ₹${fmt(b.tdsAmount||0)}${b.materialRecovery?` · Mat: ₹${fmt(b.materialRecovery)}`:""}</div></td>
+        <td class="${isCont?"pay":"recv"}"><b>₹${fmt(b.netPayable)}</b></td>
+        <td>${b.linkedCoreDocNo?`<span class="badge ok">${esc(b.linkedCoreDocNo)}</span>`:"-"}</td>
+        <td>${b.status==="draft"?(canCert?`<button class="b" style="padding:4px 9px;min-height:32px;font-size:12px" onclick="certifyRaBill('${esc(b.id)}')">Certify &amp; Post</button>`:`<span class="badge w">${isSelf?"Awaiting Checker":"Draft"}</span>`):`<span class="badge ok">${esc(b.status)}</span><div class="mut">by ${esc(b.checkerName||"-")}</div>`}</td></tr>`;
+    }).join("")||`<tr><td colspan="8"><div class="empty-st">No ${isCont?"Contractor":"Client"} RA Bills drafted yet.</div></td></tr>`}
+    </table></div>
+  </div>`;
+}
+
+window.saveConstructionAdvance=async projectId=>{
+  if(!canViewConstructionCosts(me))return say("Financial permission required.",true);
+  const prj=cProjects.find(x=>x.id===projectId),party=parties.find(x=>x.id===gv("adv_party"))||null,wo=cWorkOrders.find(x=>x.id===gv("adv_wo"))||null;
+  let doc;
+  try{doc=buildAdvanceDoc({partyType:gv("adv_side"),advanceType:gv("adv_type"),sanctionedAmount:gv("adv_amt"),ref:gv("adv_ref")},prj,party,wo,me,Date.now())}catch(e){return say(e.message,true)}
+  if(demoMode){cAdvances.unshift({id:"ADV_"+Date.now(),...doc});draw();return say(`Demo Mode: Advance ${doc.ref} recorded.`)}
+  try{
+    await O("c_advances").add(doc);
+    await audit("Recorded","Construction Advance",doc.ref,`${doc.partyType} ${doc.partyName} · ₹${fmt(doc.sanctionedAmount)}`);
+    await reloadCollections(["construction"]);
+    say(`Advance ${doc.ref} of ₹${fmt(doc.sanctionedAmount)} recorded.`);
+  }catch(e){err(e)}
+};
+
+window.releaseRetention=async retId=>{
+  const r=cRetentions.find(x=>x.id===retId);if(!r||r.status!=="held")return;
+  if(!canCertifyRaBill(me))return say("Only Admin, Accountant, or Project Manager can release retention.",true);
+  if(!confirm(`Release full held retention of ₹${fmt(r.balanceHeld)} for ${r.partyName} (${r.raNo})?`))return;
+  const upd={releasedAmount:r.amountHeld,balanceHeld:0,status:"released",releasedAt:Date.now(),releasedBy:me.name,updatedAt:Date.now()};
+  if(demoMode){Object.assign(r,upd);draw();return say(`Demo Mode: Retention for ${r.raNo} released.`)}
+  try{
+    await D("c_retentions/"+retId).update(upd);
+    await audit("Released","Retention Money",r.raNo,`₹${fmt(r.amountHeld)} to ${r.partyName}`);
+    await reloadCollections(["construction"]);
+    say(`Retention of ₹${fmt(r.amountHeld)} marked released.`);
+  }catch(e){err(e)}
+};
+
+window.createRaBillDraft=async(projectId,billType)=>{
+  if(!canDraftRaBill(me))return say("You do not have permission to draft RA bills.",true);
+  const prj=cProjects.find(x=>x.id===projectId);if(!prj)return;
+  const selIds=Object.keys(cRaSelMbs).filter(k=>cRaSelMbs[k]);
+  const selectedMbs=cMbEntries.filter(m=>selIds.includes(m.id)&&m.cProjectId===projectId);
+  const isCont=billType==="CONTRACTOR";
+  const wo=isCont?cWorkOrders.find(x=>x.id===gv("ra_wo")):null;
+  if(isCont&&!wo)return say("Select a Work Order for Contractor RA billing.",true);
+  const woRateDoc=wo?cWorkOrderRates[wo.id]:null;
+  const prevBills=cRaBills.filter(b=>b.cProjectId===projectId&&b.billType===billType&&b.status==="certified"&&(!isCont||b.workOrderId===wo.id));
+  const prevCumGross=prevBills.reduce((a,b)=>a+(Number(b.currGross)||0),0);
+  const prevRetHeld=cRetentions.filter(r=>r.cProjectId===projectId&&r.partyType===billType&&(!isCont||r.partyId===wo.contractorPartyId)).reduce((a,r)=>a+(Number(r.amountHeld)||0),0);
+  const activeAdv=cAdvances.find(a=>a.cProjectId===projectId&&a.partyType===billType&&a.status==="active"&&(!isCont||a.partyId===wo.contractorPartyId||a.workOrderId===wo.id));
+  const tdsCode=gv("ra_tds")||"EXEMPT";
+  const tdsDef=TDS_PROFILES.find(x=>x.code===tdsCode)||{pct:0};
+  const fin=cProjectFin[projectId]||{};
+  const retCapAmt=isCont?(woRateDoc?woRateDoc.retentionCapAmount:0):round2((Number(fin.contractValue)||0)*((Number(gv("ra_ret"))||5)/100));
+
+  let calc;
+  try{
+    calc=calculateRaBill({
+      billType,selectedMbs,boqItems:cBoqItems,boqRatesMap:cBoqRates,
+      workOrderRate:woRateDoc?woRateDoc.agreedRate:0,prevWoBilledQty:wo?wo.completedQty:0,
+      prevCumGross,prevRetentionHeld:prevRetHeld,retentionCapAmount:retCapAmt,
+      advanceBalance:activeAdv?activeAdv.balanceAmount:0,
+      mobRecoveryPct:gv("ra_mob"),retentionPct:gv("ra_ret"),
+      materialRecovery:isCont?gv("ra_matrec"):0,otherDeductions:isCont?0:gv("ra_other"),
+      gstPct:gv("ra_gst"),interState:!!($("#ra_inter")&&$("#ra_inter").checked),
+      tdsSection:tdsCode,tdsPct:tdsDef.pct
+    });
+  }catch(e){return say(e.message,true)}
+
+  const nextNo=cRaBills.filter(b=>b.cProjectId===projectId&&b.billType===billType).length+1;
+  const raNo=`${isCont?"CRA":"RA"}/${prj.code}/${String(nextNo).padStart(3,"0")}`;
+  const ts=Date.now();
+  const doc={
+    ...calc,
+    cProjectId:projectId,projectCode:prj.code,costCentreCode:prj.costCentreCode||("CC-"+prj.code),
+    raNumber:nextNo,raNo,date:gv("ra_dt")||today(),
+    partyId:isCont?wo.contractorPartyId:(prj.clientId||"CLIENT_"+projectId),
+    partyName:isCont?wo.contractorName:(gv("ra_party").trim()||prj.clientName||"Project Client"),
+    gstin:gv("ra_gstin").trim().toUpperCase()||(wo?wo.contractorGstin:""),
+    workOrderId:wo?wo.id:"",workOrderNo:wo?wo.woNo:"",
+    advanceId:activeAdv?activeAdv.id:"",
+    linkedCoreDocId:null,linkedCoreDocNo:"",
+    status:"draft",
+    txKey:`RA_CERT_${raNo}_${ts}`,
+    makerUid:me.uid,makerName:me.name,makerRole:me.role,
+    checkerUid:null,checkerName:"",checkerRole:"",certifiedAt:null,
+    createdAt:ts,updatedAt:ts
+  };
+
+  if(demoMode){
+    cRaBills.unshift({id:"RA_DEMO_"+ts,...doc});cRaSelMbs={};draw();
+    return say(`Demo Mode: Drafted ${raNo} (Curr Gross ₹${fmt(doc.currGross)}, Net ₹${fmt(doc.netPayable)}). Switch role to certify.`);
+  }
+  try{
+    const lk=await withLock("createRA",async()=>{
+      await O("c_ra_bills").add(doc);
+      await audit("Drafted",isCont?"Contractor RA Bill":"Client RA Bill",raNo,`Curr ₹${fmt(doc.currGross)} · Net ₹${fmt(doc.netPayable)}`);
+      cRaSelMbs={};
+      await reloadCollections(["construction"]);
+      say(`${raNo} drafted for Maker-Checker certification.`);
+    });
+    if(lk.locked)return say("Draft save already in progress…",false);
+  }catch(e){err(e)}
+};
+
+window.certifyRaBill=async raId=>{
+  const ra=cRaBills.find(x=>x.id===raId);if(!ra)return;
+  if(!canCertifyRaBill(me))return say("Only Admin, Accountant, or Project Manager can certify RA bills.",true);
+  if(ra.makerUid===me.uid)return say("Maker-checker violation: you cannot certify your own RA Bill.",true);
+  if(ra.status!=="draft")return say("RA Bill is already "+ra.status+".",true);
+  if(!confirm(`Certify ${ra.raNo} (Net ₹${fmt(ra.netPayable)})? This locks all ${(ra.mbEntryIds||[]).length} Measurement Book entries permanently and posts to BuildFlow-ERP ${ra.billType==="CLIENT"?"GST Bills":"Expenses"}.`))return;
+  const ts=Date.now(),isCont=ra.billType==="CONTRACTOR";
+
+  if(demoMode){
+    const mbMap=Object.fromEntries(cMbEntries.map(m=>[m.id,m]));
+    const sim=simulateRaCertificationTx(mbMap,ra,me,new Set(),ts);
+    if(!sim.ok)return say(sim.error,true);
+    cMbEntries=cMbEntries.map(m=>sim.mbStore[m.id]||m);
+    const coreNo=isCont?ra.raNo:("INV-RA-"+String(bills.length+1).padStart(4,"0"));
+    if(isCont){
+      const expDoc=buildExpenseDoc({date:ra.date,category:"Contractor RA Bill",mode:"Bank/NEFT",amount:ra.netPayable>0?ra.netPayable:ra.grossPlusGst,ref:ra.raNo,gstEligible:ra.gstAmount>0,gstPct:ra.gstPct,notes:`${ra.partyName} · ${ra.workOrderNo}`},me,ts);
+      expDoc.cProjectId=ra.cProjectId;expDoc.costCentreCode=ra.costCentreCode;expDoc.raBillId=raId;
+      expenses.unshift({id:"EXP_RA_"+ts,...expDoc});
+    }else{
+      bills.unshift({id:"BILL_RA_"+ts,no:coreNo,date:ra.date,direct:true,party:ra.partyName,gstin:ra.gstin||"",inter:!!ra.interState,lines:ra.lines,gross:ra.currGross,disc:0,taxable:ra.currGross,cgst:ra.cgst,sgst:ra.sgst,igst:ra.igst,tax:ra.gstAmount,grand:ra.grossPlusGst,roundOff:0,total:ra.grossPlusGst,payments:[],paid:0,status:"unpaid",cancelled:false,cProjectId:ra.cProjectId,raBillId:raId,raNo:ra.raNo,isConstructionRa:true,at:ts,log:[]});
+    }
+    if(ra.retentionHeld>0)cRetentions.unshift({id:"RET_"+ts,cProjectId:ra.cProjectId,partyType:ra.billType,partyId:ra.partyId,partyName:ra.partyName,raBillId:raId,raNo:ra.raNo,amountHeld:ra.retentionHeld,releasedAmount:0,balanceHeld:ra.retentionHeld,releaseDueDate:"",status:"held",createdAt:ts});
+    if(ra.mobAdvanceRecovery>0&&ra.advanceId){const a=cAdvances.find(x=>x.id===ra.advanceId);if(a){a.recoveredAmount=round2((a.recoveredAmount||0)+ra.mobAdvanceRecovery);a.balanceAmount=round2(Math.max(0,a.sanctionedAmount-a.recoveredAmount));if(a.balanceAmount<=0.01)a.status="recovered"}}
+    Object.assign(ra,{status:"certified",linkedCoreDocId:coreNo,linkedCoreDocNo:coreNo,checkerUid:me.uid,checkerName:me.name,checkerRole:me.role,certifiedAt:ts,updatedAt:ts});
+    draw();return say(`Demo Mode: ${ra.raNo} certified, MB entries locked, and posted to ${isCont?"Expenses":"GST Bills ("+coreNo+")"}.`);
+  }
+
+  try{
+    const lk=await withLock("certRA_"+raId,async()=>{
+      let coreNo=ra.raNo;
+      await db.runTransaction(async t=>{
+        const raRef=D("c_ra_bills/"+raId);
+        const raSnap=await t.get(raRef);
+        if(!raSnap.exists||raSnap.data().status!=="draft")throw new Error("RA Bill was already certified or changed concurrently.");
+        const rd=raSnap.data();
+        if(rd.makerUid===me.uid)throw new Error("Maker-checker violation.");
+        const mbRefs=(rd.mbEntryIds||[]).map(id=>D("c_mb_entries/"+id));
+        const mbSnaps=await Promise.all(mbRefs.map(r=>t.get(r)));
+        const field=isCont?"contractorRaBillId":"clientRaBillId";
+        mbSnaps.forEach((s,idx)=>{
+          if(!s.exists)throw new Error("MB entry missing: "+rd.mbEntryIds[idx]);
+          const md=s.data();
+          if(md.status!=="approved")throw new Error(`MB ${md.entryNo} is ${md.status}; only approved MB entries can be certified.`);
+          if(md[field])throw new Error(`Duplicate billing blocked: MB ${md.entryNo} is already billed in ${md[field]}.`);
+        });
+        const kref=D("counters/bill");
+        const ks=isCont?null:await t.get(kref);
+        const advRef=rd.advanceId&&rd.mobAdvanceRecovery>0?D("c_advances/"+rd.advanceId):null;
+        const advSnap=advRef?await t.get(advRef):null;
+
+        let linkedCoreDocId="";
+        if(isCont){
+          const expRef=O("expenses").doc();
+          linkedCoreDocId=expRef.id;
+          const expDoc=buildExpenseDoc({
+            date:rd.date,category:"Contractor RA Bill",mode:"Bank/NEFT",
+            amount:rd.netPayable>0?rd.netPayable:rd.grossPlusGst,ref:rd.raNo,
+            gstEligible:rd.gstAmount>0,gstPct:rd.gstPct,
+            notes:`${rd.partyName} · ${rd.workOrderNo||""} (Gross ₹${fmt(rd.currGross)}, TDS ₹${fmt(rd.tdsAmount||0)}, Ret ₹${fmt(rd.retentionHeld||0)})`
+          },me,ts);
+          expDoc.cProjectId=rd.cProjectId;expDoc.costCentreCode=rd.costCentreCode||"";expDoc.contractorId=rd.partyId;expDoc.raBillId=raId;
+          t.set(expRef,expDoc);
+        }else{
+          const n=((ks&&ks.exists&&ks.data().bill)||0)+1;
+          coreNo="INV-"+String(n).padStart(4,"0");
+          const billRef=O("bills").doc();
+          linkedCoreDocId=billRef.id;
+          const billDoc={
+            no:coreNo,date:rd.date,direct:true,party:rd.partyName,addr:"",gstin:rd.gstin||"",phone:"",toPlace:"",toPincode:"",
+            inter:!!rd.interState,challanIds:[],challanNos:[],lines:rd.lines,hsnSummary:hsnSummary(rd.lines),fromLines:[],
+            gross:rd.currGross,disc:0,taxable:rd.currGross,cgst:rd.cgst,sgst:rd.sgst,igst:rd.igst,tax:rd.gstAmount,grand:rd.grossPlusGst,roundOff:0,total:rd.grossPlusGst,
+            billDisc:0,payments:[],paid:0,status:"unpaid",cancelled:false,exception:null,eway:{},
+            cProjectId:rd.cProjectId,costCentreCode:rd.costCentreCode||"",raBillId:raId,raNo:rd.raNo,isConstructionRa:true,raNetReceivable:rd.netPayable,
+            createdBy:me.name,createdUid:me.uid,at:ts,log:[{t:`Client RA Bill ${rd.raNo} certified`,by:me.name,at:ts}]
+          };
+          t.set(kref,{bill:n},{merge:true});
+          t.set(billRef,billDoc);
+        }
+
+        // Lock every included Measurement Book entry atomically
+        mbSnaps.forEach((s,idx)=>{
+          const md=s.data();
+          const nextClient=isCont?md.clientRaBillId:raId;
+          const nextCont=isCont?raId:md.contractorRaBillId;
+          const nextStatus=(nextClient&&nextCont)?"locked":"approved";
+          t.update(mbRefs[idx],{status:nextStatus,clientRaBillId:nextClient||null,contractorRaBillId:nextCont||null,updatedAt:ts});
+        });
+
+        // Update Mobilisation Advance recovery
+        if(advRef&&advSnap&&advSnap.exists){
+          const ad=advSnap.data();
+          const nextRec=round2((Number(ad.recoveredAmount)||0)+(Number(rd.mobAdvanceRecovery)||0));
+          const nextBal=round2(Math.max(0,(Number(ad.sanctionedAmount)||0)-nextRec));
+          t.update(advRef,{recoveredAmount:nextRec,balanceAmount:nextBal,status:nextBal<=0.01?"recovered":"active",updatedAt:ts});
+        }
+
+        // Create Retention Ledger entry if retention held > 0
+        if(Number(rd.retentionHeld)>0){
+          t.set(O("c_retentions").doc(),{
+            cProjectId:rd.cProjectId,projectCode:rd.projectCode,partyType:rd.billType,partyId:rd.partyId,partyName:rd.partyName,
+            raBillId:raId,raNo:rd.raNo,amountHeld:rd.retentionHeld,releasedAmount:0,balanceHeld:rd.retentionHeld,
+            releaseDueDate:"",status:"held",createdAt:ts,updatedAt:ts,createdBy:me.name
+          });
+        }
+
+        t.update(raRef,{status:"certified",linkedCoreDocId,linkedCoreDocNo:coreNo,checkerUid:me.uid,checkerName:me.name,checkerRole:me.role,certifiedAt:ts,updatedAt:ts});
+        t.set(O("audit").doc(),auditRec("Certified",isCont?"Contractor RA Bill":"Client RA Bill",rd.raNo,`Net ₹${fmt(rd.netPayable)} -> ${coreNo}`));
+      });
+      await reloadCollections(["bills","expenses","construction"]);
+      say(`${ra.raNo} certified atomically, MB entries locked, and posted to ${isCont?"Expenses":"GST Bills ("+coreNo+")"}.`);
+    });
+    if(lk.locked)return say("Certification already in progress…",false);
+  }catch(e){err(e)}
+};
+
+window.exportRaBillsCsv=projectId=>{
+  const prj=cProjects.find(x=>x.id===projectId)||{code:"PRJ"};
+  const rows=cRaBills.filter(b=>b.cProjectId===projectId).map(b=>[
+    b.raNo,b.billType,b.date,b.partyName,b.workOrderNo||"",b.prevCumGross||0,b.currGross,b.cumGross,
+    b.gstAmount||0,b.mobAdvanceRecovery||0,b.retentionHeld||0,b.materialRecovery||0,b.tdsAmount||0,b.netPayable,b.linkedCoreDocNo||"",b.status
+  ]);
+  csvDownload(`BuildFlow_RA_Bills_${prj.code}_${today()}.csv`,["RA No","Type","Date","Party","Work Order","Prev Cum Gross","Curr Gross","Cum Gross","GST","Mob Recovery","Retention","Material Recovery","TDS","Net Payable","Core Ledger Ref","Status"],rows);
 };
 
 </script></body></html>

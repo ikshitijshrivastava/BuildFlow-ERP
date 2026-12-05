@@ -1,5 +1,5 @@
 rules_version = '2';
-// BuildFlow-ERP Rules — Version 7 (Build 4: Daily Progress Reports & Immutable Measurement Book Maker-Checker)
+// BuildFlow-ERP Rules — Version 8 (Build 5: Contractors, Work Orders, Labour Wages, Measurement-Based RA Billing & Anti-Duplicate MB Lock)
 // Preserves all core rules + adds module-gated, project-scoped construction rules.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -542,14 +542,134 @@ service cloud.firestore {
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'boqSynced', 'approvedBy', 'approvedUid', 'approvedAt', 'decisionReason', 'updatedAt'])
           )
           ||
-          // Accountant / Admin links approved MB to Client or Contractor RA Bill (prevents duplicate billing)
+          // Accountant / PM / Admin links approved MB to Client or Contractor RA Bill (strictly once per side — blocks duplicate billing)
           (
             resource.data.status == 'approved'
-            && staff(oid, ['admin', 'accountant', 'manager'])
+            && staff(oid, ['admin', 'accountant', 'proj_mgr', 'manager'])
             && request.resource.data.status in ['approved', 'locked']
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'clientRaBillId', 'contractorRaBillId', 'updatedAt'])
+            && (request.resource.data.clientRaBillId == resource.data.clientRaBillId || resource.data.clientRaBillId == null)
+            && (request.resource.data.contractorRaBillId == resource.data.contractorRaBillId || resource.data.contractorRaBillId == null)
           )
         );
+      allow delete: if false;
+    }
+
+
+    // ---------- BUILD 5: CONTRACTORS, WORK ORDERS, LABOUR WAGES, RA BILLING, ADVANCES & RETENTION ----------
+    match /orgs/{oid}/c_work_orders/{woId} {
+      allow read: if modOn(oid, 'construction') && cProjectAllowed(oid, resource.data.cProjectId);
+      allow create: if modOn(oid, 'construction')
+        && staff(oid, ['admin', 'proj_mgr', 'purchase_mgr', 'manager'])
+        && cProjectAllowed(oid, request.resource.data.cProjectId);
+      allow update: if modOn(oid, 'construction')
+        && staff(oid, ['admin', 'proj_mgr', 'purchase_mgr', 'accountant', 'manager'])
+        && cProjectAllowed(oid, resource.data.cProjectId);
+      allow delete: if false;
+    }
+
+    // Separated Work Order unit rates — strictly hidden from site_eng, site_supv, storekeeper, contractor & builder_sales
+    match /orgs/{oid}/c_work_order_rates/{woId} {
+      allow read: if modOn(oid, 'construction')
+        && cCanViewFinancials(oid)
+        && cProjectAllowed(oid, resource.data.cProjectId);
+      allow create, update: if modOn(oid, 'construction')
+        && staff(oid, ['admin', 'proj_mgr', 'purchase_mgr', 'accountant', 'manager'])
+        && cProjectAllowed(oid, request.resource.data.cProjectId);
+      allow delete: if false;
+    }
+
+    match /orgs/{oid}/c_labour_attendance/{attId} {
+      allow read: if modOn(oid, 'construction') && cProjectAllowed(oid, resource.data.cProjectId);
+      allow create: if modOn(oid, 'construction')
+        && staff(oid, ['admin', 'proj_mgr', 'site_eng', 'site_supv', 'contractor', 'manager'])
+        && cProjectAllowed(oid, request.resource.data.cProjectId)
+        && request.resource.data.status == 'submitted'
+        && request.resource.data.makerUid == uid()
+        && request.resource.data.wageRunId == null;
+      allow update: if modOn(oid, 'construction')
+        && cProjectAllowed(oid, resource.data.cProjectId)
+        && resource.data.wageRunId == null
+        && (
+          (
+            resource.data.status == 'submitted'
+            && resource.data.makerUid != uid()
+            && staff(oid, ['admin', 'proj_mgr', 'site_eng', 'manager'])
+            && request.resource.data.status == 'verified'
+            && request.resource.data.verifiedUid == uid()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'verifiedUid', 'verifiedBy', 'verifiedAt', 'updatedAt'])
+          )
+          ||
+          (
+            resource.data.status == 'verified'
+            && staff(oid, ['admin', 'accountant', 'proj_mgr', 'manager'])
+            && request.resource.data.wageRunId is string
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['wageRunId', 'updatedAt'])
+          )
+        );
+      allow delete: if false;
+    }
+
+    match /orgs/{oid}/c_labour_wages/{runId} {
+      allow read: if modOn(oid, 'construction')
+        && cCanViewFinancials(oid)
+        && cProjectAllowed(oid, resource.data.cProjectId);
+      allow create: if modOn(oid, 'construction')
+        && staff(oid, ['admin', 'proj_mgr', 'accountant', 'manager'])
+        && cProjectAllowed(oid, request.resource.data.cProjectId)
+        && request.resource.data.status == 'pending'
+        && request.resource.data.makerUid == uid()
+        && request.resource.data.checkerUid == null;
+      allow update: if modOn(oid, 'construction')
+        && staff(oid, ['admin', 'proj_mgr', 'accountant', 'manager'])
+        && cProjectAllowed(oid, resource.data.cProjectId)
+        && resource.data.status == 'pending'
+        && resource.data.makerUid != uid()
+        && request.resource.data.status in ['approved', 'rejected']
+        && request.resource.data.checkerUid == uid()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'linkedExpenseId', 'checkerUid', 'checkerName', 'decidedAt', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // Measurement-based Client & Contractor RA Bills — Maker != Checker, immutable once certified
+    match /orgs/{oid}/c_ra_bills/{raId} {
+      allow read: if modOn(oid, 'construction')
+        && cCanViewFinancials(oid)
+        && cProjectAllowed(oid, resource.data.cProjectId);
+      allow create: if modOn(oid, 'construction')
+        && staff(oid, ['admin', 'proj_mgr', 'accountant', 'manager'])
+        && cProjectAllowed(oid, request.resource.data.cProjectId)
+        && request.resource.data.status == 'draft'
+        && request.resource.data.makerUid == uid()
+        && request.resource.data.checkerUid == null;
+      allow update: if modOn(oid, 'construction')
+        && staff(oid, ['admin', 'proj_mgr', 'accountant', 'manager'])
+        && cProjectAllowed(oid, resource.data.cProjectId)
+        && resource.data.status == 'draft'
+        && resource.data.makerUid != uid()
+        && request.resource.data.status in ['certified', 'rejected']
+        && request.resource.data.checkerUid == uid()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'linkedCoreDocId', 'linkedCoreDocNo', 'checkerUid', 'checkerName', 'checkerRole', 'certifiedAt', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /orgs/{oid}/c_advances/{advId} {
+      allow read: if modOn(oid, 'construction')
+        && cCanViewFinancials(oid)
+        && cProjectAllowed(oid, resource.data.cProjectId);
+      allow create, update: if modOn(oid, 'construction')
+        && staff(oid, ['admin', 'proj_mgr', 'accountant', 'manager'])
+        && cProjectAllowed(oid, request.resource.data.cProjectId);
+      allow delete: if false;
+    }
+
+    match /orgs/{oid}/c_retentions/{retId} {
+      allow read: if modOn(oid, 'construction')
+        && cCanViewFinancials(oid)
+        && cProjectAllowed(oid, resource.data.cProjectId);
+      allow create, update: if modOn(oid, 'construction')
+        && staff(oid, ['admin', 'proj_mgr', 'accountant', 'manager'])
+        && cProjectAllowed(oid, request.resource.data.cProjectId);
       allow delete: if false;
     }
 

@@ -9,7 +9,8 @@ const BACKUP_ALL_COLLECTIONS=[
   "c_projects","c_project_financials","c_sites","c_milestones","c_approvals",
   "c_boq_headers","c_boq_items","c_boq_rates","c_variation_orders","c_tenders",
   "c_material_requisitions","c_boq_norms","c_material_reconciliations",
-  "c_dpr_entries","c_mb_entries"
+  "c_dpr_entries","c_mb_entries",
+  "c_work_orders","c_work_order_rates","c_labour_attendance","c_labour_wages","c_ra_bills","c_advances","c_retentions"
 ];
 const BACKUP_ALL_SETTINGS=[
   "settings/company","settings/itemLabels","settings/compliance","settings/ewayConfig","settings/backupStatus","settings/bankRecon","settings/constructionApprovals"

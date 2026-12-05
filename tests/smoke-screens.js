@@ -33,6 +33,7 @@ const _demoC=buildDemoConstructionData(Date.now());cProjects=_demoC.cProjects;cP
 const _demoB2=buildDemoBoqTenderData(Date.now());cBoqHeaders=_demoB2.cBoqHeaders;cBoqItems=_demoB2.cBoqItems;cBoqRates=_demoB2.cBoqRates;cVarOrders=_demoB2.cVarOrders;cTenders=_demoB2.cTenders;
 const _demoB3=buildDemoSiteMaterialData(Date.now());items=[...items,..._demoB3.demoItems];stock=[...stock,..._demoB3.demoStock];stockBalances={...stockBalances,..._demoB3.demoBalances};cBoqNorms=_demoB3.cBoqNorms;cMatReqs=_demoB3.cMatReqs;cMatRecons=_demoB3.cMatRecons;
 const _demoB4=buildDemoDprMbData(Date.now());cDprEntries=_demoB4.cDprEntries;cMbEntries=_demoB4.cMbEntries;
+const _demoB5=buildDemoContractorRaData(Date.now());parties=[...parties,..._demoB5.demoContractors];cWorkOrders=_demoB5.cWorkOrders;cWorkOrderRates=_demoB5.cWorkOrderRates;cLabourAtt=_demoB5.cLabourAtt;cLabourWages=_demoB5.cLabourWages;cAdvances=_demoB5.cAdvances;cRetentions=_demoB5.cRetentions;cRaBills=_demoB5.cRaBills;
 `);
 
 const screens=[
@@ -51,7 +52,7 @@ const screens=[
   ['contractor','contractor',false],
   ['builder_sales','builder_sales',false]
 ];
-const tabsToTry=['cProjects','cBoq','cProgress','cTenders','cMaterials','cApprovals','cCostCentre','items','compliance','parties','whs','stock','products','quotes','challans','ewayHub','bills','offers','purchases','dashboard','reports','payRecv','bankRecon','expenses','gstReports','setup','subscription','backup','users','audit','company','access','help'];
+const tabsToTry=['cProjects','cBoq','cProgress','cContractors','cRaBills','cTenders','cMaterials','cApprovals','cCostCentre','items','compliance','parties','whs','stock','products','quotes','challans','ewayHub','bills','offers','purchases','dashboard','reports','payRecv','bankRecon','expenses','gstReports','setup','subscription','backup','users','audit','company','access','help'];
 const failures=[];
 for(const [label,role,sup] of screens){
   run(`me={name:'Tester',uid:'u1',role:'${role}',super:${sup},assignedProjects:['CP_DEMO_1']};`);
@@ -76,7 +77,11 @@ for(const [label,role,sup] of screens){
     ["cMaterialsStock","cMatSub='stock';tab='cMaterials';draw()"],
     ["cMaterialsRecon","cMatSub='recon';tab='cMaterials';draw()"],
     ["cProgressMb","cProgSub='mb';tab='cProgress';draw()"],
-    ["cProgressBoq","cProgSub='boq';tab='cProgress';draw()"]
+    ["cProgressBoq","cProgSub='boq';tab='cProgress';draw()"],
+    ["cContractorsAtt","cContSub='att';tab='cContractors';draw()"],
+    ["cContractorsWages","cContSub='wages';tab='cContractors';draw()"],
+    ["cRaContractor","cRaSub='contractor';tab='cRaBills';draw()"],
+    ["cRaAdvRet","cRaSub='advret';tab='cRaBills';draw()"]
   ];
   for(const [name,code] of detailCases){
     try{ run(code); }

@@ -278,7 +278,53 @@ try {
     await assertFails(admin.doc('orgs/orgA/c_mb_entries/MB1').delete());
   });
 
-  console.log(`\n${pass} Firebase Emulator Firestore security rules tests passed (Core + Build 1-4 DPR & MB)!`);
+  await t('Build 5: c_work_order_rates, c_labour_wages & c_ra_bills hidden from site/contractor roles; RA certification enforces maker != checker & post-cert immutability', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await db.doc('orgs/orgA/c_work_orders/WO1').set({ cProjectId: 'P1', woNo: 'WO-1', agreedQty: 100 });
+      await db.doc('orgs/orgA/c_work_order_rates/WO1').set({ cProjectId: 'P1', woNo: 'WO-1', agreedRate: 6500 });
+      await db.doc('orgs/orgA/c_mb_entries/MB2').set({
+        cProjectId: 'P1', cSiteId: 'S1', boqItemId: 'BI1', executedQty: 30, status: 'approved',
+        makerUid: 'u_eng', boqSynced: true, clientRaBillId: null, contractorRaBillId: null
+      });
+    });
+
+    // Operational WO readable by site_eng; WO rates DENIED to site_eng/supv/contractor
+    await assertSucceeds(eng.doc('orgs/orgA/c_work_orders/WO1').get());
+    await assertFails(eng.doc('orgs/orgA/c_work_order_rates/WO1').get());
+    await assertFails(supv.doc('orgs/orgA/c_work_order_rates/WO1').get());
+    await assertFails(cont.doc('orgs/orgA/c_work_order_rates/WO1').get());
+    await assertSucceeds(acc.doc('orgs/orgA/c_work_order_rates/WO1').get());
+
+    // Accountant drafts RA Bill; site_eng cannot read RA Bill; accountant cannot self-certify
+    await assertSucceeds(acc.doc('orgs/orgA/c_ra_bills/RA1').set({
+      cProjectId: 'P1', billType: 'CLIENT', raNo: 'RA/P1/001', currGross: 100000, status: 'draft',
+      makerUid: 'u_acc', checkerUid: null
+    }));
+    await assertFails(eng.doc('orgs/orgA/c_ra_bills/RA1').get());
+    await assertFails(acc.doc('orgs/orgA/c_ra_bills/RA1').update({
+      status: 'certified', linkedCoreDocId: 'B1', linkedCoreDocNo: 'INV-0001', checkerUid: 'u_acc', checkerName: 'Acc', checkerRole: 'accountant', certifiedAt: 2, updatedAt: 2
+    }));
+    // PM certifies RA Bill; once certified, even Admin cannot edit or delete
+    await assertSucceeds(pm.doc('orgs/orgA/c_ra_bills/RA1').update({
+      status: 'certified', linkedCoreDocId: 'B1', linkedCoreDocNo: 'INV-0001', checkerUid: 'u_pm', checkerName: 'PM', checkerRole: 'proj_mgr', certifiedAt: 2, updatedAt: 2
+    }));
+    await assertFails(admin.doc('orgs/orgA/c_ra_bills/RA1').update({ currGross: 999999 }));
+    await assertFails(admin.doc('orgs/orgA/c_ra_bills/RA1').delete());
+
+    // Anti-duplicate MB lock rule: MB2 can be linked to Client RA ONCE, then cannot be overwritten to another Client RA, while Contractor RA can still link once!
+    await assertSucceeds(acc.doc('orgs/orgA/c_mb_entries/MB2').update({
+      status: 'approved', clientRaBillId: 'RA1', contractorRaBillId: null, updatedAt: 5
+    }));
+    await assertFails(acc.doc('orgs/orgA/c_mb_entries/MB2').update({
+      status: 'approved', clientRaBillId: 'RA_DUP', contractorRaBillId: null, updatedAt: 6
+    }));
+    await assertSucceeds(acc.doc('orgs/orgA/c_mb_entries/MB2').update({
+      status: 'locked', clientRaBillId: 'RA1', contractorRaBillId: 'CRA1', updatedAt: 7
+    }));
+  });
+
+  console.log(`\n${pass} Firebase Emulator Firestore security rules tests passed (Core + Build 1-5 Contractors & RA Billing)!`);
 } finally {
   await testEnv.cleanup();
 }
