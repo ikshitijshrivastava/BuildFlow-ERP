@@ -8,7 +8,8 @@ const BACKUP_ALL_COLLECTIONS=[
   "expenses","subscription","subscription_history","subscription_payments","subscription_invoices","payment_requests","usage",
   "c_projects","c_project_financials","c_sites","c_milestones","c_approvals",
   "c_boq_headers","c_boq_items","c_boq_rates","c_variation_orders","c_tenders",
-  "c_material_requisitions","c_boq_norms","c_material_reconciliations"
+  "c_material_requisitions","c_boq_norms","c_material_reconciliations",
+  "c_dpr_entries","c_mb_entries"
 ];
 const BACKUP_ALL_SETTINGS=[
   "settings/company","settings/itemLabels","settings/compliance","settings/ewayConfig","settings/backupStatus","settings/bankRecon","settings/constructionApprovals"

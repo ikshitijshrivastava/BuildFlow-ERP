@@ -32,6 +32,7 @@ offers=[];itemLabels=null;backupStatus={lastAt:Date.now()-86400000*10,lastOk:fal
 const _demoC=buildDemoConstructionData(Date.now());cProjects=_demoC.cProjects;cProjectFin=_demoC.cProjectFin;cSites=_demoC.cSites;cMilestones=_demoC.cMilestones;cApprovals=_demoC.cApprovals;cApprovalCfg=_demoC.cApprovalCfg;
 const _demoB2=buildDemoBoqTenderData(Date.now());cBoqHeaders=_demoB2.cBoqHeaders;cBoqItems=_demoB2.cBoqItems;cBoqRates=_demoB2.cBoqRates;cVarOrders=_demoB2.cVarOrders;cTenders=_demoB2.cTenders;
 const _demoB3=buildDemoSiteMaterialData(Date.now());items=[...items,..._demoB3.demoItems];stock=[...stock,..._demoB3.demoStock];stockBalances={...stockBalances,..._demoB3.demoBalances};cBoqNorms=_demoB3.cBoqNorms;cMatReqs=_demoB3.cMatReqs;cMatRecons=_demoB3.cMatRecons;
+const _demoB4=buildDemoDprMbData(Date.now());cDprEntries=_demoB4.cDprEntries;cMbEntries=_demoB4.cMbEntries;
 `);
 
 const screens=[
@@ -50,7 +51,7 @@ const screens=[
   ['contractor','contractor',false],
   ['builder_sales','builder_sales',false]
 ];
-const tabsToTry=['cProjects','cBoq','cTenders','cMaterials','cApprovals','cCostCentre','items','compliance','parties','whs','stock','products','quotes','challans','ewayHub','bills','offers','purchases','dashboard','reports','payRecv','bankRecon','expenses','gstReports','setup','subscription','backup','users','audit','company','access','help'];
+const tabsToTry=['cProjects','cBoq','cProgress','cTenders','cMaterials','cApprovals','cCostCentre','items','compliance','parties','whs','stock','products','quotes','challans','ewayHub','bills','offers','purchases','dashboard','reports','payRecv','bankRecon','expenses','gstReports','setup','subscription','backup','users','audit','company','access','help'];
 const failures=[];
 for(const [label,role,sup] of screens){
   run(`me={name:'Tester',uid:'u1',role:'${role}',super:${sup},assignedProjects:['CP_DEMO_1']};`);
@@ -73,7 +74,9 @@ for(const [label,role,sup] of screens){
     ["cBoqVOs","cBoqSub='vos';tab='cBoq';draw()"],
     ["cMaterialsMoves","cMatSub='moves';tab='cMaterials';draw()"],
     ["cMaterialsStock","cMatSub='stock';tab='cMaterials';draw()"],
-    ["cMaterialsRecon","cMatSub='recon';tab='cMaterials';draw()"]
+    ["cMaterialsRecon","cMatSub='recon';tab='cMaterials';draw()"],
+    ["cProgressMb","cProgSub='mb';tab='cProgress';draw()"],
+    ["cProgressBoq","cProgSub='boq';tab='cProgress';draw()"]
   ];
   for(const [name,code] of detailCases){
     try{ run(code); }

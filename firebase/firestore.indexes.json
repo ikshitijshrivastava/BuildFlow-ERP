@@ -149,6 +149,60 @@
           "order": "DESCENDING"
         }
       ]
+    },
+    {
+      "collectionGroup": "c_dpr_entries",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "cProjectId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "cSiteId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "c_mb_entries",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "cProjectId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "clientRaBillId",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "c_mb_entries",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "cProjectId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "workOrderRef",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        }
+      ]
     }
   ],
   "fieldOverrides": []

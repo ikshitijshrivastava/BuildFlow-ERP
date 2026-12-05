@@ -231,7 +231,54 @@ try {
     }));
   });
 
-  console.log(`\n${pass} Firebase Emulator Firestore security rules tests passed (Core + Build 1 + Build 2 + Build 3 Site Materials)!`);
+  await t('Build 4: c_dpr_entries enforces supervisor create, maker != checker verification & immutability', async () => {
+    await assertSucceeds(supv.doc('orgs/orgA/c_dpr_entries/DPR1').set({
+      cProjectId: 'P1', cSiteId: 'S1', date: '2026-12-05', activity: 'Slab pour', qtyDone: 30,
+      status: 'submitted', makerUid: 'u_supv', verifiedUid: null, photoThumb: ''
+    }));
+    // Self-verification blocked; Site Engineer verification succeeds
+    await assertFails(supv.doc('orgs/orgA/c_dpr_entries/DPR1').update({
+      status: 'verified', verifiedBy: 'Supv', verifiedUid: 'u_supv', verifiedAt: 2, updatedAt: 2
+    }));
+    await assertSucceeds(eng.doc('orgs/orgA/c_dpr_entries/DPR1').update({
+      status: 'verified', verifiedBy: 'Eng', verifiedUid: 'u_eng', verifiedAt: 2, updatedAt: 2
+    }));
+    // Verified DPR cannot be altered or deleted
+    await assertFails(admin.doc('orgs/orgA/c_dpr_entries/DPR1').update({ qtyDone: 999 }));
+    await assertFails(admin.doc('orgs/orgA/c_dpr_entries/DPR1').delete());
+  });
+
+  await t('Build 4: c_mb_entries enforces maker != checker approval, quantity immutability & locked billing immutability', async () => {
+    // Site Supervisor cannot create MB (only site_eng/proj_mgr/admin)
+    await assertFails(supv.doc('orgs/orgA/c_mb_entries/MB_BAD').set({
+      cProjectId: 'P1', cSiteId: 'S1', boqItemId: 'BI1', executedQty: 10, status: 'submitted',
+      makerUid: 'u_supv', boqSynced: false, clientRaBillId: null, contractorRaBillId: null, photoThumb: ''
+    }));
+    // Site Engineer creates submitted MB on assigned project P1
+    await assertSucceeds(eng.doc('orgs/orgA/c_mb_entries/MB1').set({
+      cProjectId: 'P1', cSiteId: 'S1', boqItemId: 'BI1', executedQty: 25, status: 'submitted',
+      makerUid: 'u_eng', boqSynced: false, clientRaBillId: null, contractorRaBillId: null, photoThumb: ''
+    }));
+    // Engineer cannot self-approve own MB; PM cannot tamper with executedQty while approving
+    await assertFails(eng.doc('orgs/orgA/c_mb_entries/MB1').update({
+      status: 'approved', boqSynced: true, approvedBy: 'Eng', approvedUid: 'u_eng', approvedAt: 2, decisionReason: 'self', updatedAt: 2
+    }));
+    await assertFails(pm.doc('orgs/orgA/c_mb_entries/MB1').update({
+      status: 'approved', executedQty: 999, boqSynced: true, approvedBy: 'PM', approvedUid: 'u_pm', approvedAt: 2, decisionReason: 'tamper', updatedAt: 2
+    }));
+    // PM approves cleanly
+    await assertSucceeds(pm.doc('orgs/orgA/c_mb_entries/MB1').update({
+      status: 'approved', boqSynced: true, approvedBy: 'PM', approvedUid: 'u_pm', approvedAt: 2, decisionReason: 'verified', updatedAt: 2
+    }));
+    // Accountant locks approved MB into RA Bill; once locked, even Admin cannot edit or delete
+    await assertSucceeds(acc.doc('orgs/orgA/c_mb_entries/MB1').update({
+      status: 'locked', clientRaBillId: 'RA_1', updatedAt: 3
+    }));
+    await assertFails(admin.doc('orgs/orgA/c_mb_entries/MB1').update({ status: 'approved', clientRaBillId: null, updatedAt: 4 }));
+    await assertFails(admin.doc('orgs/orgA/c_mb_entries/MB1').delete());
+  });
+
+  console.log(`\n${pass} Firebase Emulator Firestore security rules tests passed (Core + Build 1-4 DPR & MB)!`);
 } finally {
   await testEnv.cleanup();
 }

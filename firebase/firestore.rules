@@ -1,5 +1,5 @@
 rules_version = '2';
-// BuildFlow-ERP Rules — Version 6 (Build 3: Site Material Requisitions Maker-Checker, BOQ Norms & Material Reconciliation)
+// BuildFlow-ERP Rules — Version 7 (Build 4: Daily Progress Reports & Immutable Measurement Book Maker-Checker)
 // Preserves all core rules + adds module-gated, project-scoped construction rules.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -472,6 +472,85 @@ service cloud.firestore {
         && cProjectAllowed(oid, request.resource.data.cProjectId)
         && request.resource.data.createdUid == uid();
       allow update, delete: if false;
+    }
+
+
+    // ---------- BUILD 4: DAILY PROGRESS REPORTS (DPR) & DIGITAL MEASUREMENT BOOK (MB) ----------
+    match /orgs/{oid}/c_dpr_entries/{dprId} {
+      allow read: if modOn(oid, 'construction') && cProjectAllowed(oid, resource.data.cProjectId);
+      allow create: if modOn(oid, 'construction')
+        && staff(oid, ['admin', 'proj_mgr', 'site_eng', 'site_supv', 'manager'])
+        && cProjectAllowed(oid, request.resource.data.cProjectId)
+        && request.resource.data.status == 'submitted'
+        && request.resource.data.makerUid == uid()
+        && request.resource.data.verifiedUid == null
+        && request.resource.data.qtyDone is number
+        && request.resource.data.qtyDone > 0
+        && request.resource.data.get('photoThumb', '').size() <= 85000;
+      allow update: if modOn(oid, 'construction')
+        && cProjectAllowed(oid, resource.data.cProjectId)
+        && resource.data.status == 'submitted'
+        && resource.data.makerUid != uid()
+        && staff(oid, ['admin', 'proj_mgr', 'site_eng', 'manager'])
+        && request.resource.data.status == 'verified'
+        && request.resource.data.verifiedUid == uid()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'verifiedBy', 'verifiedUid', 'verifiedAt', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // Digital Measurement Book (MB): enforces maker != checker approval, immutability once approved/locked, and RA bill lock transition
+    match /orgs/{oid}/c_mb_entries/{mbId} {
+      allow read: if modOn(oid, 'construction') && cProjectAllowed(oid, resource.data.cProjectId);
+      allow create: if modOn(oid, 'construction')
+        && staff(oid, ['admin', 'proj_mgr', 'site_eng', 'manager'])
+        && cProjectAllowed(oid, request.resource.data.cProjectId)
+        && request.resource.data.status in ['draft', 'submitted']
+        && request.resource.data.makerUid == uid()
+        && request.resource.data.boqSynced == false
+        && request.resource.data.clientRaBillId == null
+        && request.resource.data.contractorRaBillId == null
+        && request.resource.data.get('photoThumb', '').size() <= 85000;
+      allow update: if modOn(oid, 'construction')
+        && cProjectAllowed(oid, resource.data.cProjectId)
+        && resource.data.status != 'locked'
+        && (
+          // Maker submits own draft
+          (
+            resource.data.status == 'draft'
+            && resource.data.makerUid == uid()
+            && request.resource.data.status == 'submitted'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+          ||
+          // Site Engineer / PM verifies submitted MB (maker != checker)
+          (
+            resource.data.status == 'submitted'
+            && resource.data.makerUid != uid()
+            && staff(oid, ['admin', 'proj_mgr', 'site_eng', 'manager'])
+            && request.resource.data.status == 'verified'
+            && request.resource.data.verifiedUid == uid()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'verifiedBy', 'verifiedUid', 'verifiedAt', 'updatedAt'])
+          )
+          ||
+          // PM / Admin approves or rejects (maker != checker; quantities/dimensions stay untouched)
+          (
+            resource.data.status in ['submitted', 'verified']
+            && resource.data.makerUid != uid()
+            && staff(oid, ['admin', 'proj_mgr', 'manager'])
+            && request.resource.data.status in ['approved', 'rejected']
+            && request.resource.data.approvedUid == uid()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'boqSynced', 'approvedBy', 'approvedUid', 'approvedAt', 'decisionReason', 'updatedAt'])
+          )
+          ||
+          // Accountant / Admin links approved MB to Client or Contractor RA Bill (prevents duplicate billing)
+          (
+            resource.data.status == 'approved'
+            && staff(oid, ['admin', 'accountant', 'manager'])
+            && request.resource.data.status in ['approved', 'locked']
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'clientRaBillId', 'contractorRaBillId', 'updatedAt'])
+          )
+        );
+      allow delete: if false;
     }
 
     match /orgs/{oid}/audit/{id} {

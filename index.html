@@ -371,6 +371,7 @@ let orgId=null,org=null,orgsList=[];
 let cProjects=[],cProjectFin={},cSites=[],cMilestones=[],cApprovals=[],cApprovalCfg={tier1Limit:100000,tier2Limit:500000,enforceMakerChecker:true},cProjSel="",cAppFilter="pending";
 let cBoqHeaders=[],cBoqItems=[],cBoqRates={},cVarOrders=[],cTenders=[],cBoqProjSel="",cBoqRevSel="",cBoqSub="items",cTenderProjSel="",cTenderQuoteId="";
 let cMatReqs=[],cBoqNorms=[],cMatRecons=[],cMatProjSel="",cMatSiteSel="",cMatSub="reqs",cMatReqFilter="all",cReconPhys={};
+let cDprEntries=[],cMbEntries=[],cProgProjSel="",cProgSiteSel="",cProgSub="dpr",cMbFilter="all",cDprPhotoDraft="",cMbPhotoDraft="";
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const O=n=>db.collection("orgs/"+orgId+"/"+n);      // this organisation's collection
@@ -379,12 +380,12 @@ const ORG_CARDS=[
   ["items","Items & Excel upload"],["compliance","Compliance master"],["parties","Party master"],["setup","Initial setup"],["backup","Backup"],["whs","Warehouses"],["stock","Stock ledger"],
   ["products","Products (kits)"],["quotes","Sales quotations"],["challans","Delivery challans"],["ewayHub","E-Way & Projects (Rule 55)"],["bills","GST bills & e-way"],["offers","Offers & discounts"],
   ["purchases","Purchase orders"],["intelligentUpload","Intelligent upload"],["reports","Reports & dashboards"],["users","User management"],
-  ["cProjects","Construction Projects & Sites"],["cBoq","BOQ, Estimation & Variation Orders"],["cTenders","Tenders & Quotations"],["cMaterials","Site Materials & Reconciliation"],["cApprovals","Maker-Checker Approvals"],["cCostCentre","Project Cost Centres"],["audit","Audit log"],["company","Company & plan"],["help","Help & guide"],["searchBar","Search & Go to bar"]
+  ["cProjects","Construction Projects & Sites"],["cBoq","BOQ, Estimation & Variation Orders"],["cTenders","Tenders & Quotations"],["cMaterials","Site Materials & Reconciliation"],["cProgress","DPR & Measurement Book"],["cApprovals","Maker-Checker Approvals"],["cCostCentre","Project Cost Centres"],["audit","Audit log"],["company","Company & plan"],["help","Help & guide"],["searchBar","Search & Go to bar"]
 ];
 const USER_PERM_SCREENS=[
   ["items","Items"],["compliance","Compliance master"],["parties","Parties"],["setup","Initial setup"],["backup","Backup"],["whs","Warehouses"],["stock","Stock"],["products","Products"],
   ["quotes","Quotations"],["challans","Challans"],["ewayHub","E-Way & Projects"],["bills","Bills"],["offers","Offers"],["purchases","Purchase orders"],["intelligentUpload","Intelligent upload"],
-  ["cProjects","Construction Projects & Sites"],["cBoq","BOQ, Estimation & Variation Orders"],["cTenders","Tenders & Quotations"],["cMaterials","Site Materials & Reconciliation"],["cApprovals","Maker-Checker Approvals"],["cCostCentre","Project Cost Centres"],["reports","Reports"],["users","Users"],["audit","Audit log"],["company","Company & plan"],["help","Help"]
+  ["cProjects","Construction Projects & Sites"],["cBoq","BOQ, Estimation & Variation Orders"],["cTenders","Tenders & Quotations"],["cMaterials","Site Materials & Reconciliation"],["cProgress","DPR & Measurement Book"],["cApprovals","Maker-Checker Approvals"],["cCostCentre","Project Cost Centres"],["reports","Reports"],["users","Users"],["audit","Audit log"],["company","Company & plan"],["help","Help"]
 ];
 const has=m=>m==="users"?!!(org&&(!org.modules||org.modules.users!==false)):!!(org&&org.modules&&org.modules[m]);
 const cardOn=k=>orgFeatureAllowed(org,k,rulesMeta,!!(me&&me.super),Date.now());
@@ -415,7 +416,7 @@ const audit=(action,entity,ref,detail)=>auditTo(orgId,action,entity,ref,detail);
 const isAdmin=()=>me&&me.role==="admin";
 function say(t,e){note=`<div class="msg ${e?"e":""}">${esc(t)}</div>`;if(!e&&!viewing&&!viewingBill&&!viewingPO)clearFm(tab);draw()}
 function err(e){say(e.message||String(e),true)}
-const resetData=()=>{items=[];whs=[];allItems=[];allWhs=[];rulesMeta=null;stock=[];stockBalances={};stockFilter={wh:"",q:""};stockLimit=50;stockFullLoaded=false;bankReconState={reconciled:{}};bankRows=[];bankFileName="";bankFilter="all";bankEditIdx=null;g2bRecon=null;g2bFileName="";g2bFilter="all";expenses=[];expFilter={cat:"",mode:"",q:""};products=[];challans=[];orgSub=null;subHistory=[];subPayments=[];subInvoices=[];payRequests=[];viewingSubInv=null;inspectSubOrgId=null;inspectSubHist=[];mobMoreOpen=false;company={};complianceRules=[];parties=[];allParties=[];creditNotes=[];projects=[];ewayBills=[];ewayConfig={};quotes=[];viewingParty=null;viewingNote=null;noteDraft=null;viewingQuote=null;qd=null;editingProject=null;viewingProject=null;ewDraft=null;ewActionId=null;ewActionKind="";print3Copies=false;users=[];auditRows=[];bills=[];bd=null;viewingBill=null;purchases=[];pu=null;viewingPO=null;offers=[];accessData=null;itemLabels=null;backupStatus=null;cProjects=[];cProjectFin={};cSites=[];cMilestones=[];cApprovals=[];cApprovalCfg={tier1Limit:100000,tier2Limit:500000,enforceMakerChecker:true};cProjSel="";cAppFilter="pending";cBoqHeaders=[];cBoqItems=[];cBoqRates={};cVarOrders=[];cTenders=[];cBoqProjSel="";cBoqRevSel="";cBoqSub="items";cTenderProjSel="";cTenderQuoteId="";cMatReqs=[];cBoqNorms=[];cMatRecons=[];cMatProjSel="";cMatSiteSel="";cMatSub="reqs";cMatReqFilter="all";cReconPhys={}};
+const resetData=()=>{items=[];whs=[];allItems=[];allWhs=[];rulesMeta=null;stock=[];stockBalances={};stockFilter={wh:"",q:""};stockLimit=50;stockFullLoaded=false;bankReconState={reconciled:{}};bankRows=[];bankFileName="";bankFilter="all";bankEditIdx=null;g2bRecon=null;g2bFileName="";g2bFilter="all";expenses=[];expFilter={cat:"",mode:"",q:""};products=[];challans=[];orgSub=null;subHistory=[];subPayments=[];subInvoices=[];payRequests=[];viewingSubInv=null;inspectSubOrgId=null;inspectSubHist=[];mobMoreOpen=false;company={};complianceRules=[];parties=[];allParties=[];creditNotes=[];projects=[];ewayBills=[];ewayConfig={};quotes=[];viewingParty=null;viewingNote=null;noteDraft=null;viewingQuote=null;qd=null;editingProject=null;viewingProject=null;ewDraft=null;ewActionId=null;ewActionKind="";print3Copies=false;users=[];auditRows=[];bills=[];bd=null;viewingBill=null;purchases=[];pu=null;viewingPO=null;offers=[];accessData=null;itemLabels=null;backupStatus=null;cProjects=[];cProjectFin={};cSites=[];cMilestones=[];cApprovals=[];cApprovalCfg={tier1Limit:100000,tier2Limit:500000,enforceMakerChecker:true};cProjSel="";cAppFilter="pending";cBoqHeaders=[];cBoqItems=[];cBoqRates={};cVarOrders=[];cTenders=[];cBoqProjSel="";cBoqRevSel="";cBoqSub="items";cTenderProjSel="";cTenderQuoteId="";cMatReqs=[];cBoqNorms=[];cMatRecons=[];cMatProjSel="";cMatSiteSel="";cMatSub="reqs";cMatReqFilter="all";cReconPhys={};cDprEntries=[];cMbEntries=[];cProgProjSel="";cProgSiteSel="";cProgSub="dpr";cMbFilter="all";cDprPhotoDraft="";cMbPhotoDraft=""};
 
 auth.onAuthStateChanged(async u=>{
   if(busy)return;
@@ -662,13 +663,15 @@ async function loadAll(){
     cMilestones=cm.docs.map(d=>({id:d.id,...d.data()}));
     cApprovals=ca.docs.map(d=>({id:d.id,...d.data()}));
     if(ac&&ac.exists)cApprovalCfg={...DEFAULT_APPROVAL_CFG,...ac.data()};
-    const [bh,bi,vo,mr,bn,rc]=await Promise.all([
+    const [bh,bi,vo,mr,bn,rc,dprS,mbS]=await Promise.all([
       O("c_boq_headers").orderBy("createdAt","desc").get().catch(()=>({docs:[]})),
       O("c_boq_items").orderBy("itemCode").get().catch(()=>({docs:[]})),
       O("c_variation_orders").orderBy("createdAt","desc").get().catch(()=>({docs:[]})),
       O("c_material_requisitions").orderBy("createdAt","desc").limit(300).get().catch(()=>({docs:[]})),
       O("c_boq_norms").get().catch(()=>({docs:[]})),
-      O("c_material_reconciliations").orderBy("createdAt","desc").limit(100).get().catch(()=>({docs:[]}))
+      O("c_material_reconciliations").orderBy("createdAt","desc").limit(100).get().catch(()=>({docs:[]})),
+      O("c_dpr_entries").orderBy("createdAt","desc").limit(300).get().catch(()=>({docs:[]})),
+      O("c_mb_entries").orderBy("createdAt","desc").limit(400).get().catch(()=>({docs:[]}))
     ]);
     cBoqHeaders=bh.docs.map(d=>({id:d.id,...d.data()}));
     cBoqItems=bi.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.active!==false);
@@ -676,6 +679,8 @@ async function loadAll(){
     cMatReqs=mr.docs.map(d=>({id:d.id,...d.data()}));
     cBoqNorms=bn.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.active!==false);
     cMatRecons=rc.docs.map(d=>({id:d.id,...d.data()}));
+    cDprEntries=dprS.docs.map(d=>({id:d.id,...d.data()}));
+    cMbEntries=mbS.docs.map(d=>({id:d.id,...d.data()}));
     if(canViewConstructionCosts(me)){
       const [cf,br,tn]=await Promise.all([
         O("c_project_financials").get().catch(()=>({docs:[]})),
@@ -726,13 +731,15 @@ async function reloadCollections(cols){
       cApprovals=ca.docs.map(d=>({id:d.id,...d.data()}));
       if(ac&&ac.exists)cApprovalCfg={...DEFAULT_APPROVAL_CFG,...ac.data()};
       if(w&&w.docs&&w.docs.length){allWhs=w.docs.map(d=>({id:d.id,...d.data()}));whs=allWhs.filter(x=>x.active!==false)}
-      const [bh,bi,vo,mr,bn,rc]=await Promise.all([
+      const [bh,bi,vo,mr,bn,rc,dprS,mbS]=await Promise.all([
         O("c_boq_headers").orderBy("createdAt","desc").get().catch(()=>({docs:[]})),
         O("c_boq_items").orderBy("itemCode").get().catch(()=>({docs:[]})),
         O("c_variation_orders").orderBy("createdAt","desc").get().catch(()=>({docs:[]})),
         O("c_material_requisitions").orderBy("createdAt","desc").limit(300).get().catch(()=>({docs:[]})),
         O("c_boq_norms").get().catch(()=>({docs:[]})),
-        O("c_material_reconciliations").orderBy("createdAt","desc").limit(100).get().catch(()=>({docs:[]}))
+        O("c_material_reconciliations").orderBy("createdAt","desc").limit(100).get().catch(()=>({docs:[]})),
+        O("c_dpr_entries").orderBy("createdAt","desc").limit(300).get().catch(()=>({docs:[]})),
+        O("c_mb_entries").orderBy("createdAt","desc").limit(400).get().catch(()=>({docs:[]}))
       ]);
       cBoqHeaders=bh.docs.map(d=>({id:d.id,...d.data()}));
       cBoqItems=bi.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.active!==false);
@@ -740,6 +747,8 @@ async function reloadCollections(cols){
       cMatReqs=mr.docs.map(d=>({id:d.id,...d.data()}));
       cBoqNorms=bn.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.active!==false);
       cMatRecons=rc.docs.map(d=>({id:d.id,...d.data()}));
+      cDprEntries=dprS.docs.map(d=>({id:d.id,...d.data()}));
+      cMbEntries=mbS.docs.map(d=>({id:d.id,...d.data()}));
       if(canViewConstructionCosts(me)){
         const [cf,br,tn]=await Promise.all([
           O("c_project_financials").get().catch(()=>({docs:[]})),
@@ -778,10 +787,10 @@ function tabsFor(){
   const roleDefaultScreen=k=>{
     if(!me||me.super||me.role==="admin")return true;
     const r=me.role;
-    if(r==="contractor")return ["cProjects","cBoq","help"].includes(k);
+    if(r==="contractor")return ["cProjects","cBoq","cProgress","help"].includes(k);
     if(r==="builder_sales")return ["cProjects","parties","quotes","help"].includes(k);
-    if(r==="site_supv")return ["cProjects","cBoq","cMaterials","items","whs","help"].includes(k);
-    if(r==="site_eng")return ["cProjects","cBoq","cMaterials","items","whs","stock","challans","help"].includes(k);
+    if(r==="site_supv")return ["cProjects","cBoq","cProgress","cMaterials","items","whs","help"].includes(k);
+    if(r==="site_eng")return ["cProjects","cBoq","cProgress","cMaterials","items","whs","stock","challans","help"].includes(k);
     if(r==="storekeeper")return ["cProjects","cBoq","cMaterials","items","whs","stock","challans","purchases","help"].includes(k);
     if(k==="setup"||k==="compliance")return canEdit()||(k==="compliance"&&(isCA||r==="accountant"));
     return true;
@@ -795,6 +804,7 @@ function tabsFor(){
   t.push({k:"cBoq",l:"BOQ, Estimation & VOs",on:allow("cBoq","construction",true)});
   t.push({k:"cTenders",l:"Tenders & Quotations",on:allow("cTenders","construction",canViewConstructionCosts(me))});
   t.push({k:"cMaterials",l:"Site Materials & Requisitions",on:allow("cMaterials","construction",roleDefaultScreen("cMaterials"))});
+  t.push({k:"cProgress",l:"DPR & Measurement Book",on:allow("cProgress","construction",roleDefaultScreen("cProgress"))});
   t.push({k:"cCostCentre",l:"Project Cost Centres",on:allow("cCostCentre","construction",canViewConstructionCosts(me))});
   t.push({k:"cApprovals",l:"Maker-Checker Approvals",on:allow("cApprovals","construction",canAccessApprovals(me))});
   t.push({k:"dashboard",l:"Home Dashboard",on:true});
@@ -852,7 +862,7 @@ function draw(){
   syncDrafts();applyLook();
   const ts=tabsFor(),tMap=Object.fromEntries(ts.map(t=>[t.k,t]));
   if(!ts.some(t=>t.k===tab&&t.on))tab=(ts.find(t=>t.on)||{k:""}).k;
-  const views={cProjects:cProjectsView,cBoq:cBoqView,cTenders:cTendersView,cMaterials:cMaterialsView,cApprovals:cApprovalsView,cCostCentre:cCostCentreView,items:itemsView,compliance:complianceView,parties:partiesView,whs:whView,stock:stockView,products:productsView,quotes:quotesView,challans:challansView,ewayHub:ewayHubView,users:usersView,audit:auditView,access:accessReportView,setup:setupView,backup:backupView,bills:billsView,offers:offersView,purchases:purchasesView,dashboard:dashboardView,reports:reportsView,payRecv:payRecvView,bankRecon:bankReconView,expenses:expensesView,gstReports:gstReportsView,subscription:subscriptionView,saas:saasOwnerView,company:companyView,help:helpView,orgs:()=>releaseCard()+idpOriginsCard()+orgsView()};
+  const views={cProjects:cProjectsView,cBoq:cBoqView,cTenders:cTendersView,cMaterials:cMaterialsView,cProgress:cProgressView,cApprovals:cApprovalsView,cCostCentre:cCostCentreView,items:itemsView,compliance:complianceView,parties:partiesView,whs:whView,stock:stockView,products:productsView,quotes:quotesView,challans:challansView,ewayHub:ewayHubView,users:usersView,audit:auditView,access:accessReportView,setup:setupView,backup:backupView,bills:billsView,offers:offersView,purchases:purchasesView,dashboard:dashboardView,reports:reportsView,payRecv:payRecvView,bankRecon:bankReconView,expenses:expensesView,gstReports:gstReportsView,subscription:subscriptionView,saas:saasOwnerView,company:companyView,help:helpView,orgs:()=>releaseCard()+idpOriginsCard()+orgsView()};
   let navHtml="",sideHtml="";
   if(!orgId){
     navHtml=`<nav>${ts.map(t=>`<button class="${tab===t.k?"on":""}" onclick="goTab('${t.k}')">${t.l}</button>`).join("")}</nav>`;
@@ -1044,10 +1054,10 @@ function permEditorCard(){
     if(k==="cCostCentre"||k==="cTenders")return canViewConstructionCosts(u);
     if(k==="cApprovals")return canAccessApprovals(u);
     if(k==="reports"||k==="setup")return ["manager","proj_mgr","accountant","purchase_mgr"].includes(u.role);
-    if(u.role==="contractor")return ["cProjects","cBoq","help"].includes(k);
+    if(u.role==="contractor")return ["cProjects","cBoq","cProgress","help"].includes(k);
     if(u.role==="builder_sales")return ["cProjects","parties","quotes","help"].includes(k);
-    if(u.role==="site_supv")return ["cProjects","cBoq","cMaterials","items","whs","help"].includes(k);
-    if(u.role==="site_eng")return ["cProjects","cBoq","cMaterials","items","whs","stock","challans","help"].includes(k);
+    if(u.role==="site_supv")return ["cProjects","cBoq","cProgress","cMaterials","items","whs","help"].includes(k);
+    if(u.role==="site_eng")return ["cProjects","cBoq","cProgress","cMaterials","items","whs","stock","challans","help"].includes(k);
     if(u.role==="storekeeper")return ["cProjects","cBoq","cMaterials","items","whs","stock","challans","purchases","help"].includes(k);
     return true;
   };
@@ -3479,7 +3489,8 @@ const BACKUP_ALL_COLLECTIONS=[
   "expenses","subscription","subscription_history","subscription_payments","subscription_invoices","payment_requests","usage",
   "c_projects","c_project_financials","c_sites","c_milestones","c_approvals",
   "c_boq_headers","c_boq_items","c_boq_rates","c_variation_orders","c_tenders",
-  "c_material_requisitions","c_boq_norms","c_material_reconciliations"
+  "c_material_requisitions","c_boq_norms","c_material_reconciliations",
+  "c_dpr_entries","c_mb_entries"
 ];
 const BACKUP_ALL_SETTINGS=[
   "settings/company","settings/itemLabels","settings/compliance","settings/ewayConfig","settings/backupStatus","settings/bankRecon","settings/constructionApprovals"
@@ -5949,7 +5960,7 @@ window.saveStateThreshold=async()=>{
 const MENU_GROUPS=[
   {k:"masters",l:"Masters",items:[
     {tab:"items",l:"Items"},{tab:"products",l:"Products (Kits)"},{tab:"parties",l:"Parties"},
-    {tab:"cProjects",l:"Projects & Sites (Construction)"},{tab:"cBoq",l:"BOQ, Estimation & VOs"},{tab:"cTenders",l:"Tenders & Quotations"},{tab:"whs",l:"Warehouses"},{tab:"compliance",l:"Compliance (GST)"},{tab:"offers",l:"Offers & Discounts"}
+    {tab:"cProjects",l:"Projects & Sites (Construction)"},{tab:"cBoq",l:"BOQ, Estimation & VOs"},{tab:"cProgress",l:"DPR & Measurement Book"},{tab:"cTenders",l:"Tenders & Quotations"},{tab:"whs",l:"Warehouses"},{tab:"compliance",l:"Compliance (GST)"},{tab:"offers",l:"Offers & Discounts"}
   ]},
   {k:"sales",l:"Sales & Dispatch",items:[
     {tab:"quotes",l:"Quotations"},{tab:"challans",l:"Delivery Challans"},{tab:"bills",l:"GST Bills & Notes"},
@@ -7392,6 +7403,8 @@ window.startDemoMode=()=>{
   stock=[...stock,...demoB3.demoStock];
   stockBalances={...stockBalances,...demoB3.demoBalances};
   cMatReqs=demoB3.cMatReqs;cBoqNorms=demoB3.cBoqNorms;cMatRecons=demoB3.cMatRecons;
+  const demoB4=buildDemoDprMbData(Date.now());
+  cDprEntries=demoB4.cDprEntries;cMbEntries=demoB4.cMbEntries;
   whs=[...whs,...demoC.siteWarehouses];
   expenses=[...expenses,...demoC.demoExpenses];
   orgSub=createTrialSubscription("DEMO_ORG","enterprise",Date.now(),14,[]);
@@ -7929,7 +7942,7 @@ window.toggleSidebarGroup=k=>{
 window.switchDemoRole=role=>{
   if(!demoMode||!me)return;
   me={...me,role,assignedProjects:["CP_DEMO_1"]};
-  tab=has("construction")&&["cProjects","cBoq","cTenders","cMaterials","cApprovals","cCostCentre"].includes(tab)?tab:"cProjects";
+  tab=has("construction")&&["cProjects","cBoq","cProgress","cTenders","cMaterials","cApprovals","cCostCentre"].includes(tab)?tab:"cProjects";
   say(`Demo Mode switched to ${ROLES[role]||role} workspace.`);
 };
 function txRefBanner(){
@@ -10018,7 +10031,7 @@ function cProjectsView(){
       <div class="row" style="margin:0 0 10px;justify-content:space-between">
         <div><h2 style="margin:0">${esc(activePrj.code)} — ${esc(activePrj.name)}</h2>
         <p class="mut" style="margin:4px 0 0">${esc(activePrj.projectType)} · ${esc(activePrj.location||"-")} · Cost Centre: <b>${esc(activePrj.costCentreCode)}</b></p></div>
-        <div class="row" style="margin:0"><span class="badge ${activePrj.status==="active"?"ok":"w"}">${esc(activePrj.status)}</span><button class="b s" onclick="openProjectBoq('${esc(activePrj.id)}')">BOQ &amp; VOs</button><button class="b s" onclick="openProjectMaterials('${esc(activePrj.id)}')">Site Materials</button>${canFin?`<button class="b s" onclick="openProjectTenders('${esc(activePrj.id)}')">Tenders</button>`:""}<button class="b s" onclick="cProjSel='';draw()">← All Projects</button></div>
+        <div class="row" style="margin:0"><span class="badge ${activePrj.status==="active"?"ok":"w"}">${esc(activePrj.status)}</span><button class="b s" onclick="openProjectBoq('${esc(activePrj.id)}')">BOQ &amp; VOs</button><button class="b s" onclick="openProjectMaterials('${esc(activePrj.id)}')">Site Materials</button><button class="b s" onclick="openProjectProgress('${esc(activePrj.id)}')">DPR &amp; MB</button>${canFin?`<button class="b s" onclick="openProjectTenders('${esc(activePrj.id)}')">Tenders</button>`:""}<button class="b s" onclick="cProjSel='';draw()">← All Projects</button></div>
       </div>
       <div class="kpi-grid">
         <div><div class="mut">Overall Progress</div><div style="font-size:20px;font-weight:700">${prog.overallPct}%</div><div class="mut">${prog.completedCount}/${prog.totalCount} milestones done${prog.delayedCount?` · <span class="pay">${prog.delayedCount} delayed</span>`:""}</div></div>
@@ -11950,6 +11963,664 @@ window.exportReconCsv=(projectId,siteId)=>{
   csvDownload(`BuildFlow_MaterialRecon_${prj.code}_${site.code||"SITE"}_${today()}.csv`,
     ["Item Code","Material","Unit","Receipts","Returns Out","Wastage/Damage","Book Closing","Physical Closing","Shortage","Actual Consumed","BOQ Theoretical","Variance","Wastage %","Tolerance %","Status"],
     recon.lines.map(l=>[l.itemCode,l.itemName,l.unit,l.receiptsQty,l.returnsOutQty,l.wastageDamageQty,l.bookClosingQty,l.physicalClosingQty,l.shortageQty,l.actualConsumedQty,l.theoreticalQty,l.varianceQty,l.wastagePct,l.tolerancePct,l.status]));
+};
+
+
+/*PURE_BF4-BEGIN*/
+/* ---------- BUILDFLOW-ERP BUILD 4 CORE: DAILY PROGRESS REPORTS (DPR), DIGITAL MEASUREMENT BOOK (MB) & STAGE VERIFICATION (pure, tested in tests/test_build4_dpr_mb.js) ---------- */
+const DPR_CREATE_ROLES=["admin","proj_mgr","site_eng","site_supv","manager"];
+const DPR_VERIFY_ROLES=["admin","proj_mgr","site_eng","manager"];
+const MB_CREATE_ROLES=["admin","proj_mgr","site_eng","manager"];
+const MB_APPROVE_ROLES=["admin","proj_mgr","manager"];
+const MB_STAGES=["Substructure","Superstructure","Masonry & Plaster","Waterproofing","MEP & Services","Flooring & Finishing","External Works","Handover"];
+const MB_MAX_THUMB_CHARS=85000;
+
+function canCreateDpr(u){
+  if(!u)return false;
+  if(u.super)return true;
+  return DPR_CREATE_ROLES.includes(u.role);
+}
+function canVerifyDpr(u){
+  if(!u)return false;
+  if(u.super)return true;
+  return DPR_VERIFY_ROLES.includes(u.role);
+}
+function canCreateMb(u){
+  if(!u)return false;
+  if(u.super)return true;
+  return MB_CREATE_ROLES.includes(u.role);
+}
+function canApproveMb(u){
+  if(!u)return false;
+  if(u.super)return true;
+  return MB_APPROVE_ROLES.includes(u.role);
+}
+
+function computeMbQuantity(dims){
+  const d=dims||{};
+  const sign=d.isDeduction?-1:1;
+  const direct=d.qtyOverride!==undefined&&d.qtyOverride!==""&&d.qtyOverride!==null?Number(d.qtyOverride):null;
+  if(direct!==null){
+    if(!(direct>0))throw new Error("Override quantity must be greater than zero.");
+    return round2(sign*direct);
+  }
+  const nos=Number(d.nos||0);
+  const length=d.length!==undefined&&d.length!==""&&d.length!==null?Number(d.length):1;
+  const breadth=d.breadth!==undefined&&d.breadth!==""&&d.breadth!==null?Number(d.breadth):1;
+  const height=d.height!==undefined&&d.height!==""&&d.height!==null?Number(d.height):1;
+  if(!(nos>0))throw new Error("Nos (count) must be greater than zero.");
+  if(!(length>0)||!(breadth>0)||!(height>0))throw new Error("Dimensions (L, B, H) must be greater than zero (leave blank or 1 if not applicable).");
+  const raw=nos*length*breadth*height;
+  return round2(sign*raw);
+}
+
+function sanitizeDocAttachment(docUrl,thumbDataUrl){
+  const url=String(docUrl||"").trim();
+  if(url&&!/^https?:\/\//i.test(url))throw new Error("Supporting document/photo link must start with http:// or https:// (e.g. Google Drive share link).");
+  const thumb=String(thumbDataUrl||"").trim();
+  if(thumb&&!thumb.startsWith("data:image/"))throw new Error("Invalid photo thumbnail data.");
+  if(thumb.length>MB_MAX_THUMB_CHARS)throw new Error("Photo thumbnail exceeds 80 KB Spark free-tier limit. Please compress or use a Google Drive link.");
+  return {docUrl:url.slice(0,500),photoThumb:thumb};
+}
+
+function buildDprEntryDoc(input,project,site,boqItem,milestone,maker,nowMs){
+  if(!maker||!maker.uid)throw new Error("Authenticated supervisor/engineer is required.");
+  if(!project||!project.id)throw new Error("Valid construction project is required.");
+  if(!site||!site.id)throw new Error("Valid construction site is required.");
+  const inp=input||{};
+  const date=String(inp.date||"").trim();
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date))throw new Error("Valid DPR date (YYYY-MM-DD) is required.");
+  const activity=String(inp.activity||"").trim();
+  if(!activity||activity.length<3)throw new Error("Activity description must be at least 3 characters.");
+  const qtyDone=round2(Number(inp.qtyDone));
+  if(!(qtyDone>0))throw new Error("Quantity executed today must be greater than zero.");
+  const labourCount=Math.max(0,Math.floor(Number(inp.labourCount)||0));
+  const att=sanitizeDocAttachment(inp.docUrl,inp.photoThumb);
+  const ts=nowMs||Date.now();
+  return {
+    cProjectId:project.id,
+    projectCode:project.code,
+    cSiteId:site.id,
+    siteName:site.name,
+    date,
+    boqItemId:boqItem?boqItem.id:"",
+    boqItemCode:boqItem?boqItem.itemCode:"",
+    unit:boqItem?boqItem.unit:String(inp.unit||"nos"),
+    milestoneId:milestone?milestone.id:"",
+    milestoneTitle:milestone?milestone.title:"",
+    stage:MB_STAGES.includes(inp.stage)?inp.stage:MB_STAGES[1],
+    zone:String(inp.zone||"").trim().slice(0,120),
+    activity:activity.slice(0,300),
+    qtyDone,
+    labourCount,
+    weather:String(inp.weather||"Clear").trim().slice(0,40),
+    remarks:String(inp.remarks||"").trim().slice(0,300),
+    docUrl:att.docUrl,
+    photoThumb:att.photoThumb,
+    status:"submitted",
+    makerUid:maker.uid,
+    makerName:String(maker.name||""),
+    makerRole:String(maker.role||""),
+    verifiedBy:"",
+    verifiedUid:null,
+    verifiedAt:null,
+    createdAt:ts,
+    updatedAt:ts
+  };
+}
+
+function evaluateDprVerification(dpr,actor,nowMs){
+  if(!dpr)throw new Error("DPR entry not found.");
+  if(dpr.status!=="submitted")throw new Error("DPR is already "+dpr.status+".");
+  if(!actor||!actor.uid)throw new Error("Authenticated verifier is required.");
+  if(!canVerifyDpr(actor))throw new Error("Only Admin, Project Manager, or Site Engineer can verify DPR entries.");
+  if(dpr.makerUid===actor.uid)throw new Error("Maker-checker violation: you cannot verify your own DPR.");
+  const ts=nowMs||Date.now();
+  return {status:"verified",verifiedBy:String(actor.name||""),verifiedUid:actor.uid,verifiedAt:ts,updatedAt:ts};
+}
+
+function buildMbEntryDoc(input,project,site,boqItem,maker,existingMbList,nowMs){
+  if(!maker||!maker.uid)throw new Error("Authenticated site engineer/PM is required.");
+  if(!project||!project.id)throw new Error("Valid construction project is required.");
+  if(!site||!site.id)throw new Error("Valid construction site is required.");
+  if(!boqItem||!boqItem.id)throw new Error("Select a valid BOQ item to measure.");
+  const inp=input||{};
+  const date=String(inp.date||"").trim();
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date))throw new Error("Valid measurement date (YYYY-MM-DD) is required.");
+  const locationDesc=String(inp.locationDesc||"").trim();
+  if(!locationDesc||locationDesc.length<3)throw new Error("Measurement location / structural grid description is required.");
+  const executedQty=computeMbQuantity({
+    nos:inp.nos,length:inp.length,breadth:inp.breadth,height:inp.height,
+    qtyOverride:inp.qtyOverride,isDeduction:!!inp.isDeduction
+  });
+  const att=sanitizeDocAttachment(inp.docUrl,inp.photoThumb);
+  const ts=nowMs||Date.now();
+  const sameProj=(existingMbList||[]).filter(m=>m&&m.cProjectId===project.id);
+  const entryNo=String(inp.entryNo||(`MB-${String(sameProj.length+1).padStart(4,"0")}`)).trim().toUpperCase();
+  const status=inp.asDraft?"draft":"submitted";
+
+  // Check BOQ ceiling proactively on non-deduction positive measurements (hard guard also enforced at approval!)
+  const allowed=Number(boqItem.totalAllowedQty)||0;
+  const alreadyExec=Number(boqItem.executedQty)||0;
+  if(executedQty>0&&round2(alreadyExec+executedQty)>allowed+0.001){
+    throw new Error(`BOQ overrun blocked: ${boqItem.itemCode} already has ${alreadyExec} ${boqItem.unit} executed; adding ${executedQty} exceeds allowed ${allowed} ${boqItem.unit}. Raise & approve a Variation Order first.`);
+  }
+  if(executedQty<0&&round2(alreadyExec+executedQty)<0){
+    throw new Error(`Deduction (${executedQty}) cannot reduce executed quantity below zero (current ${alreadyExec}).`);
+  }
+
+  return {
+    cProjectId:project.id,
+    projectCode:project.code,
+    cSiteId:site.id,
+    siteName:site.name,
+    boqId:boqItem.boqId,
+    boqItemId:boqItem.id,
+    boqItemCode:boqItem.itemCode,
+    boqDescription:String(boqItem.description||"").slice(0,160),
+    unit:boqItem.unit||"cum",
+    mbBookNo:String(inp.mbBookNo||"MB-01").trim().toUpperCase(),
+    entryNo,
+    date,
+    stage:MB_STAGES.includes(inp.stage)?inp.stage:MB_STAGES[1],
+    locationDesc:locationDesc.slice(0,200),
+    workOrderRef:String(inp.workOrderRef||"").trim().toUpperCase(),
+    dimensions:{
+      nos:Number(inp.nos||0),
+      length:inp.length!==undefined&&inp.length!==""?Number(inp.length):1,
+      breadth:inp.breadth!==undefined&&inp.breadth!==""?Number(inp.breadth):1,
+      height:inp.height!==undefined&&inp.height!==""?Number(inp.height):1,
+      qtyOverride:inp.qtyOverride!==undefined&&inp.qtyOverride!==""?Number(inp.qtyOverride):null,
+      isDeduction:!!inp.isDeduction
+    },
+    executedQty,
+    remarks:String(inp.remarks||"").trim().slice(0,300),
+    docUrl:att.docUrl,
+    photoThumb:att.photoThumb,
+    status,
+    boqSynced:false,
+    clientRaBillId:null,
+    contractorRaBillId:null,
+    makerUid:maker.uid,
+    makerName:String(maker.name||""),
+    makerRole:String(maker.role||""),
+    verifiedBy:"",
+    verifiedUid:null,
+    verifiedAt:null,
+    approvedBy:"",
+    approvedUid:null,
+    approvedAt:null,
+    decisionReason:"",
+    createdAt:ts,
+    updatedAt:ts
+  };
+}
+
+function evaluateMbDecision(mb,boqItem,actor,decision,reason,nowMs){
+  if(!mb||typeof mb!=="object")throw new Error("Measurement Book entry not found.");
+  if(!actor||!actor.uid)throw new Error("Authenticated checker is required.");
+  if(mb.status==="approved"||mb.status==="locked"||mb.status==="rejected"){
+    throw new Error(`Measurement ${mb.entryNo} is already finalized (${mb.status}) and immutable.`);
+  }
+  if(mb.status==="draft"&&decision!=="submitted"){
+    throw new Error("Submit draft measurement before verification or approval.");
+  }
+  const ts=nowMs||Date.now();
+  if(decision==="submitted"){
+    if(mb.makerUid!==actor.uid)throw new Error("Only the maker can submit their own draft measurement.");
+    return {mbPatch:{status:"submitted",updatedAt:ts},boqNextExecutedQty:null};
+  }
+  if(mb.makerUid===actor.uid){
+    throw new Error("Maker-checker violation: maker cannot verify, approve, or reject their own Measurement Book entry.");
+  }
+  if(decision==="verified"){
+    if(!canVerifyDpr(actor))throw new Error("Only Site Engineer, Project Manager, or Admin can verify measurements.");
+    if(mb.status!=="submitted")throw new Error("Only submitted measurements can be verified.");
+    return {mbPatch:{status:"verified",verifiedBy:String(actor.name||""),verifiedUid:actor.uid,verifiedAt:ts,updatedAt:ts},boqNextExecutedQty:null};
+  }
+  if(decision==="rejected"){
+    if(!canApproveMb(actor))throw new Error("Only Project Manager or Admin can reject measurements.");
+    const cleanReason=String(reason||"").trim();
+    if(!cleanReason)throw new Error("A rejection reason is mandatory.");
+    return {mbPatch:{status:"rejected",approvedBy:String(actor.name||""),approvedUid:actor.uid,approvedAt:ts,decisionReason:cleanReason,updatedAt:ts},boqNextExecutedQty:null};
+  }
+  if(decision==="approved"){
+    if(!canApproveMb(actor))throw new Error("Only Project Manager or Organisation Admin can approve Measurement Book entries.");
+    if(mb.boqSynced)throw new Error("Measurement has already been synced to BOQ executed quantity.");
+    if(!boqItem)throw new Error("Linked BOQ item not found.");
+    const nextExec=round2((Number(boqItem.executedQty)||0)+(Number(mb.executedQty)||0));
+    const allowed=Number(boqItem.totalAllowedQty)||0;
+    if(nextExec>allowed+0.001){
+      throw new Error(`BOQ overrun blocked at approval: ${boqItem.itemCode} would reach ${nextExec} ${boqItem.unit}, exceeding allowed ${allowed} ${boqItem.unit}. Approve a Variation Order first.`);
+    }
+    if(nextExec<0){
+      throw new Error(`Measurement deduction would make BOQ executed quantity negative (${nextExec}).`);
+    }
+    return {
+      mbPatch:{
+        status:"approved",
+        boqSynced:true,
+        approvedBy:String(actor.name||""),
+        approvedUid:actor.uid,
+        approvedAt:ts,
+        decisionReason:String(reason||"").trim()||"Approved & verified on site",
+        updatedAt:ts
+      },
+      boqNextExecutedQty:nextExec
+    };
+  }
+  throw new Error("Unsupported MB decision: "+decision);
+}
+
+function computeBoqExecutionDashboard(projectId,boqItemsList,mbList,dprList,milestonesList,todayIso){
+  const pBoq=(boqItemsList||[]).filter(b=>b&&b.cProjectId===projectId&&b.active!==false);
+  const pMb=(mbList||[]).filter(m=>m&&m.cProjectId===projectId);
+  const pDpr=(dprList||[]).filter(d=>d&&d.cProjectId===projectId);
+  const pMs=(milestonesList||[]).filter(m=>m&&m.cProjectId===projectId);
+  const msSummary=computeProjectProgress(pMs,todayIso);
+
+  const rows=pBoq.map(b=>{
+    const mbs=pMb.filter(m=>m.boqItemId===b.id);
+    const approvedMbQty=round2(mbs.filter(m=>m.status==="approved"||m.status==="locked").reduce((a,m)=>a+(Number(m.executedQty)||0),0));
+    const pendingMbQty=round2(mbs.filter(m=>m.status==="submitted"||m.status==="verified").reduce((a,m)=>a+(Number(m.executedQty)||0),0));
+    const unbilledApprovedQty=round2(mbs.filter(m=>(m.status==="approved")&&!m.clientRaBillId).reduce((a,m)=>a+(Number(m.executedQty)||0),0));
+    const dprLoggedQty=round2(pDpr.filter(d=>d.boqItemId===b.id).reduce((a,d)=>a+(Number(d.qtyDone)||0),0));
+    const allowed=Number(b.totalAllowedQty)||0;
+    const execQty=Number(b.executedQty)||0;
+    const balanceQty=round2(Math.max(0,allowed-execQty));
+    const execPct=allowed>0?Math.round((execQty/allowed)*1000)/10:0;
+    return {
+      boqItemId:b.id,
+      itemCode:b.itemCode,
+      description:b.description,
+      unit:b.unit,
+      allowedQty:allowed,
+      executedQty:execQty,
+      approvedMbQty,
+      pendingMbQty,
+      unbilledApprovedQty,
+      dprLoggedQty,
+      balanceQty,
+      execPct
+    };
+  });
+
+  const totalPendingMbCount=pMb.filter(m=>m.status==="submitted"||m.status==="verified").length;
+  const totalApprovedMbCount=pMb.filter(m=>m.status==="approved"||m.status==="locked").length;
+  const totalDprCount=pDpr.length;
+  return {rows,msSummary,totalPendingMbCount,totalApprovedMbCount,totalDprCount};
+}
+
+function buildDemoDprMbData(nowMs){
+  const t=nowMs||Date.now();
+  const cDprEntries=[
+    {id:"DPR_DEMO_1",cProjectId:"CP_DEMO_1",projectCode:"PRJ-26-01",cSiteId:"CS_DEMO_1",siteName:"Tower A Site Store",date:"2026-12-03",boqItemId:"BOQI_2",boqItemCode:"BOQ-02",unit:"cum",milestoneId:"CM_2",milestoneTitle:"Podium & 1st–5th Floor RCC Slabs",stage:"Superstructure",zone:"Tower A — 5th Floor East Wing Slab",activity:"M30 RMC Pouring with Boom Pump & Vibrator Compaction",qtyDone:42,labourCount:28,weather:"Clear",remarks:"Cube samples #14-16 taken for 28-day strength test",docUrl:"",photoThumb:"",status:"verified",makerUid:"u_demo_supv",makerName:"Manoj (Supervisor)",makerRole:"site_supv",verifiedBy:"Karthik (Site Eng)",verifiedUid:"u_demo_eng",verifiedAt:t-86400000*2,createdAt:t-86400000*2,updatedAt:t-86400000*2},
+    {id:"DPR_DEMO_2",cProjectId:"CP_DEMO_1",projectCode:"PRJ-26-01",cSiteId:"CS_DEMO_1",siteName:"Tower A Site Store",date:"2026-12-04",boqItemId:"BOQI_4",boqItemCode:"BOQ-04",unit:"sqm",milestoneId:"CM_3",milestoneTitle:"Blockwork, Plumbing & Electrical Conduits",stage:"Masonry & Plaster",zone:"Tower A — 2nd Floor Flats 201–204",activity:"200mm AAC Blockwork with Polymer Adhesive Mortar",qtyDone:115,labourCount:18,weather:"Cloudy",remarks:"Plumb and line-level checked",docUrl:"",photoThumb:"",status:"submitted",makerUid:"u_demo_supv",makerName:"Manoj (Supervisor)",makerRole:"site_supv",verifiedBy:"",verifiedUid:null,verifiedAt:null,createdAt:t-86400000*1,updatedAt:t-86400000*1},
+    {id:"DPR_DEMO_3",cProjectId:"CP_DEMO_1",projectCode:"PRJ-26-01",cSiteId:"CS_DEMO_1",siteName:"Tower A Site Store",date:"2026-12-05",boqItemId:"BOQI_3",boqItemCode:"BOQ-03",unit:"MT",milestoneId:"CM_2",milestoneTitle:"Podium & 1st–5th Floor RCC Slabs",stage:"Superstructure",zone:"Tower A — 6th Floor Columns Grid A1–D6",activity:"Fe550D TMT Cutting, Bending & Column Stirrup Tying",qtyDone:6.5,labourCount:22,weather:"Clear",remarks:"Awaiting structural consultant reinforcement check",docUrl:"",photoThumb:"",status:"submitted",makerUid:"u_demo_eng",makerName:"Karthik (Site Eng)",makerRole:"site_eng",verifiedBy:"",verifiedUid:null,verifiedAt:null,createdAt:t-3600000*4,updatedAt:t-3600000*4}
+  ];
+  const cMbEntries=[
+    {id:"MB_DEMO_1",cProjectId:"CP_DEMO_1",projectCode:"PRJ-26-01",cSiteId:"CS_DEMO_1",siteName:"Tower A Site Store",boqId:"BOQ_DEMO_1",boqItemId:"BOQI_2",boqItemCode:"BOQ-02",boqDescription:"M30 Grade Ready-Mix Concrete for Footings & Slabs",unit:"cum",mbBookNo:"MB-01",entryNo:"MB-0001",date:"2026-11-18",stage:"Superstructure",locationDesc:"Tower A — 4th Floor Full Slab (Grid A-F)",workOrderRef:"WO-TND-RMC-01",dimensions:{nos:1,length:32,breadth:18,height:0.15,qtyOverride:null,isDeduction:false},executedQty:86.4,remarks:"RMC batch slips verified",docUrl:"",photoThumb:"",status:"approved",boqSynced:true,clientRaBillId:null,contractorRaBillId:null,makerUid:"u_demo_eng",makerName:"Karthik (Site Eng)",makerRole:"site_eng",verifiedBy:"Karthik (Site Eng)",verifiedUid:"u_demo_eng",verifiedAt:t-86400000*16,approvedBy:"Arjun Verma (PM)",approvedUid:"u_demo_pm",approvedAt:t-86400000*15,decisionReason:"Verified against pour card",createdAt:t-86400000*17,updatedAt:t-86400000*15},
+    {id:"MB_DEMO_2",cProjectId:"CP_DEMO_1",projectCode:"PRJ-26-01",cSiteId:"CS_DEMO_1",siteName:"Tower A Site Store",boqId:"BOQ_DEMO_1",boqItemId:"BOQI_4",boqItemCode:"BOQ-04",boqDescription:"200mm AAC Block Masonry with Polymer Mortar",unit:"sqm",mbBookNo:"MB-01",entryNo:"MB-0002",date:"2026-11-26",stage:"Masonry & Plaster",locationDesc:"Tower A — 1st Floor External & Partition Walls",workOrderRef:"WO-MAS-01",dimensions:{nos:12,length:6.5,breadth:1,height:3.0,qtyOverride:null,isDeduction:false},executedQty:234,remarks:"Gross wall area before opening deductions",docUrl:"",photoThumb:"",status:"approved",boqSynced:true,clientRaBillId:null,contractorRaBillId:null,makerUid:"u_demo_eng",makerName:"Karthik (Site Eng)",makerRole:"site_eng",verifiedBy:"Karthik (Site Eng)",verifiedUid:"u_demo_eng",verifiedAt:t-86400000*9,approvedBy:"Arjun Verma (PM)",approvedUid:"u_demo_pm",approvedAt:t-86400000*8,decisionReason:"Jointly measured",createdAt:t-86400000*10,updatedAt:t-86400000*8},
+    {id:"MB_DEMO_3",cProjectId:"CP_DEMO_1",projectCode:"PRJ-26-01",cSiteId:"CS_DEMO_1",siteName:"Tower A Site Store",boqId:"BOQ_DEMO_1",boqItemId:"BOQI_4",boqItemCode:"BOQ-04",boqDescription:"200mm AAC Block Masonry with Polymer Mortar",unit:"sqm",mbBookNo:"MB-01",entryNo:"MB-0003",date:"2026-11-26",stage:"Masonry & Plaster",locationDesc:"Deduction — 1st Floor Window & Door Cutouts (10 openings)",workOrderRef:"WO-MAS-01",dimensions:{nos:10,length:1.5,breadth:1,height:1.2,qtyOverride:null,isDeduction:true},executedQty:-18,remarks:"Standard opening deduction per IS 1200",docUrl:"",photoThumb:"",status:"approved",boqSynced:true,clientRaBillId:null,contractorRaBillId:null,makerUid:"u_demo_eng",makerName:"Karthik (Site Eng)",makerRole:"site_eng",verifiedBy:"Karthik (Site Eng)",verifiedUid:"u_demo_eng",verifiedAt:t-86400000*9,approvedBy:"Arjun Verma (PM)",approvedUid:"u_demo_pm",approvedAt:t-86400000*8,decisionReason:"IS 1200 deduction verified",createdAt:t-86400000*10,updatedAt:t-86400000*8},
+    {id:"MB_DEMO_4",cProjectId:"CP_DEMO_1",projectCode:"PRJ-26-01",cSiteId:"CS_DEMO_1",siteName:"Tower A Site Store",boqId:"BOQ_DEMO_1",boqItemId:"BOQI_2",boqItemCode:"BOQ-02",boqDescription:"M30 Grade Ready-Mix Concrete for Footings & Slabs",unit:"cum",mbBookNo:"MB-01",entryNo:"MB-0004",date:"2026-12-04",stage:"Superstructure",locationDesc:"Tower A — 5th Floor East Wing Slab Pour",workOrderRef:"WO-TND-RMC-01",dimensions:{nos:1,length:28,breadth:10,height:0.15,qtyOverride:null,isDeduction:false},executedQty:42,remarks:"Ready for PM/Consultant approval (syncs to BOQ on approval)",docUrl:"",photoThumb:"",status:"verified",boqSynced:false,clientRaBillId:null,contractorRaBillId:null,makerUid:"u_demo_eng",makerName:"Karthik (Site Eng)",makerRole:"site_eng",verifiedBy:"Karthik (Site Eng)",verifiedUid:"u_demo_eng",verifiedAt:t-3600000*6,approvedBy:"",approvedUid:null,approvedAt:null,decisionReason:"",createdAt:t-86400000*1,updatedAt:t-3600000*6}
+  ];
+  return {cDprEntries,cMbEntries};
+}
+/*PURE_BF4-END*/
+
+/* ---------- BUILD 4 UI: DPR, DIGITAL MEASUREMENT BOOK (MB), LOCAL DRAFTS & BOQ PROGRESS ---------- */
+const DPR_LOCAL_DRAFT_KEY="bf:dpr_local_drafts";
+function loadLocalDprDrafts(){
+  try{const raw=localStorage.getItem(DPR_LOCAL_DRAFT_KEY);return raw?JSON.parse(raw):[]}catch(e){return []}
+}
+function saveLocalDprDrafts(list){
+  try{localStorage.setItem(DPR_LOCAL_DRAFT_KEY,JSON.stringify((list||[]).slice(0,25)))}catch(e){}
+}
+
+window.openProjectProgress=pid=>{cProgProjSel=pid;cProgSiteSel="";cProgSub="dpr";goTab("cProgress")};
+
+window.pickProgressPhoto=(target,file)=>{
+  if(!file)return;
+  const r=new FileReader();
+  r.onload=()=>{
+    const img=new Image();
+    img.onload=()=>{
+      const maxDim=480,sc=Math.min(1,maxDim/Math.max(img.width,img.height));
+      const c=document.createElement("canvas");
+      c.width=Math.max(1,Math.round(img.width*sc));
+      c.height=Math.max(1,Math.round(img.height*sc));
+      c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+      const dataUrl=c.toDataURL("image/jpeg",0.55);
+      if(dataUrl.length>MB_MAX_THUMB_CHARS)return say("Compressed photo still exceeds 80 KB limit. Upload full photo to Google Drive and paste its share link instead.",true);
+      if(target==="mb")cMbPhotoDraft=dataUrl;else cDprPhotoDraft=dataUrl;
+      draw();
+    };
+    img.src=r.result;
+  };
+  r.readAsDataURL(file);
+};
+
+function cProgressView(){
+  if(!has("construction"))return `<div class="card"><h2>Construction Management Not Enabled</h2><p class="mut">Enable the <b>Construction Management</b> module to use Daily Progress Reports and Digital Measurement Book.</p></div>`;
+  const visProjs=visibleConstructionProjects(me,cProjects);
+  if(!visProjs.length)return `<div class="card"><h2>DPR &amp; Digital Measurement Book</h2><p class="mut">No construction projects assigned or created yet.</p></div>`;
+  if(!cProgProjSel||!visProjs.some(p=>p.id===cProgProjSel))cProgProjSel=visProjs[0].id;
+  const prj=visProjs.find(p=>p.id===cProgProjSel);
+  const pSites=(cSites||[]).filter(s=>s.cProjectId===prj.id);
+  if(!cProgSiteSel||!pSites.some(s=>s.id===cProgSiteSel))cProgSiteSel=pSites[0]?pSites[0].id:"";
+  const site=pSites.find(s=>s.id===cProgSiteSel)||null;
+  const pBoqItems=(cBoqItems||[]).filter(b=>b.cProjectId===prj.id&&b.active!==false);
+  const pMs=(cMilestones||[]).filter(m=>m.cProjectId===prj.id);
+  const pDprs=(cDprEntries||[]).filter(d=>d.cProjectId===prj.id&&(!site||d.cSiteId===site.id));
+  const pMbs=(cMbEntries||[]).filter(m=>m.cProjectId===prj.id&&(!site||m.cSiteId===site.id));
+  const pendingMbCount=pMbs.filter(m=>m.status==="submitted"||m.status==="verified").length;
+  const localDrafts=loadLocalDprDrafts().filter(d=>d.cProjectId===prj.id);
+
+  const hdr=`<div class="card">
+    <div class="row" style="margin:0 0 8px;justify-content:space-between;align-items:center">
+      <div><h2 style="margin:0">Work Progress &amp; Digital Measurement Book (MB)</h2>
+      <p class="mut" style="margin:4px 0 0">Verified Measurement Book entries atomically update BOQ executed quantities and feed directly into Build 5 Client &amp; Contractor RA Billing.</p></div>
+      <div class="row" style="margin:0;gap:6px">
+        <button class="b ${cProgSub==="dpr"?"":"s"}" style="padding:6px 10px;min-height:36px" onclick="cProgSub='dpr';draw()">Daily Progress (${pDprs.length})${localDrafts.length?` <span class="badge w">${localDrafts.length} local</span>`:""}</button>
+        <button class="b ${cProgSub==="mb"?"":"s"}" style="padding:6px 10px;min-height:36px" onclick="cProgSub='mb';draw()">Measurement Book ${pendingMbCount?`<span class="badge w">${pendingMbCount} pending</span>`:`(${pMbs.length})`}</button>
+        <button class="b ${cProgSub==="boq"?"":"s"}" style="padding:6px 10px;min-height:36px" onclick="cProgSub='boq';draw()">BOQ &amp; Schedule Progress</button>
+      </div>
+    </div>
+    <div class="g">
+      <div><label>Construction Project</label><select onchange="cProgProjSel=this.value;cProgSiteSel='';draw()">${visProjs.map(p=>`<option value="${esc(p.id)}" ${p.id===prj.id?"selected":""}>${esc(p.code)} — ${esc(p.name)}</option>`).join("")}</select></div>
+      <div><label>Construction Site</label><select onchange="cProgSiteSel=this.value;draw()">${pSites.length?pSites.map(s=>`<option value="${esc(s.id)}" ${s.id===cProgSiteSel?"selected":""}>${esc(s.code)} — ${esc(s.name)}</option>`).join(""):`<option value="">No sites linked yet</option>`}</select></div>
+    </div>
+  </div>`;
+
+  if(!site){
+    return hdr+`<div class="card"><div class="empty-st">Add a construction site under <b>Projects &amp; Sites</b> before logging DPR or Measurement Book entries.</div></div>`;
+  }
+
+  // SUBVIEW 1: DAILY PROGRESS REPORTS (DPR) + UNSYNCED LOCAL DRAFT SUPPORT
+  if(cProgSub==="dpr"){
+    return hdr+(localDrafts.length?`<div class="card" style="border-left:5px solid var(--pay)"><h2>Unsynced Local Drafts on This Device (${localDrafts.length})</h2>
+      <p class="mut">Saved locally in this browser when site signal is weak. These are <b>NOT</b> yet in Firestore — tap <b>Sync Online</b> once connected.</p>
+      <div class="tw"><table><tr><th>Date</th><th>Zone &amp; Activity</th><th>Qty / Labour</th><th>Actions</th></tr>
+      ${localDrafts.map((d,idx)=>`<tr><td>${dfmt(d.date)}</td><td style="white-space:normal"><b>${esc(d.zone||"-")}</b><div class="mut">${esc(d.activity)}</div></td><td>${fmt(d.qtyDone)} · ${d.labourCount||0} workers</td><td><button class="b" style="padding:4px 9px;min-height:32px;font-size:12px" onclick="syncLocalDprDraft(${idx},'${esc(prj.id)}')">Sync Online</button> <button class="b d" style="padding:4px 9px;min-height:32px;font-size:12px" onclick="deleteLocalDprDraft(${idx},'${esc(prj.id)}')">Discard</button></td></tr>`).join("")}
+      </table></div></div>`:"")+
+    (canCreateDpr(me)?`<div class="card"><h2>Log Daily Site Progress Report (DPR)</h2>
+      <div class="g">
+        <div><label>Date *</label><input id="dpr_dt" type="date" value="${today()}"></div>
+        <div><label>Stage</label><select id="dpr_stage">${MB_STAGES.map(st=>`<option value="${esc(st)}">${esc(st)}</option>`).join("")}</select></div>
+        <div><label>Linked BOQ Item</label><select id="dpr_boq"><option value="">-- Optional --</option>${pBoqItems.map(b=>`<option value="${esc(b.id)}">${esc(b.itemCode)} (${esc(b.unit)}) — ${esc(String(b.description||"").slice(0,38))}</option>`).join("")}</select></div>
+        <div><label>Milestone</label><select id="dpr_ms"><option value="">-- Optional --</option>${pMs.map(m=>`<option value="${esc(m.id)}">${esc(m.phase)}: ${esc(m.title)}</option>`).join("")}</select></div>
+        <div><label>Work Location / Zone</label><input id="dpr_zone" placeholder="e.g. Tower A - 6th Floor Slab"></div>
+        <div><label>Quantity Done Today *</label><input id="dpr_qty" type="number" min="0.01" step="0.01"></div>
+        <div><label>Labour Headcount</label><input id="dpr_lab" type="number" min="0" value="0"></div>
+        <div><label>Weather</label><select id="dpr_wx"><option>Clear</option><option>Cloudy</option><option>Light Rain</option><option>Heavy Rain (Delay)</option><option>Extreme Heat</option></select></div>
+        <div style="grid-column:1/-1"><label>Activity Description *</label><input id="dpr_act" placeholder="Describe work completed today, concrete grade, pour test details, etc."></div>
+        <div><label>Remarks / Hindrances</label><input id="dpr_rem" placeholder="Optional delay or site notes"></div>
+        <div><label>Google Drive Photo / Doc Link</label><input id="dpr_url" type="url" placeholder="https://drive.google.com/..."></div>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <label class="b s" style="cursor:pointer">Attach Site Photo (&lt;80 KB Thumbnail)<input type="file" accept="image/*" style="display:none" onchange="pickProgressPhoto('dpr',this.files[0])"></label>
+        ${cDprPhotoDraft?`<img src="${cDprPhotoDraft}" alt="DPR photo" style="height:44px;border-radius:6px;border:1px solid var(--line)"><button class="b d" style="padding:4px 8px;min-height:32px;font-size:12px" onclick="cDprPhotoDraft='';draw()">Remove</button>`:`<span class="mut">Free-tier friendly: compressed thumbnail or Drive link</span>`}
+      </div>
+      <div class="row sticky-acts">
+        <button class="b" onclick="saveDprEntry('${esc(prj.id)}','${esc(site.id)}',false)">Submit DPR Online</button>
+        <button class="b s" onclick="saveDprEntry('${esc(prj.id)}','${esc(site.id)}',true)">Save Unsynced Local Draft</button>
+      </div>
+    </div>`:"")+
+    `<div class="card"><h2>Daily Progress Log — ${esc(site.name)} (${pDprs.length})</h2>
+      <div class="tw"><table><tr><th>Date</th><th>Stage &amp; Zone</th><th>Activity &amp; BOQ</th><th>Qty Done</th><th>Labour</th><th>Photo / Doc</th><th>Supervisor</th><th>Status</th></tr>
+      ${pDprs.map(d=>{
+        const canVer=d.status==="submitted"&&canVerifyDpr(me)&&d.makerUid!==me.uid;
+        return `<tr><td><b>${dfmt(d.date)}</b><div class="mut">${esc(d.weather||"")}</div></td>
+          <td style="white-space:normal"><b>${esc(d.stage||"-")}</b><div class="mut">${esc(d.zone||"-")}</div></td>
+          <td style="white-space:normal"><b>${esc(d.activity)}</b>${d.boqItemCode?`<div class="mut">BOQ: ${esc(d.boqItemCode)}</div>`:""}${d.remarks?`<div class="mut">${esc(d.remarks)}</div>`:""}</td>
+          <td><b>${fmt(d.qtyDone)}</b> ${esc(d.unit||"")}</td><td>${d.labourCount||0}</td>
+          <td>${d.photoThumb?`<img src="${d.photoThumb}" alt="site" style="height:36px;border-radius:4px">`:""}${d.docUrl?` <a href="${esc(d.docUrl)}" target="_blank" rel="noopener">Doc ↗</a>`:(!d.photoThumb?"-":"")}</td>
+          <td>${esc(d.makerName)}</td>
+          <td>${d.status==="verified"?`<span class="badge ok">Verified</span><div class="mut">by ${esc(d.verifiedBy||"-")}</div>`:(canVer?`<button class="b s" style="padding:4px 9px;min-height:32px;font-size:12px" onclick="verifyDprEntry('${esc(d.id)}')">Verify</button>`:`<span class="badge w">Submitted</span>`)}</td></tr>`;
+      }).join("")||`<tr><td colspan="8"><div class="empty-st">No Daily Progress Reports recorded for this site yet.</div></td></tr>`}
+      </table></div>
+    </div>`;
+  }
+
+  // SUBVIEW 2: DIGITAL MEASUREMENT BOOK (MB) WITH L x B x H CALCULATOR & MAKER-CHECKER APPROVAL
+  if(cProgSub==="mb"){
+    const filteredMbs=pMbs.filter(m=>cMbFilter==="all"||m.status===cMbFilter);
+    return hdr+(canCreateMb(me)?`<div class="card"><h2>Record Digital Measurement Book (MB) Entry</h2>
+      <p class="mut">Enter civil dimensions (<b>Nos × L × B × H</b>) or a direct quantity override. Tick <b>Deduction</b> for IS 1200 door/window openings. Approval enforces Maker ≠ Checker, blocks BOQ overruns, and atomically updates BOQ executed quantity.</p>
+      <div class="g">
+        <div><label>Date *</label><input id="mb_dt" type="date" value="${today()}"></div>
+        <div><label>MB Book No.</label><input id="mb_book" value="MB-01" placeholder="e.g. MB-01"></div>
+        <div><label>Stage</label><select id="mb_stage">${MB_STAGES.map(st=>`<option value="${esc(st)}">${esc(st)}</option>`).join("")}</select></div>
+        <div><label>Work Order Ref (Optional)</label><input id="mb_wo" placeholder="e.g. WO-TND-RMC-01"></div>
+        <div style="grid-column:1/-1"><label>BOQ Item *</label><select id="mb_boq">${pBoqItems.map(b=>`<option value="${esc(b.id)}">${esc(b.itemCode)} — ${esc(String(b.description||"").slice(0,55))} [Exec ${fmt(b.executedQty||0)} / Allow ${fmt(b.totalAllowedQty||0)} ${esc(b.unit)}]</option>`).join("")}</select></div>
+        <div style="grid-column:1/-1"><label>Structural Location / Grid Description *</label><input id="mb_loc" placeholder="e.g. Tower A - 6th Floor Slab Grid A1-D6"></div>
+      </div>
+      <div class="g" style="margin-top:8px">
+        <div><label>Nos</label><input id="mb_nos" type="number" min="0" step="any" value="1"></div>
+        <div><label>Length (L)</label><input id="mb_l" type="number" min="0" step="any" value="1"></div>
+        <div><label>Breadth (B)</label><input id="mb_b" type="number" min="0" step="any" value="1"></div>
+        <div><label>Height / Depth (H)</label><input id="mb_h" type="number" min="0" step="any" value="1"></div>
+        <div><label>OR Direct Qty Override</label><input id="mb_ovr" type="number" min="0" step="any" placeholder="Leave blank to use Nos×L×B×H"></div>
+        <div style="align-self:end"><label class="chk"><input type="checkbox" id="mb_ded"> Deduction Entry (IS 1200 Cutout)</label></div>
+      </div>
+      <div class="g" style="margin-top:8px">
+        <div><label>Measurement Notes / Batch Slip Ref</label><input id="mb_rem" placeholder="e.g. Jointly checked with consultant"></div>
+        <div><label>Drawing / Photo Link (Google Drive)</label><input id="mb_url" type="url" placeholder="https://drive.google.com/..."></div>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <label class="b s" style="cursor:pointer">Attach Photo Thumbnail (&lt;80 KB)<input type="file" accept="image/*" style="display:none" onchange="pickProgressPhoto('mb',this.files[0])"></label>
+        ${cMbPhotoDraft?`<img src="${cMbPhotoDraft}" alt="MB photo" style="height:44px;border-radius:6px;border:1px solid var(--line)"><button class="b d" style="padding:4px 8px;min-height:32px;font-size:12px" onclick="cMbPhotoDraft='';draw()">Remove</button>`:""}
+      </div>
+      <div class="row sticky-acts">
+        <button class="b" onclick="saveMbEntry('${esc(prj.id)}','${esc(site.id)}',false)">Submit MB for Approval</button>
+        <button class="b s" onclick="saveMbEntry('${esc(prj.id)}','${esc(site.id)}',true)">Save as Draft</button>
+      </div>
+    </div>`:"")+
+    `<div class="card">
+      <div class="row" style="margin:0 0 8px;justify-content:space-between">
+        <h2 style="margin:0">Measurement Book Register (${filteredMbs.length})</h2>
+        <div class="row" style="margin:0;gap:5px">
+          ${[["all","All"],["draft","Draft"],["submitted","Submitted"],["verified","Verified"],["approved","Approved"],["locked","Billed/Locked"]].map(([k,l])=>`<button class="b ${cMbFilter===k?"":"s"}" style="padding:4px 9px;min-height:32px;font-size:12px" onclick="cMbFilter='${k}';draw()">${l}</button>`).join("")}
+          <button class="b s" style="padding:4px 9px;min-height:32px;font-size:12px" onclick="exportMbCsv('${esc(prj.id)}','${esc(site.id)}')">Export CSV</button>
+        </div>
+      </div>
+      <div class="tw"><table><tr><th>Entry / Book</th><th>BOQ Item &amp; Location</th><th>Dimensions</th><th>Qty</th><th>Stage / WO</th><th>Maker</th><th>Status / Action</th></tr>
+      ${filteredMbs.map(m=>{
+        const d=m.dimensions||{};
+        const dimTxt=d.qtyOverride?`Direct: ${fmt(d.qtyOverride)}`:`${fmt(d.nos||0)} × ${fmt(d.length||1)} × ${fmt(d.breadth||1)} × ${fmt(d.height||1)}`;
+        const isSelf=m.makerUid===me.uid;
+        const canSubmit=m.status==="draft"&&isSelf;
+        const canVer=m.status==="submitted"&&canVerifyDpr(me)&&!isSelf;
+        const canAppr=(m.status==="submitted"||m.status==="verified")&&canApproveMb(me)&&!isSelf;
+        return `<tr><td><b>${esc(m.entryNo)}</b><div class="mut">${esc(m.mbBookNo)} · ${dfmt(m.date)}</div></td>
+          <td style="white-space:normal"><b>${esc(m.boqItemCode)}</b> — ${esc(m.locationDesc)}<div class="mut">${esc(m.remarks||"")}${m.docUrl?` · <a href="${esc(m.docUrl)}" target="_blank" rel="noopener">Doc ↗</a>`:""}</div></td>
+          <td>${dimTxt}${d.isDeduction?` <span class="badge x">Ded</span>`:""}</td>
+          <td class="${Number(m.executedQty)<0?"pay":"recv"}"><b>${fmt(m.executedQty)}</b> ${esc(m.unit)}</td>
+          <td>${esc(m.stage||"-")}${m.workOrderRef?`<div class="mut">${esc(m.workOrderRef)}</div>`:""}</td>
+          <td>${esc(m.makerName)}</td>
+          <td>${canSubmit?`<button class="b s" style="padding:4px 8px;min-height:32px;font-size:12px" onclick="decideMbEntry('${esc(m.id)}','submitted')">Submit</button>`:(canAppr?`${canVer?`<button class="b s" style="padding:4px 8px;min-height:32px;font-size:12px" onclick="decideMbEntry('${esc(m.id)}','verified')">Verify</button> `:""}<button class="b" style="padding:4px 8px;min-height:32px;font-size:12px" onclick="decideMbEntry('${esc(m.id)}','approved')">Approve</button> <button class="b d" style="padding:4px 8px;min-height:32px;font-size:12px" onclick="decideMbEntry('${esc(m.id)}','rejected')">Reject</button>`:(canVer?`<button class="b s" style="padding:4px 8px;min-height:32px;font-size:12px" onclick="decideMbEntry('${esc(m.id)}','verified')">Verify</button>`:`<span class="badge ${m.status==="approved"||m.status==="locked"?"ok":(m.status==="rejected"?"x":"w")}">${esc(m.status)}</span><div class="mut">${m.approvedBy?`by ${esc(m.approvedBy)}`:(isSelf&&m.status!=="approved"?"Awaiting Checker":"")}</div>`))}</td></tr>`;
+      }).join("")||`<tr><td colspan="7"><div class="empty-st">No Measurement Book entries in this filter.</div></td></tr>`}
+      </table></div>
+    </div>`;
+  }
+
+  // SUBVIEW 3: PROGRESS VS BOQ, MILESTONES & SCHEDULE
+  const dash=computeBoqExecutionDashboard(prj.id,cBoqItems,cMbEntries,cDprEntries,cMilestones,today());
+  return hdr+`<div class="card">
+    <div class="row" style="margin:0 0 8px;justify-content:space-between">
+      <div><h2 style="margin:0">Progress Against BOQ, Milestones &amp; Project Schedule</h2>
+      <p class="mut" style="margin:2px 0 0">Compares BOQ Allowed Qty against Verified/Approved Executed Qty, Pending MB entries, and Unbilled Approved MB ready for RA Billing.</p></div>
+      <button class="b s" onclick="exportBoqProgressCsv('${esc(prj.id)}')">Export Progress CSV</button>
+    </div>
+    <div class="kpi-grid">
+      <div><div class="mut">Schedule / Milestone Progress</div><div style="font-size:20px;font-weight:700">${dash.msSummary.overallPct}%</div><div class="mut">${dash.msSummary.completedCount}/${dash.msSummary.totalCount} done${dash.msSummary.delayedCount?` · <span class="pay">${dash.msSummary.delayedCount} delayed</span>`:""}</div></div>
+      <div><div class="mut">Approved MB Entries</div><div style="font-size:20px;font-weight:700">${dash.totalApprovedMbCount}</div><div class="mut">Immutable &amp; synced to BOQ</div></div>
+      <div><div class="mut">Pending MB Approval</div><div class="${dash.totalPendingMbCount?"pay":""}" style="font-size:20px;font-weight:700">${dash.totalPendingMbCount}</div></div>
+      <div><div class="mut">DPR Reports Logged</div><div style="font-size:20px;font-weight:700">${dash.totalDprCount}</div></div>
+    </div>
+    <div class="tw" style="margin-top:10px"><table>
+      <tr><th>BOQ Code</th><th>Description</th><th>Unit</th><th>Allowed Qty</th><th>Executed (BOQ)</th><th>Pending MB</th><th>Unbilled Approved MB</th><th>DPR Logged</th><th>Balance</th><th>Completion</th></tr>
+      ${dash.rows.map(r=>`<tr><td><b>${esc(r.itemCode)}</b></td><td style="white-space:normal">${esc(r.description)}</td><td>${esc(r.unit)}</td><td><b>${fmt(r.allowedQty)}</b></td><td class="recv"><b>${fmt(r.executedQty)}</b></td><td>${r.pendingMbQty?`<span class="badge w">${fmt(r.pendingMbQty)}</span>`:"-"}</td><td><b>${fmt(r.unbilledApprovedQty)}</b></td><td>${fmt(r.dprLoggedQty)}</td><td>${fmt(r.balanceQty)}</td><td><span class="badge ${r.execPct>=100?"ok":(r.execPct>=50?"":"w")}">${r.execPct}%</span></td></tr>`).join("")||`<tr><td colspan="10"><div class="empty-st">No BOQ items found for this project yet.</div></td></tr>`}
+    </table></div>
+  </div>`;
+}
+
+window.saveDprEntry=async(projectId,siteId,saveLocal)=>{
+  if(!canCreateDpr(me))return say("You do not have permission to log DPR entries.",true);
+  const prj=cProjects.find(x=>x.id===projectId),site=cSites.find(x=>x.id===siteId);
+  const boqIt=cBoqItems.find(x=>x.id===gv("dpr_boq")),ms=cMilestones.find(x=>x.id===gv("dpr_ms"));
+  let doc;
+  try{
+    doc=buildDprEntryDoc({
+      date:gv("dpr_dt"),stage:gv("dpr_stage"),zone:gv("dpr_zone"),activity:gv("dpr_act"),
+      qtyDone:gv("dpr_qty"),labourCount:gv("dpr_lab"),weather:gv("dpr_wx"),remarks:gv("dpr_rem"),
+      docUrl:gv("dpr_url"),photoThumb:cDprPhotoDraft
+    },prj,site,boqIt,ms,me,Date.now());
+  }catch(e){return say(e.message,true)}
+
+  if(saveLocal){
+    const list=loadLocalDprDrafts();
+    list.unshift(doc);
+    saveLocalDprDrafts(list);
+    cDprPhotoDraft="";
+    draw();
+    return say("Saved as Unsynced Local Draft on this device. Tap Sync Online when signal is stable.");
+  }
+  if(demoMode){cDprEntries.unshift({id:"DPR_"+Date.now(),...doc});cDprPhotoDraft="";draw();return say("Demo Mode: DPR logged.")}
+  try{
+    const lk=await withLock("saveDpr",async()=>{
+      await O("c_dpr_entries").add(doc);
+      await audit("Logged","Daily Progress Report",`${doc.projectCode}/${doc.date}`,`${doc.activity.slice(0,80)} (${doc.qtyDone} ${doc.unit})`);
+      cDprPhotoDraft="";
+      await reloadCollections(["construction"]);
+      say(`DPR for ${dfmt(doc.date)} submitted online.`);
+    });
+    if(lk.locked)return say("DPR save already in progress…",false);
+  }catch(e){err(e)}
+};
+
+window.syncLocalDprDraft=async(idx,projectId)=>{
+  const all=loadLocalDprDrafts();
+  const projDrafts=all.filter(d=>d.cProjectId===projectId);
+  const target=projDrafts[idx];if(!target)return;
+  if(demoMode){
+    cDprEntries.unshift({id:"DPR_SYNC_"+Date.now(),...target});
+    saveLocalDprDrafts(all.filter(x=>x!==target));
+    draw();return say("Demo Mode: Local DPR draft synced.");
+  }
+  try{
+    await O("c_dpr_entries").add({...target,updatedAt:Date.now()});
+    saveLocalDprDrafts(all.filter(x=>x!==target));
+    await audit("Synced","Daily Progress Report",`${target.projectCode}/${target.date}`,target.activity.slice(0,80));
+    await reloadCollections(["construction"]);
+    say("Local DPR draft synced to Firestore.");
+  }catch(e){err(e)}
+};
+
+window.deleteLocalDprDraft=(idx,projectId)=>{
+  const all=loadLocalDprDrafts();
+  const target=all.filter(d=>d.cProjectId===projectId)[idx];
+  if(!target)return;
+  saveLocalDprDrafts(all.filter(x=>x!==target));
+  draw();say("Local draft discarded.");
+};
+
+window.verifyDprEntry=async dprId=>{
+  const dpr=cDprEntries.find(x=>x.id===dprId);if(!dpr)return;
+  let upd;
+  try{upd=evaluateDprVerification(dpr,me,Date.now())}catch(e){return say(e.message,true)}
+  if(demoMode){Object.assign(dpr,upd);draw();return say("Demo Mode: DPR verified.")}
+  try{
+    await D("c_dpr_entries/"+dprId).update(upd);
+    await audit("Verified","Daily Progress Report",`${dpr.projectCode}/${dpr.date}`,dpr.activity.slice(0,80));
+    await reloadCollections(["construction"]);
+    say("DPR entry verified.");
+  }catch(e){err(e)}
+};
+
+window.saveMbEntry=async(projectId,siteId,asDraft)=>{
+  if(!canCreateMb(me))return say("Only Site Engineer, Project Manager, or Admin can create Measurement Book entries.",true);
+  const prj=cProjects.find(x=>x.id===projectId),site=cSites.find(x=>x.id===siteId);
+  const boqIt=cBoqItems.find(x=>x.id===gv("mb_boq"));
+  let doc;
+  try{
+    doc=buildMbEntryDoc({
+      date:gv("mb_dt"),mbBookNo:gv("mb_book"),stage:gv("mb_stage"),workOrderRef:gv("mb_wo"),
+      locationDesc:gv("mb_loc"),nos:gv("mb_nos"),length:gv("mb_l"),breadth:gv("mb_b"),height:gv("mb_h"),
+      qtyOverride:gv("mb_ovr"),isDeduction:!!($("#mb_ded")&&$("#mb_ded").checked),
+      remarks:gv("mb_rem"),docUrl:gv("mb_url"),photoThumb:cMbPhotoDraft,asDraft
+    },prj,site,boqIt,me,cMbEntries,Date.now());
+  }catch(e){return say(e.message,true)}
+  if(demoMode){cMbEntries.unshift({id:"MB_"+Date.now(),...doc});cMbPhotoDraft="";draw();return say(`Demo Mode: ${doc.entryNo} saved (${doc.status}).`)}
+  try{
+    const lk=await withLock("saveMb",async()=>{
+      await O("c_mb_entries").add(doc);
+      await audit("Created","Measurement Book",doc.entryNo,`${doc.boqItemCode} · ${doc.executedQty} ${doc.unit} (${doc.status})`);
+      cMbPhotoDraft="";
+      await reloadCollections(["construction"]);
+      say(`Measurement ${doc.entryNo} (${fmt(doc.executedQty)} ${doc.unit}) saved as ${doc.status}.`);
+    });
+    if(lk.locked)return say("MB save already in progress…",false);
+  }catch(e){err(e)}
+};
+
+window.decideMbEntry=async(mbId,decision)=>{
+  const mb=cMbEntries.find(x=>x.id===mbId);if(!mb)return;
+  const boqIt=cBoqItems.find(x=>x.id===mb.boqItemId);
+  let reason="";
+  if(decision==="rejected"){
+    reason=prompt(`Reject Measurement ${mb.entryNo}? Enter mandatory reason:`);
+    if(!reason)return say("Rejection cancelled.",true);
+  }else if(decision==="approved"){
+    reason=prompt(`Approve Measurement ${mb.entryNo} (${fmt(mb.executedQty)} ${mb.unit} of ${mb.boqItemCode})? Remark:`)||"Verified & approved";
+  }
+  let evalRes;
+  try{evalRes=evaluateMbDecision(mb,boqIt,me,decision,reason,Date.now())}catch(e){return say(e.message,true)}
+
+  if(demoMode){
+    Object.assign(mb,evalRes.mbPatch);
+    if(decision==="approved"&&boqIt&&evalRes.boqNextExecutedQty!==null)boqIt.executedQty=evalRes.boqNextExecutedQty;
+    draw();return say(`Demo Mode: Measurement ${mb.entryNo} ${decision}${decision==="approved"?" and synced to BOQ":""}.`);
+  }
+  try{
+    const lk=await withLock("decideMb_"+mbId,async()=>{
+      if(decision==="approved"){
+        await db.runTransaction(async t=>{
+          const mbRef=D("c_mb_entries/"+mbId);
+          const boqRef=D("c_boq_items/"+mb.boqItemId);
+          const [mSnap,bSnap]=await Promise.all([t.get(mbRef),t.get(boqRef)]);
+          if(!mSnap.exists||!bSnap.exists)throw new Error("Measurement or linked BOQ item no longer exists.");
+          const curMb={id:mbId,...mSnap.data()},curBoq={id:mb.boqItemId,...bSnap.data()};
+          const txEval=evaluateMbDecision(curMb,curBoq,me,"approved",reason,Date.now());
+          t.update(mbRef,txEval.mbPatch);
+          t.update(boqRef,{executedQty:txEval.boqNextExecutedQty,updatedAt:Date.now()});
+          t.set(O("audit").doc(),auditRec("Approved","Measurement Book",curMb.entryNo,`${curMb.boqItemCode} +${curMb.executedQty} -> ${txEval.boqNextExecutedQty} ${curMb.unit}`,{prev:String(curBoq.executedQty||0),next:String(txEval.boqNextExecutedQty)}));
+        });
+      }else{
+        await D("c_mb_entries/"+mbId).update(evalRes.mbPatch);
+        await audit(decision==="rejected"?"Rejected":(decision==="verified"?"Verified":"Submitted"),"Measurement Book",mb.entryNo,`${mb.boqItemCode} · ${evalRes.mbPatch.decisionReason||decision}`);
+      }
+      await reloadCollections(["construction"]);
+      say(`Measurement ${mb.entryNo} ${decision}${decision==="approved"?" and atomically synced to BOQ":""}.`);
+    });
+    if(lk.locked)return say("Action already in progress…",false);
+  }catch(e){err(e)}
+};
+
+window.exportMbCsv=(projectId,siteId)=>{
+  const prj=cProjects.find(x=>x.id===projectId)||{code:"PRJ"},site=cSites.find(x=>x.id===siteId)||{code:"SITE"};
+  const rows=cMbEntries.filter(m=>m.cProjectId===projectId&&(!siteId||m.cSiteId===siteId)).map(m=>{
+    const d=m.dimensions||{};
+    return [m.entryNo,m.mbBookNo,m.date,m.boqItemCode,m.locationDesc,m.stage,m.workOrderRef||"",d.nos||0,d.length||1,d.breadth||1,d.height||1,d.isDeduction?"YES":"NO",m.executedQty,m.unit,m.status,m.makerName,m.approvedBy||""];
+  });
+  csvDownload(`BuildFlow_MB_${prj.code}_${site.code}_${today()}.csv`,["Entry No","Book","Date","BOQ Code","Location","Stage","Work Order","Nos","L","B","H","Deduction","Executed Qty","Unit","Status","Maker","Approved By"],rows);
+};
+
+window.exportBoqProgressCsv=projectId=>{
+  const prj=cProjects.find(x=>x.id===projectId)||{code:"PRJ"};
+  const dash=computeBoqExecutionDashboard(projectId,cBoqItems,cMbEntries,cDprEntries,cMilestones,today());
+  csvDownload(`BuildFlow_BOQ_Progress_${prj.code}_${today()}.csv`,["BOQ Code","Description","Unit","Allowed Qty","Executed Qty","Pending MB","Unbilled Approved MB","DPR Logged","Balance Qty","Completion %"],
+    dash.rows.map(r=>[r.itemCode,r.description,r.unit,r.allowedQty,r.executedQty,r.pendingMbQty,r.unbilledApprovedQty,r.dprLoggedQty,r.balanceQty,r.execPct]));
 };
 
 </script></body></html>
