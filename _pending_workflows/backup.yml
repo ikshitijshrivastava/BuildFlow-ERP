@@ -1,0 +1,30 @@
+name: StockBill backup
+on:
+  schedule:
+    - cron: "30 20 * * *"          # 02:00 India time, every day
+  workflow_dispatch:                 # run it by hand (also from the GitHub phone app)
+    inputs:
+      kind:
+        description: "auto, full or incremental"
+        required: false
+        default: "auto"
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install backup tools
+        run: npm install --no-save firebase-admin googleapis
+      - name: Back up organisations
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          GDRIVE_SERVICE_ACCOUNT: ${{ secrets.GDRIVE_SERVICE_ACCOUNT }}
+          BACKUP_FOLDERS: ${{ secrets.BACKUP_FOLDERS }}
+          ORG_IDS: ${{ secrets.ORG_IDS }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          KIND: ${{ github.event.inputs.kind || 'auto' }}
+        run: node scripts/backup.js
