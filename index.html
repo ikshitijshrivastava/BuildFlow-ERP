@@ -330,8 +330,23 @@ function getDeviceId(){
 if(SESSION_ISOLATED&&auth&&typeof auth.setPersistence==="function"&&firebase.auth&&firebase.auth.Auth&&firebase.auth.Auth.Persistence){
   auth.setPersistence(firebase.auth.Auth.Persistence.SESSION).catch(()=>{});
 }
-const ROLES={admin:"Admin",manager:"Warehouse manager",keeper:"Warehouse keeper",billdesk:"Bill desk",ca:"CA (read-only)",super:"Platform owner"};
-const ORG_ROLES=["admin","manager","keeper","billdesk","ca"];
+const ROLES={
+  admin:"Organisation Admin",
+  proj_mgr:"Project Manager",
+  site_eng:"Site Engineer",
+  site_supv:"Site Supervisor",
+  storekeeper:"Site Storekeeper",
+  purchase_mgr:"Purchase Manager",
+  accountant:"Accountant / Billing Desk",
+  contractor:"Contractor (Restricted)",
+  builder_sales:"Builder Sales Executive",
+  manager:"Warehouse manager",
+  keeper:"Warehouse keeper",
+  billdesk:"Bill desk",
+  ca:"CA (read-only)",
+  super:"Platform owner"
+};
+const ORG_ROLES=["admin","proj_mgr","site_eng","site_supv","storekeeper","purchase_mgr","accountant","contractor","builder_sales","manager","keeper","billdesk","ca"];
 
 /* ---------- MODULE CATALOGUE (what an organisation can buy) ----------
    requires = modules that must also be on. soon = no screens yet.
@@ -343,7 +358,9 @@ const MODS={
   billing:{label:"Billing",desc:"GST bills from challans, payments, UPI/NEFT details",requires:["sales"]},
   purchase:{label:"Purchase",desc:"Purchase orders and goods receipts into warehouses",requires:["inventory"]},
   reports:{label:"Reports & dashboards",desc:"Sales, receivables, stock value, exceptions, CSV download",requires:[]},
-  users:{label:"User management",desc:"Invite users, roles, granular permissions and user limit",requires:[],dflt:true}
+  users:{label:"User management",desc:"Invite users, roles, granular permissions and user limit",requires:[],dflt:true},
+  construction:{label:"Construction Management",desc:"Projects, sites, auto-linked site warehouses, BOQ, MB, contractors, RA bills & maker-checker approvals",requires:["warehouse","inventory","purchase","billing"]},
+  builder:{label:"Builder & Real Estate",desc:"Towers, blocks, floors, unit inventory, bookings, milestone schedules & unit profitability",requires:["construction","billing"]}
 };
 const reqAll=(k,s=new Set())=>{if(s.has(k))return s;s.add(k);MODS[k].requires.forEach(r=>reqAll(r,s));return s};            // k + everything it needs
 const depsOf=(k,s=new Set())=>{if(s.has(k))return s;s.add(k);Object.keys(MODS).filter(x=>MODS[x].requires.includes(k)).forEach(x=>depsOf(x,s));return s}; // k + everything needing it
@@ -351,6 +368,7 @@ const fullMods=picked=>{const on=new Set();picked.forEach(k=>reqAll(k).forEach(x
 
 let me=null,tab="items",busy=false,items=[],whs=[],users=[],stock=[],stockBalances={},stockFilter={wh:"",q:""},stockLimit=50,note="",editing=null,products=[],challans=[],company={},complianceRules=[],parties=[],allParties=[],creditNotes=[],projects=[],ewayBills=[],ewayConfig={},quotes=[],plansCatalogue=[],addonsCatalogue=[],orgSub=null,subHistory=[],subPayments=[],subInvoices=[],payRequests=[],allPayRequests=[],demoMode=false,publicPage="login",mobMoreOpen=false,compactEntry=false,saasSearch="",saasFilter="all",editingPlan=null,editingAddon=null,subCycle="monthly",viewingSubInv=null,inspectSubOrgId=null,inspectSubHist=[],billingWorkerUrl="",allSubPayments=[],lastTxRef="",navOpenGroups={masters:true,sales:false,purchase:false,reports:false,setup:false},navHistory=[],permPrompt=null,isLoadingData=false,stockFullLoaded=false,serialSearchQ="",bankReconState={reconciled:{}},bankRows=[],bankFileName="",bankFilter="all",bankEditIdx=null,g2bRecon=null,g2bFileName="",g2bFilter="all",expenses=[],expFilter={cat:"",mode:"",q:""},cbTab="cash",legalProfile={},publicLeads=[],viewingParty=null,viewingNote=null,noteDraft=null,viewingQuote=null,qd=null,fyFilter="",ewSub="projects",purMode="po",navGroup="masters",sideOpen=false,editingProject=null,viewingProject=null,ewDraft=null,ewActionId=null,ewActionKind="",print3Copies=false;
 let orgId=null,org=null,orgsList=[];
+let cProjects=[],cProjectFin={},cSites=[],cMilestones=[],cApprovals=[],cApprovalCfg={tier1Limit:100000,tier2Limit:500000,enforceMakerChecker:true},cProjSel="",cAppFilter="pending";
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const O=n=>db.collection("orgs/"+orgId+"/"+n);      // this organisation's collection
@@ -359,12 +377,12 @@ const ORG_CARDS=[
   ["items","Items & Excel upload"],["compliance","Compliance master"],["parties","Party master"],["setup","Initial setup"],["backup","Backup"],["whs","Warehouses"],["stock","Stock ledger"],
   ["products","Products (kits)"],["quotes","Sales quotations"],["challans","Delivery challans"],["ewayHub","E-Way & Projects (Rule 55)"],["bills","GST bills & e-way"],["offers","Offers & discounts"],
   ["purchases","Purchase orders"],["intelligentUpload","Intelligent upload"],["reports","Reports & dashboards"],["users","User management"],
-  ["audit","Audit log"],["company","Company & plan"],["help","Help & guide"],["searchBar","Search & Go to bar"]
+  ["cProjects","Construction Projects & Sites"],["cApprovals","Maker-Checker Approvals"],["cCostCentre","Project Cost Centres"],["audit","Audit log"],["company","Company & plan"],["help","Help & guide"],["searchBar","Search & Go to bar"]
 ];
 const USER_PERM_SCREENS=[
   ["items","Items"],["compliance","Compliance master"],["parties","Parties"],["setup","Initial setup"],["backup","Backup"],["whs","Warehouses"],["stock","Stock"],["products","Products"],
   ["quotes","Quotations"],["challans","Challans"],["ewayHub","E-Way & Projects"],["bills","Bills"],["offers","Offers"],["purchases","Purchase orders"],["intelligentUpload","Intelligent upload"],
-  ["reports","Reports"],["users","Users"],["audit","Audit log"],["company","Company & plan"],["help","Help"]
+  ["cProjects","Construction Projects & Sites"],["cApprovals","Maker-Checker Approvals"],["cCostCentre","Project Cost Centres"],["reports","Reports"],["users","Users"],["audit","Audit log"],["company","Company & plan"],["help","Help"]
 ];
 const has=m=>m==="users"?!!(org&&(!org.modules||org.modules.users!==false)):!!(org&&org.modules&&org.modules[m]);
 const cardOn=k=>orgFeatureAllowed(org,k,rulesMeta,!!(me&&me.super),Date.now());
@@ -395,7 +413,7 @@ const audit=(action,entity,ref,detail)=>auditTo(orgId,action,entity,ref,detail);
 const isAdmin=()=>me&&me.role==="admin";
 function say(t,e){note=`<div class="msg ${e?"e":""}">${esc(t)}</div>`;if(!e&&!viewing&&!viewingBill&&!viewingPO)clearFm(tab);draw()}
 function err(e){say(e.message||String(e),true)}
-const resetData=()=>{items=[];whs=[];allItems=[];allWhs=[];rulesMeta=null;stock=[];stockBalances={};stockFilter={wh:"",q:""};stockLimit=50;stockFullLoaded=false;bankReconState={reconciled:{}};bankRows=[];bankFileName="";bankFilter="all";bankEditIdx=null;g2bRecon=null;g2bFileName="";g2bFilter="all";expenses=[];expFilter={cat:"",mode:"",q:""};products=[];challans=[];orgSub=null;subHistory=[];subPayments=[];subInvoices=[];payRequests=[];viewingSubInv=null;inspectSubOrgId=null;inspectSubHist=[];mobMoreOpen=false;company={};complianceRules=[];parties=[];allParties=[];creditNotes=[];projects=[];ewayBills=[];ewayConfig={};quotes=[];viewingParty=null;viewingNote=null;noteDraft=null;viewingQuote=null;qd=null;editingProject=null;viewingProject=null;ewDraft=null;ewActionId=null;ewActionKind="";print3Copies=false;users=[];auditRows=[];bills=[];bd=null;viewingBill=null;purchases=[];pu=null;viewingPO=null;offers=[];accessData=null;itemLabels=null;backupStatus=null};
+const resetData=()=>{items=[];whs=[];allItems=[];allWhs=[];rulesMeta=null;stock=[];stockBalances={};stockFilter={wh:"",q:""};stockLimit=50;stockFullLoaded=false;bankReconState={reconciled:{}};bankRows=[];bankFileName="";bankFilter="all";bankEditIdx=null;g2bRecon=null;g2bFileName="";g2bFilter="all";expenses=[];expFilter={cat:"",mode:"",q:""};products=[];challans=[];orgSub=null;subHistory=[];subPayments=[];subInvoices=[];payRequests=[];viewingSubInv=null;inspectSubOrgId=null;inspectSubHist=[];mobMoreOpen=false;company={};complianceRules=[];parties=[];allParties=[];creditNotes=[];projects=[];ewayBills=[];ewayConfig={};quotes=[];viewingParty=null;viewingNote=null;noteDraft=null;viewingQuote=null;qd=null;editingProject=null;viewingProject=null;ewDraft=null;ewActionId=null;ewActionKind="";print3Copies=false;users=[];auditRows=[];bills=[];bd=null;viewingBill=null;purchases=[];pu=null;viewingPO=null;offers=[];accessData=null;itemLabels=null;backupStatus=null;cProjects=[];cProjectFin={};cSites=[];cMilestones=[];cApprovals=[];cApprovalCfg={tier1Limit:100000,tier2Limit:500000,enforceMakerChecker:true};cProjSel="";cAppFilter="pending"};
 
 auth.onAuthStateChanged(async u=>{
   if(busy)return;
@@ -629,6 +647,26 @@ async function loadAll(){
   P.push((async()=>{try{const sp=await O("subscription_payments").orderBy("at","desc").limit(50).get();subPayments=sp.docs.map(d=>({id:d.id,...d.data()}))}catch(e){subPayments=[]}})());
   P.push((async()=>{try{const si=await O("subscription_invoices").orderBy("at","desc").limit(50).get();subInvoices=si.docs.map(d=>({id:d.id,...d.data()}))}catch(e){subInvoices=[]}})());
   P.push((async()=>{try{const prq=await O("payment_requests").orderBy("at","desc").limit(50).get();payRequests=prq.docs.map(d=>({id:d.id,...d.data()}))}catch(e){payRequests=[]}})());
+  if(has("construction"))P.push((async()=>{
+    const [cp,cs,cm,ca,ac]=await Promise.all([
+      O("c_projects").orderBy("createdAt","desc").get().catch(()=>({docs:[]})),
+      O("c_sites").orderBy("createdAt","desc").get().catch(()=>({docs:[]})),
+      O("c_milestones").orderBy("plannedEnd").get().catch(()=>({docs:[]})),
+      O("c_approvals").orderBy("createdAt","desc").limit(300).get().catch(()=>({docs:[]})),
+      D("settings/constructionApprovals").get().catch(()=>({exists:false}))
+    ]);
+    cProjects=cp.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.active!==false);
+    cSites=cs.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.active!==false);
+    cMilestones=cm.docs.map(d=>({id:d.id,...d.data()}));
+    cApprovals=ca.docs.map(d=>({id:d.id,...d.data()}));
+    if(ac&&ac.exists)cApprovalCfg={...DEFAULT_APPROVAL_CFG,...ac.data()};
+    if(canViewConstructionCosts(me)){
+      const cf=await O("c_project_financials").get().catch(()=>({docs:[]}));
+      cProjectFin=Object.fromEntries((cf.docs||[]).map(d=>[d.id,d.data()]));
+    }else{
+      cProjectFin={};
+    }
+  })());
   if(isAdmin())P.push((async()=>{const u=await O("users").get();users=u.docs.map(d=>({id:d.id,...d.data()}))})());
   await Promise.all(P);
   }finally{isLoadingData=false}
@@ -651,6 +689,26 @@ async function reloadCollections(cols){
     if(set.has("bankRecon"))P.push((async()=>{try{const br=await D("settings/bankRecon").get();bankReconState=br.exists&&br.data()?br.data():{reconciled:{}}}catch(e){}})());
     if(set.has("expenses"))P.push((async()=>{const ex=await O("expenses").orderBy("at","desc").limit(1000).get();expenses=ex.docs.map(d=>({id:d.id,...d.data()}))})());
     if(set.has("notes")&&has("billing"))P.push((async()=>{try{const cn=await O("notes").orderBy("at","desc").limit(500).get();creditNotes=cn.docs.map(d=>({id:d.id,...d.data()}))}catch(e){creditNotes=[]}})());
+    if(set.has("construction")&&has("construction"))P.push((async()=>{
+      const [cp,cs,cm,ca,ac,w]=await Promise.all([
+        O("c_projects").orderBy("createdAt","desc").get().catch(()=>({docs:[]})),
+        O("c_sites").orderBy("createdAt","desc").get().catch(()=>({docs:[]})),
+        O("c_milestones").orderBy("plannedEnd").get().catch(()=>({docs:[]})),
+        O("c_approvals").orderBy("createdAt","desc").limit(300).get().catch(()=>({docs:[]})),
+        D("settings/constructionApprovals").get().catch(()=>({exists:false})),
+        has("warehouse")?O("warehouses").orderBy("name").get().catch(()=>({docs:[]})):Promise.resolve({docs:[]})
+      ]);
+      cProjects=cp.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.active!==false);
+      cSites=cs.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.active!==false);
+      cMilestones=cm.docs.map(d=>({id:d.id,...d.data()}));
+      cApprovals=ca.docs.map(d=>({id:d.id,...d.data()}));
+      if(ac&&ac.exists)cApprovalCfg={...DEFAULT_APPROVAL_CFG,...ac.data()};
+      if(w&&w.docs&&w.docs.length){allWhs=w.docs.map(d=>({id:d.id,...d.data()}));whs=allWhs.filter(x=>x.active!==false)}
+      if(canViewConstructionCosts(me)){
+        const cf=await O("c_project_financials").get().catch(()=>({docs:[]}));
+        cProjectFin=Object.fromEntries((cf.docs||[]).map(d=>[d.id,d.data()]));
+      }else{cProjectFin={}}
+    })());
     await Promise.all(P);
   }finally{isLoadingData=false}
   draw();
@@ -680,6 +738,9 @@ function tabsFor(){
     .map(([k,l,m])=>({k,l,on:allow(k,m,(k!=="setup"&&k!=="compliance")||canEdit()||(k==="compliance"&&isCA))}));
   t.push({k:"purchases",l:"Purchase",on:purOn});
   const repOn=allow("reports","reports",canEdit()||isCA);
+  t.push({k:"cProjects",l:"Projects & Sites",on:allow("cProjects","construction",true)});
+  t.push({k:"cCostCentre",l:"Project Cost Centres",on:allow("cCostCentre","construction",canViewConstructionCosts(me))});
+  t.push({k:"cApprovals",l:"Maker-Checker Approvals",on:allow("cApprovals","construction",canAccessApprovals(me))});
   t.push({k:"dashboard",l:"Home Dashboard",on:true});
   t.push({k:"subscription",l:"Subscription & Billing",on:isAdmin()||!!(me&&me.super)});
   t.push({k:"reports",l:"Business Reports",on:repOn});
@@ -734,7 +795,7 @@ function draw(){
   syncDrafts();applyLook();
   const ts=tabsFor(),tMap=Object.fromEntries(ts.map(t=>[t.k,t]));
   if(!ts.some(t=>t.k===tab&&t.on))tab=(ts.find(t=>t.on)||{k:""}).k;
-  const views={items:itemsView,compliance:complianceView,parties:partiesView,whs:whView,stock:stockView,products:productsView,quotes:quotesView,challans:challansView,ewayHub:ewayHubView,users:usersView,audit:auditView,access:accessReportView,setup:setupView,backup:backupView,bills:billsView,offers:offersView,purchases:purchasesView,dashboard:dashboardView,reports:reportsView,payRecv:payRecvView,bankRecon:bankReconView,expenses:expensesView,gstReports:gstReportsView,subscription:subscriptionView,saas:saasOwnerView,company:companyView,help:helpView,orgs:()=>releaseCard()+idpOriginsCard()+orgsView()};
+  const views={cProjects:cProjectsView,cApprovals:cApprovalsView,cCostCentre:cCostCentreView,items:itemsView,compliance:complianceView,parties:partiesView,whs:whView,stock:stockView,products:productsView,quotes:quotesView,challans:challansView,ewayHub:ewayHubView,users:usersView,audit:auditView,access:accessReportView,setup:setupView,backup:backupView,bills:billsView,offers:offersView,purchases:purchasesView,dashboard:dashboardView,reports:reportsView,payRecv:payRecvView,bankRecon:bankReconView,expenses:expensesView,gstReports:gstReportsView,subscription:subscriptionView,saas:saasOwnerView,company:companyView,help:helpView,orgs:()=>releaseCard()+idpOriginsCard()+orgsView()};
   let navHtml="",sideHtml="";
   if(!orgId){
     navHtml=`<nav>${ts.map(t=>`<button class="${tab===t.k?"on":""}" onclick="goTab('${t.k}')">${t.l}</button>`).join("")}</nav>`;
@@ -767,7 +828,7 @@ function draw(){
   <div class="hd-acts">${orgId?`<button type="button" class="b s mob-menu-btn" onclick="sideOpen=!sideOpen;draw()" aria-label="Toggle menu">☰ Menu</button>`:""}${org&&org.multiSession?`<button class="b s" onclick="openNewSession()">+ Session</button>`:""}
   ${me.super&&orgId?`<button class="b s" onclick="leaveOrg()">← Platform</button>`:""}
   <button class="b s" onclick="logOut()">Log out</button></div></header>${navHtml}</div>
-  ${demoMode?`<div class="demo-bar noprint"><span>DEMO MODE — Sample Solar Business Data · Role: <b>${esc(ROLES[me.role]||me.role)}</b></span><div class="row" style="margin:0;gap:5px">${[["admin","Owner"],["manager","Manager"],["keeper","Keeper"],["billdesk","Billing"],["ca","CA"]].map(([rk,rl])=>`<button class="b ${me.role===rk?"":"s"}" style="padding:4px 8px;min-height:30px;font-size:11px" onclick="switchDemoRole('${rk}')">${rl}</button>`).join("")}<button class="b d" style="padding:4px 9px;min-height:30px;font-size:11px" onclick="exitDemoMode()">Exit Demo</button></div></div>`:""}
+  ${demoMode?`<div class="demo-bar noprint"><span>DEMO MODE — Sample Solar Business Data · Role: <b>${esc(ROLES[me.role]||me.role)}</b></span><div class="row" style="margin:0;gap:5px">${[["admin","Admin"],["proj_mgr","Proj Mgr"],["site_eng","Site Eng"],["site_supv","Supervisor"],["accountant","Accountant"],["contractor","Contractor"]].map(([rk,rl])=>`<button class="b ${me.role===rk?"":"s"}" style="padding:4px 8px;min-height:30px;font-size:11px" onclick="switchDemoRole('${rk}')">${rl}</button>`).join("")}<button class="b d" style="padding:4px 9px;min-height:30px;font-size:11px" onclick="exitDemoMode()">Exit Demo</button></div></div>`:""}
   ${orgId?`<div class="sb-backdrop ${sideOpen?"open":""}" onclick="sideOpen=false;draw()"></div><div class="layout">${sideHtml}${mainBody}</div>${mobileBottomNavHtml(tMap)}`:mainBody}`;
   syncScrollers();
   scrollActiveSidebarIntoView();
@@ -787,7 +848,7 @@ function whView(){
   <div><label>Incharge</label><input id="wi"></div></div>
   <div class="row"><button class="b" onclick="addWh()">Save warehouse</button></div></div>`:"")+
   `<div class="card"><h2>Warehouses (${whs.length})</h2><div class="tw"><table><tr><th>Name</th><th>Location</th><th>Incharge</th>${canEdit()?"<th></th>":""}</tr>
-  ${whs.map(w=>`<tr><td>${esc(w.name)}</td><td>${esc(w.location)}</td><td>${esc(w.incharge)}</td>${canEdit()?`<td><button class="b d" onclick="delWh('${esc(w.id)}')">Remove</button></td>`:""}</tr>`).join("")||`<tr><td colspan="4">No warehouses yet. Add your first one above.</td></tr>`}
+  ${whs.map(w=>`<tr><td>${esc(w.name)}${w.warehouseType==="CONSTRUCTION_SITE"?` <span class="badge ok">Site Warehouse</span>`:""}</td><td>${esc(w.location)}</td><td>${esc(w.incharge)}</td>${canEdit()?`<td><button class="b d" onclick="delWh('${esc(w.id)}')">Remove</button></td>`:""}</tr>`).join("")||`<tr><td colspan="4">No warehouses yet. Add your first one above.</td></tr>`}
   </table></div></div>`;
 }
 window.addWh=async()=>{
@@ -938,6 +999,9 @@ function permEditorCard(){
       <label class="chk"><input type="checkbox" id="upm_act_create" ${actCreate?"checked":""}> Post stock, challans &amp; purchases</label>
       <label class="chk"><input type="checkbox" id="upm_act_bill" ${actBill?"checked":""}> Create bills &amp; record payments</label>
     </div>
+    ${has("construction")?`<h3>Assigned Construction Projects (Project-Scoped RBAC)</h3>
+    <p class="mut">Tick the projects this user can access. Restricted site/contractor/sales roles only see assigned projects; financial budgets stay hidden.</p>
+    <div class="mods">${cProjects.length?cProjects.map(cp=>`<label class="chk"><input type="checkbox" id="uprj_${esc(cp.id)}" ${(Array.isArray(u.assignedProjects)&&u.assignedProjects.includes(cp.id))?"checked":""}> ${esc(cp.code)} — ${esc(cp.name)}</label>`).join(""):`<span class="mut">No construction projects created yet.</span>`}</div>`:""}
     <div class="row"><button class="b" onclick="savePerms('${esc(u.id)}')">Save permissions</button>
     <button class="b s" onclick="resetPerms('${esc(u.id)}')">Reset to role default</button>
     <button class="b s" onclick="permEditingUid=null;draw()">Close</button></div></div>`;
@@ -948,9 +1012,11 @@ window.savePerms=async id=>{
   const perms={};
   USER_PERM_SCREENS.forEach(([k])=>{const el=document.getElementById("upm_"+k);if(el)perms[k]=!!el.checked});
   ["act_edit","act_create","act_bill"].forEach(k=>{const el=document.getElementById("upm_"+k);if(el)perms[k]=!!el.checked});
+  const assignedProjects=[];
+  (cProjects||[]).forEach(cp=>{const el=document.getElementById("uprj_"+cp.id);if(el&&el.checked)assignedProjects.push(cp.id)});
   try{
-    await D("users/"+id).update({perms});
-    await audit("Permissions updated","User",u.email||id,Object.keys(perms).filter(k=>perms[k]).join(", "));
+    await D("users/"+id).update({perms,assignedProjects});
+    await audit("Permissions updated","User",u.email||id,Object.keys(perms).filter(k=>perms[k]).join(", ")+(assignedProjects.length?" | projects: "+assignedProjects.join(","):""));
     permEditingUid=null;await loadAll();say("Permissions saved for "+u.name+".");
   }catch(e){err(e)}
 };
@@ -3346,10 +3412,11 @@ const BACKUP_ALL_COLLECTIONS=[
   "challans","bills","notes","quotes","projects","eway_bills",
   "purchases","offers","counters","users","audit",
   "staging_vouchers","voucher_keys","vendor_sku_aliases","search_index","audit_logs",
-  "expenses","subscription","subscription_history","subscription_payments","subscription_invoices","payment_requests","usage"
+  "expenses","subscription","subscription_history","subscription_payments","subscription_invoices","payment_requests","usage",
+  "c_projects","c_project_financials","c_sites","c_milestones","c_approvals"
 ];
 const BACKUP_ALL_SETTINGS=[
-  "settings/company","settings/itemLabels","settings/compliance","settings/ewayConfig","settings/backupStatus","settings/bankRecon"
+  "settings/company","settings/itemLabels","settings/compliance","settings/ewayConfig","settings/backupStatus","settings/bankRecon","settings/constructionApprovals"
 ];
 const BACKUP_EXCLUDED_META=[
   {item:"Firebase Auth passwords & tokens",reason:"Managed by Firebase Authentication; never stored in Firestore."},
@@ -5815,7 +5882,7 @@ window.saveStateThreshold=async()=>{
 const MENU_GROUPS=[
   {k:"masters",l:"Masters",items:[
     {tab:"items",l:"Items"},{tab:"products",l:"Products (Kits)"},{tab:"parties",l:"Parties"},
-    {tab:"whs",l:"Warehouses"},{tab:"compliance",l:"Compliance (GST)"},{tab:"offers",l:"Offers & Discounts"}
+    {tab:"cProjects",l:"Projects & Sites (Construction)"},{tab:"whs",l:"Warehouses"},{tab:"compliance",l:"Compliance (GST)"},{tab:"offers",l:"Offers & Discounts"}
   ]},
   {k:"sales",l:"Sales & Dispatch",items:[
     {tab:"quotes",l:"Quotations"},{tab:"challans",l:"Delivery Challans"},{tab:"bills",l:"GST Bills & Notes"},
@@ -5835,7 +5902,9 @@ const MENU_GROUPS=[
     {sec:"Business Reports",tab:"payRecv",l:"Payments & Receivables"},
     {sec:"Business Reports",tab:"bankRecon",l:"Bank Reconciliation"},
     {sec:"Business Reports",tab:"expenses",l:"Expenses & Cash Book"},
+    {sec:"Business Reports",tab:"cCostCentre",l:"Project Cost Centres"},
     {sec:"Compliance Reports",tab:"gstReports",l:"GST & Statutory (GSTR-1/3B)"},
+    {sec:"Compliance Reports",tab:"cApprovals",l:"Maker-Checker Approvals"},
     {sec:"Compliance Reports",tab:"ewayHub",sub:"dashboard",l:"E-Way & Challan Compliance"},
     {sec:"Compliance Reports",tab:"audit",l:"Audit Log"}
   ]},
@@ -7020,8 +7089,8 @@ const DEFAULT_ADDONS=[
 function dashboardRoleFor(u){
   if(!u)return "keeper";
   if(u.super||u.role==="admin")return "owner";
-  if(u.role==="manager")return "manager";
-  if(u.role==="billdesk")return "billdesk";
+  if(u.role==="manager"||u.role==="proj_mgr"||u.role==="purchase_mgr")return "manager";
+  if(u.role==="billdesk"||u.role==="accountant")return "billdesk";
   if(u.role==="ca")return "ca";
   return "keeper";
 }
@@ -7228,7 +7297,7 @@ function subscriptionAlertBanner(){
 window.startDemoMode=()=>{
   demoMode=true;orgId="DEMO_ORG";
   org={id:"DEMO_ORG",name:"SunSpark Solar Demo Pvt Ltd",appName:"BuildFlow-ERP",active:true,allowUpdates:true,allowNewFeatures:true,
-    modules:{warehouse:true,inventory:true,sales:true,billing:true,purchase:true,reports:true,users:true},cards:{}};
+    modules:{warehouse:true,inventory:true,sales:true,billing:true,purchase:true,reports:true,users:true,construction:true,builder:true},cards:{}};
   me={uid:"demo-owner",name:"Demo Owner",email:"demo@stockflow-erp.in",role:"admin",super:false};
   company={name:"SunSpark Solar Demo Pvt Ltd",gstin:"22BSTPM3817R1ZY",pincode:"492001",place:"Raipur",addr:"Plot 14, Solar Park, Raipur, CG",phone:"9876543210",theme:"green"};
   whs=[{id:"dw1",name:"Main Godown",location:"Raipur"},{id:"dw2",name:"Site Yard",location:"Bhilai"}];
@@ -7246,9 +7315,13 @@ window.startDemoMode=()=>{
   purchases=[{id:"dpo1",no:"PUR-DEMO-1",date:today(),supplier:"Gujarat Solar Mfg",gstin:"24CFGPT9069D1Z3",wh:"dw1",whName:"Main Godown",status:"received",lines:[{code:"SOL540",name:"Sunrise 540W Mono Panel",ordered:50,received:50,rate:9200,gst:5},{code:"INV5K",name:"Growatt 5kW On-Grid Inverter",ordered:10,received:10,rate:28500,gst:18}],payments:[],log:[]}];
   bills=[{id:"db1",no:"INV/26-27/0001",date:today(),party:"Shree Energy Projects",gstin:"22AEOPJ4470R3ZV",inter:false,taxable:144000,cgst:3600,sgst:3600,igst:0,tax:7200,roundOff:0,total:151200,paid:50000,status:"partial",payments:[{date:today(),amount:50000,mode:"UPI",ref:"UTR-DEMO-1"}],lines:[{code:"SOL540",name:"Sunrise 540W Mono Panel",hsn:"85414300",qty:12,unit:"pcs",rate:12000,taxable:144000,gst:5,cgst:3600,sgst:3600,igst:0,amount:151200}],log:[]}];
   challans=[{id:"dc1",no:"DC/26-27/0001",date:today(),party:"Shree Energy Projects",wh:"dw1",whName:"Main Godown",status:"dispatched",lines:[{kind:"item",ref:"SOL540",code:"SOL540",name:"Sunrise 540W Mono Panel",unit:"pcs",out:12,billed:12,returned:0}],log:[],createdBy:"Demo Owner"}];
-  orgSub=createTrialSubscription("DEMO_ORG","professional",Date.now(),14,[]);
+  const demoC=buildDemoConstructionData(Date.now());
+  cProjects=demoC.cProjects;cProjectFin=demoC.cProjectFin;cSites=demoC.cSites;cMilestones=demoC.cMilestones;cApprovals=demoC.cApprovals;cApprovalCfg=demoC.cApprovalCfg;
+  whs=[...whs,...demoC.siteWarehouses];
+  expenses=[...expenses,...demoC.demoExpenses];
+  orgSub=createTrialSubscription("DEMO_ORG","enterprise",Date.now(),14,[]);
   plansCatalogue=DEFAULT_PLANS;addonsCatalogue=DEFAULT_ADDONS;
-  tab="dashboard";draw();
+  tab="cProjects";draw();
 };
 window.exitDemoMode=()=>{demoMode=false;orgId=null;org=null;me=null;resetData();publicPage="login";loginView("Exited Demo Mode. Sign in with your account.")};
 
@@ -7780,8 +7853,8 @@ window.toggleSidebarGroup=k=>{
 };
 window.switchDemoRole=role=>{
   if(!demoMode||!me)return;
-  me={...me,role};
-  tab="dashboard";
+  me={...me,role,assignedProjects:["CP_DEMO_1"]};
+  tab=has("construction")&&(tab==="cProjects"||tab==="cApprovals"||tab==="cCostCentre")?tab:"cProjects";
   say(`Demo Mode switched to ${ROLES[role]||role} workspace.`);
 };
 function txRefBanner(){
@@ -9251,6 +9324,7 @@ function expensesView(){
     <div class="g" style="margin-top:8px">
       <div><label>Notes / Description</label><input id="ex_note" placeholder="e.g. Shop rent for December"></div>
       <div style="align-self:end"><label class="chk"><input type="checkbox" id="ex_itc"> GST ITC Eligible</label></div>
+      ${has("construction")&&cProjects.length?`<div><label>Construction Project (Cost Centre)</label><select id="ex_cproj"><option value="">General / Overhead (No Project)</option>${visibleConstructionProjects(me,cProjects).map(p=>`<option value="${esc(p.id)}">${esc(p.code)} — ${esc(p.name)}</option>`).join("")}</select></div>`:""}
     </div>
     <div class="row sticky-acts"><button class="b" onclick="saveExpense()">Save Expense</button></div>
   </div>`:""}
@@ -9301,6 +9375,12 @@ window.saveExpense=async()=>{
       date:gv("ex_dt")||today(),category:gv("ex_cat"),mode:gv("ex_mode"),amount:gv("ex_amt"),
       ref:gv("ex_ref"),gstEligible:!!($("#ex_itc")&&$("#ex_itc").checked),gstPct:gv("ex_gst"),notes:gv("ex_note")
     },me,Date.now());
+    const exCproj=gv("ex_cproj");
+    if(exCproj){
+      const cp=cProjects.find(x=>x.id===exCproj);
+      doc.cProjectId=exCproj;
+      doc.costCentreCode=cp?(cp.costCentreCode||cp.code):"";
+    }
   }catch(e){return say(e.message,true)}
   try{
     const lk=await withLock("saveExpense",async()=>{
@@ -9489,5 +9569,649 @@ function guardDemoWrite(actionLabel){
   say(`Demo Mode: ${actionLabel||"saving changes"} is simulated and never writes to live data.`,false);
   return true;
 }
+
+
+/*PURE_BF1-BEGIN*/
+/* ---------- BUILDFLOW-ERP BUILD 1 CORE (pure, tested in tests/test_build1_projects_rbac.js) ---------- */
+const CONSTRUCTION_ROLES=[
+  "admin","proj_mgr","site_eng","site_supv","storekeeper","purchase_mgr","accountant","contractor","builder_sales"
+];
+const COST_VISIBLE_ROLES=["admin","proj_mgr","purchase_mgr","accountant","manager","ca"];
+const PROJECT_MANAGER_ROLES=["admin","proj_mgr","manager"];
+const SITE_WRITE_ROLES=["admin","proj_mgr","site_eng","manager"];
+const SITE_PROGRESS_ROLES=["admin","proj_mgr","site_eng","site_supv","manager"];
+const APPROVAL_ACCESS_ROLES=["admin","proj_mgr","purchase_mgr","accountant","manager","ca"];
+const ORG_WIDE_PROJECT_ROLES=["admin","accountant","ca","manager"];
+const DEFAULT_APPROVAL_CFG={tier1Limit:100000,tier2Limit:500000,enforceMakerChecker:true};
+const C_PROJECT_TYPES=["Residential Building","Commercial Complex","Industrial / Factory","Infrastructure / Roads","EPC / Solar Works","Interior / Fit-out","Plotted Development"];
+const C_PROJECT_STATUSES=["planning","active","on_hold","completed","closed"];
+const C_MILESTONE_STATUSES=["planned","in_progress","completed","delayed"];
+
+function canViewConstructionCosts(u){
+  if(!u)return false;
+  if(u.super)return true;
+  return COST_VISIBLE_ROLES.includes(u.role);
+}
+function canManageProjects(u){
+  if(!u)return false;
+  if(u.super)return true;
+  return PROJECT_MANAGER_ROLES.includes(u.role);
+}
+function canManageSites(u){
+  if(!u)return false;
+  if(u.super)return true;
+  return SITE_WRITE_ROLES.includes(u.role);
+}
+function canLogSiteProgress(u){
+  if(!u)return false;
+  if(u.super)return true;
+  return SITE_PROGRESS_ROLES.includes(u.role);
+}
+function canAccessApprovals(u){
+  if(!u)return false;
+  if(u.super)return true;
+  return APPROVAL_ACCESS_ROLES.includes(u.role);
+}
+function hasProjectAccess(u,projectId){
+  if(!u||!projectId)return false;
+  if(u.super||ORG_WIDE_PROJECT_ROLES.includes(u.role))return true;
+  if(!Array.isArray(u.assignedProjects)||!u.assignedProjects.length)return false;
+  return u.assignedProjects.includes(projectId);
+}
+function visibleConstructionProjects(u,projList){
+  return (projList||[]).filter(p=>p&&p.active!==false&&hasProjectAccess(u,p.id));
+}
+function requiredApprovalTier(amount,cfg){
+  const c={...DEFAULT_APPROVAL_CFG,...(cfg&&typeof cfg==="object"?cfg:{})};
+  const amt=Math.max(0,Number(amount)||0);
+  if(amt<=Number(c.tier1Limit||100000))return {tier:1,label:"Tier 1 (Project Manager / Admin)",roles:["admin","proj_mgr","manager"]};
+  if(amt<=Number(c.tier2Limit||500000))return {tier:2,label:"Tier 2 (Accountant / Admin)",roles:["admin","accountant"]};
+  return {tier:3,label:"Tier 3 (Organisation Admin Only)",roles:["admin"]};
+}
+function canApproveAmount(u,amount,cfg){
+  if(!u)return false;
+  if(u.super)return true;
+  const req=requiredApprovalTier(amount,cfg);
+  return req.roles.includes(u.role);
+}
+function normalizeProjectDoc(input,actor,nowMs){
+  const inp=input||{};
+  const code=String(inp.code||"").trim().toUpperCase();
+  const name=String(inp.name||"").trim();
+  if(!code||code.length<2)throw new Error("Project code must be at least 2 characters (e.g. PRJ-01).");
+  if(!name||name.length<3)throw new Error("Project name must be at least 3 characters.");
+  const status=C_PROJECT_STATUSES.includes(inp.status)?inp.status:"active";
+  const costCentreCode=String(inp.costCentreCode||("CC-"+code)).trim().toUpperCase();
+  const doc={
+    code,name,
+    projectType:String(inp.projectType||C_PROJECT_TYPES[0]).trim(),
+    location:String(inp.location||"").trim(),
+    clientName:String(inp.clientName||"").trim(),
+    clientId:String(inp.clientId||"").trim(),
+    architect:String(inp.architect||"").trim(),
+    consultant:String(inp.consultant||"").trim(),
+    mainContractor:String(inp.mainContractor||"").trim(),
+    startDate:String(inp.startDate||"").trim(),
+    targetEndDate:String(inp.targetEndDate||"").trim(),
+    costCentreCode,
+    status,
+    active:true,
+    createdAt:Number(inp.createdAt)||nowMs||Date.now(),
+    updatedAt:nowMs||Date.now(),
+    createdBy:String((actor&&actor.name)||inp.createdBy||"")
+  };
+  const fin={
+    projectId:String(inp.id||""),
+    contractValue:Math.max(0,Number(inp.contractValue)||0),
+    budgetTotal:Math.max(0,Number(inp.budgetTotal)||0),
+    budgetMaterial:Math.max(0,Number(inp.budgetMaterial)||0),
+    budgetLabour:Math.max(0,Number(inp.budgetLabour)||0),
+    budgetEquipment:Math.max(0,Number(inp.budgetEquipment)||0),
+    budgetOverhead:Math.max(0,Number(inp.budgetOverhead)||0),
+    retentionPct:Math.max(0,Math.min(50,Number(inp.retentionPct)||5)),
+    mobAdvancePct:Math.max(0,Math.min(50,Number(inp.mobAdvancePct)||10)),
+    updatedAt:nowMs||Date.now(),
+    updatedBy:String((actor&&actor.name)||"")
+  };
+  return {doc,fin};
+}
+function buildSiteAndWarehousePair(project,siteInput,actor,ids,nowMs){
+  if(!project||!project.id)throw new Error("Valid construction project is required.");
+  const sName=String((siteInput&&siteInput.name)||"").trim();
+  if(!sName)throw new Error("Site name is required.");
+  const sCode=String((siteInput&&siteInput.code)||("S"+String(Date.now()).slice(-3))).trim().toUpperCase();
+  const location=String((siteInput&&siteInput.location)||project.location||"").trim();
+  const incharge=String((siteInput&&siteInput.incharge)||"").trim();
+  const siteId=(ids&&ids.siteId)||("CS_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,5));
+  const whId=(ids&&ids.whId)||("WH_SITE_"+siteId);
+  const ts=nowMs||Date.now();
+  const warehouseDoc={
+    name:`[SITE] ${project.code} - ${sName}`,
+    location,
+    incharge,
+    warehouseType:"CONSTRUCTION_SITE",
+    cProjectId:project.id,
+    cSiteId:siteId,
+    active:true,
+    createdAt:ts,
+    createdBy:String((actor&&actor.name)||"")
+  };
+  const siteDoc={
+    cProjectId:project.id,
+    projectCode:project.code,
+    code:sCode,
+    name:sName,
+    location,
+    incharge,
+    warehouseId:whId,
+    warehouseName:warehouseDoc.name,
+    status:"active",
+    active:true,
+    createdAt:ts,
+    createdBy:String((actor&&actor.name)||"")
+  };
+  return {siteId,whId,siteDoc,warehouseDoc};
+}
+function computeProjectProgress(milestones,todayIso){
+  const list=(milestones||[]).filter(Boolean);
+  if(!list.length)return {overallPct:0,totalCount:0,completedCount:0,delayedCount:0,totalWeight:0};
+  const dt=todayIso||new Date().toISOString().slice(0,10);
+  let wSum=0,weightedDone=0,completedCount=0,delayedCount=0;
+  list.forEach(m=>{
+    const w=Math.max(1,Number(m.weightagePct)||1);
+    const pct=m.status==="completed"?100:Math.max(0,Math.min(100,Number(m.progressPct)||0));
+    wSum+=w;
+    weightedDone+=w*pct;
+    if(m.status==="completed"||pct>=100)completedCount++;
+    else if(m.status==="delayed"||(m.plannedEnd&&dt>m.plannedEnd))delayedCount++;
+  });
+  return {
+    overallPct:wSum>0?Math.round((weightedDone/wSum)*10)/10:0,
+    totalCount:list.length,
+    completedCount,
+    delayedCount,
+    totalWeight:wSum
+  };
+}
+function buildApprovalRequest(input,maker,cfg,nowMs){
+  const inp=input||{};
+  if(!maker||!maker.uid)throw new Error("Authenticated maker is required.");
+  const projectId=String(inp.projectId||"").trim();
+  if(!projectId)throw new Error("Select a construction project.");
+  const title=String(inp.title||"").trim();
+  if(!title||title.length<3)throw new Error("Approval title must be at least 3 characters.");
+  const amount=Math.max(0,Number(inp.amount)||0);
+  const tierInfo=requiredApprovalTier(amount,cfg);
+  return {
+    projectId,
+    projectCode:String(inp.projectCode||""),
+    entityType:String(inp.entityType||"BUDGET_REVISION"),
+    entityRef:String(inp.entityRef||"").trim(),
+    title,
+    notes:String(inp.notes||"").trim().slice(0,300),
+    amount,
+    requiredTier:tierInfo.tier,
+    requiredLabel:tierInfo.label,
+    status:"pending",
+    makerUid:maker.uid,
+    makerName:String(maker.name||""),
+    makerRole:String(maker.role||""),
+    checkerUid:null,
+    checkerName:"",
+    checkerRole:"",
+    decisionReason:"",
+    decidedAt:null,
+    createdAt:nowMs||Date.now()
+  };
+}
+function evaluateApprovalDecision(req,actor,decision,reason,cfg,nowMs){
+  if(!req||typeof req!=="object")throw new Error("Approval request not found.");
+  if(req.status!=="pending")throw new Error("This request is already finalized ("+req.status+").");
+  if(!actor||!actor.uid)throw new Error("Authenticated checker is required.");
+  const c={...DEFAULT_APPROVAL_CFG,...(cfg&&typeof cfg==="object"?cfg:{})};
+  if(c.enforceMakerChecker!==false&&req.makerUid===actor.uid){
+    throw new Error("Maker-checker violation: you cannot approve or reject your own request.");
+  }
+  if(!canApproveAmount(actor,req.amount,c)){
+    const t=requiredApprovalTier(req.amount,c);
+    throw new Error(`Approval limit exceeded: ₹${req.amount} requires ${t.label}.`);
+  }
+  if(decision!=="approved"&&decision!=="rejected")throw new Error("Decision must be approved or rejected.");
+  const cleanReason=String(reason||"").trim();
+  if(decision==="rejected"&&!cleanReason)throw new Error("A rejection reason is mandatory.");
+  return {
+    status:decision,
+    checkerUid:actor.uid,
+    checkerName:String(actor.name||""),
+    checkerRole:String(actor.role||""),
+    decisionReason:cleanReason||(decision==="approved"?"Approved":"Rejected"),
+    decidedAt:nowMs||Date.now()
+  };
+}
+function computeProjectCostSummary(project,fin,sources){
+  const s=sources||{};
+  const pid=project.id;
+  const siteIds=new Set((s.sites||[]).filter(x=>x.cProjectId===pid).map(x=>x.id));
+  const siteWhIds=new Set((s.sites||[]).filter(x=>x.cProjectId===pid&&x.warehouseId).map(x=>x.warehouseId));
+  let purchaseCost=0,expenseCost=0,billedRevenue=0,siteStockValue=0;
+  (s.purchases||[]).forEach(po=>{
+    if(!po||po.status==="cancelled")return;
+    const match=po.cProjectId===pid||(po.wh&&siteWhIds.has(po.wh));
+    if(!match)return;
+    (po.lines||[]).forEach(l=>{
+      const q=Number(l.received||l.ordered||0),r=Number(l.rate||0),g=Number(l.gst||0);
+      purchaseCost+=q*r*(1+g/100);
+    });
+  });
+  (s.expenses||[]).forEach(ex=>{
+    if(!ex||ex.cancelled)return;
+    if(ex.cProjectId===pid||(ex.cSiteId&&siteIds.has(ex.cSiteId))){
+      expenseCost+=Number(ex.amount)||0;
+    }
+  });
+  (s.bills||[]).forEach(b=>{
+    if(!b||b.cancelled)return;
+    if(b.cProjectId===pid)billedRevenue+=Number(b.total)||0;
+  });
+  const itemRateMap=new Map();
+  (s.items||[]).forEach(it=>{if(it)itemRateMap.set(it.id||it.code,Number(it.rate||it.buyRate||0))});
+  const sb=s.stockBalances||{};
+  Object.values(sb).forEach(row=>{
+    if(row&&siteWhIds.has(row.wh)&&Number(row.avail)>0){
+      siteStockValue+=Number(row.avail)*(itemRateMap.get(row.item)||0);
+    }
+  });
+  const actualCost=Math.round((purchaseCost+expenseCost)*100)/100;
+  const budgetTotal=Number((fin&&fin.budgetTotal)||0);
+  const contractValue=Number((fin&&fin.contractValue)||0);
+  const variance=Math.round((budgetTotal-actualCost)*100)/100;
+  const utilizationPct=budgetTotal>0?Math.round((actualCost/budgetTotal)*1000)/10:0;
+  const projectedMargin=Math.round((contractValue-Math.max(budgetTotal,actualCost))*100)/100;
+  return {
+    projectId:pid,
+    costCentreCode:project.costCentreCode||("CC-"+project.code),
+    siteCount:siteWhIds.size,
+    contractValue,
+    budgetTotal,
+    purchaseCost:Math.round(purchaseCost*100)/100,
+    expenseCost:Math.round(expenseCost*100)/100,
+    actualCost,
+    billedRevenue:Math.round(billedRevenue*100)/100,
+    siteStockValue:Math.round(siteStockValue*100)/100,
+    variance,
+    utilizationPct,
+    projectedMargin
+  };
+}
+function buildDemoConstructionData(nowMs){
+  const t=nowMs||Date.now();
+  const cProjects=[
+    {id:"CP_DEMO_1",code:"PRJ-26-01",name:"Emerald Heights Residential Tower",projectType:"Residential Building",location:"Sarjapur Road, Bengaluru",clientName:"Emerald Developers Pvt Ltd",architect:"Studio Form Architects",consultant:"Apex Structural Consultants",mainContractor:"BuildRight Infra",startDate:"2026-04-01",targetEndDate:"2027-09-30",costCentreCode:"CC-PRJ-26-01",status:"active",active:true,createdAt:t-86400000*60,createdBy:"Demo Owner"},
+    {id:"CP_DEMO_2",code:"PRJ-26-02",name:"Orion Tech Park Annex",projectType:"Commercial Complex",location:"Whitefield, Bengaluru",clientName:"Orion Spaces LLP",architect:"Gridline Design",consultant:"GeoStruct India",mainContractor:"Kaveri Civil Works",startDate:"2026-07-15",targetEndDate:"2028-03-31",costCentreCode:"CC-PRJ-26-02",status:"active",active:true,createdAt:t-86400000*25,createdBy:"Demo Owner"}
+  ];
+  const cProjectFin={
+    CP_DEMO_1:{projectId:"CP_DEMO_1",contractValue:48500000,budgetTotal:39200000,budgetMaterial:22000000,budgetLabour:10500000,budgetEquipment:3700000,budgetOverhead:3000000,retentionPct:5,mobAdvancePct:10,updatedAt:t},
+    CP_DEMO_2:{projectId:"CP_DEMO_2",contractValue:72000000,budgetTotal:59000000,budgetMaterial:34000000,budgetLabour:15000000,budgetEquipment:5500000,budgetOverhead:4500000,retentionPct:5,mobAdvancePct:10,updatedAt:t}
+  };
+  const siteWarehouses=[
+    {id:"WH_SITE_CS1",name:"[SITE] PRJ-26-01 - Tower A Site Store",location:"Sarjapur Road, Bengaluru",incharge:"Ramesh (Storekeeper)",warehouseType:"CONSTRUCTION_SITE",cProjectId:"CP_DEMO_1",cSiteId:"CS_DEMO_1",active:true},
+    {id:"WH_SITE_CS2",name:"[SITE] PRJ-26-02 - East Wing Yard",location:"Whitefield, Bengaluru",incharge:"Suresh (Storekeeper)",warehouseType:"CONSTRUCTION_SITE",cProjectId:"CP_DEMO_2",cSiteId:"CS_DEMO_2",active:true}
+  ];
+  const cSites=[
+    {id:"CS_DEMO_1",cProjectId:"CP_DEMO_1",projectCode:"PRJ-26-01",code:"SITE-A",name:"Tower A Site Store",location:"Sarjapur Road, Bengaluru",incharge:"Ramesh (Storekeeper)",warehouseId:"WH_SITE_CS1",warehouseName:siteWarehouses[0].name,status:"active",active:true,createdAt:t-86400000*55},
+    {id:"CS_DEMO_2",cProjectId:"CP_DEMO_2",projectCode:"PRJ-26-02",code:"SITE-E",name:"East Wing Yard",location:"Whitefield, Bengaluru",incharge:"Suresh (Storekeeper)",warehouseId:"WH_SITE_CS2",warehouseName:siteWarehouses[1].name,status:"active",active:true,createdAt:t-86400000*20}
+  ];
+  const cMilestones=[
+    {id:"CM_1",cProjectId:"CP_DEMO_1",phase:"Substructure",title:"Excavation & Raft Foundation",plannedStart:"2026-04-01",plannedEnd:"2026-07-15",actualEnd:"2026-07-12",weightagePct:25,progressPct:100,status:"completed"},
+    {id:"CM_2",cProjectId:"CP_DEMO_1",phase:"Superstructure",title:"Podium & 1st–5th Floor RCC Slabs",plannedStart:"2026-07-16",plannedEnd:"2026-11-20",actualEnd:"",weightagePct:35,progressPct:75,status:"in_progress"},
+    {id:"CM_3",cProjectId:"CP_DEMO_1",phase:"Masonry & MEP",title:"Blockwork, Plumbing & Electrical Conduits",plannedStart:"2026-12-01",plannedEnd:"2027-04-30",actualEnd:"",weightagePct:25,progressPct:10,status:"in_progress"},
+    {id:"CM_4",cProjectId:"CP_DEMO_1",phase:"Finishing",title:"Flooring, Painting & Handover Snag Closure",plannedStart:"2027-05-01",plannedEnd:"2027-09-30",actualEnd:"",weightagePct:15,progressPct:0,status:"planned"},
+    {id:"CM_5",cProjectId:"CP_DEMO_2",phase:"Substructure",title:"Piling & Basement Retaining Wall",plannedStart:"2026-07-15",plannedEnd:"2026-12-20",actualEnd:"",weightagePct:30,progressPct:60,status:"in_progress"}
+  ];
+  const cApprovals=[
+    {id:"CA_DEMO_1",projectId:"CP_DEMO_1",projectCode:"PRJ-26-01",entityType:"BUDGET_REVISION",entityRef:"VO-PRJ26-01",title:"Additional Basement Waterproofing Membrane",notes:"Consultant-approved crystalline waterproofing upgrade for Tower A raft.",amount:285000,requiredTier:2,requiredLabel:"Tier 2 (Accountant / Admin)",status:"pending",makerUid:"u_demo_pm",makerName:"Arjun Verma (PM)",makerRole:"proj_mgr",checkerUid:null,checkerName:"",checkerRole:"",decisionReason:"",decidedAt:null,createdAt:t-86400000*2}
+  ];
+  const demoExpenses=[
+    {id:"dex_c1",date:"2026-11-28",category:"Site Utilities & Water",mode:"UPI",amount:68500,ref:"SITE-UTL-11",notes:"Curing water tankers & DG diesel for Tower A",gstEligible:false,gstPct:0,gstAmount:0,taxable:68500,cProjectId:"CP_DEMO_1",costCentreCode:"CC-PRJ-26-01",cancelled:false,by:"Demo Owner",at:t-86400000*7},
+    {id:"dex_c2",date:"2026-12-02",category:"Freight & Transport",mode:"Bank Transfer",amount:142000,ref:"TRN-STEEL-04",notes:"TMT bar unloading crane & site haulage",gstEligible:true,gstPct:18,gstAmount:21661.02,taxable:120338.98,cProjectId:"CP_DEMO_1",costCentreCode:"CC-PRJ-26-01",cancelled:false,by:"Demo Owner",at:t-86400000*3}
+  ];
+  return {cProjects,cProjectFin,cSites,cMilestones,cApprovals,cApprovalCfg:{...DEFAULT_APPROVAL_CFG},siteWarehouses,demoExpenses};
+}
+/*PURE_BF1-END*/
+
+/* ---------- BUILD 1 UI: CONSTRUCTION PROJECTS, SITES, MILESTONES, RBAC & MAKER-CHECKER ---------- */
+function cProjectsView(){
+  if(!has("construction"))return `<div class="card"><h2>Construction Management Not Enabled</h2><p class="mut">Ask your platform owner to switch on the <b>Construction Management</b> module for this organisation.</p></div>`;
+  const vis=visibleConstructionProjects(me,cProjects);
+  const canFin=canViewConstructionCosts(me);
+  const canEditPrj=canManageProjects(me);
+  if(cProjSel&&!vis.some(p=>p.id===cProjSel))cProjSel="";
+  const activePrj=vis.find(p=>p.id===cProjSel)||null;
+  const pendingCount=(cApprovals||[]).filter(a=>a.status==="pending"&&hasProjectAccess(me,a.projectId)).length;
+  const hdr=`<div class="card">
+    <div class="row" style="margin:0;justify-content:space-between;align-items:center">
+      <div><h2 style="margin:0">Construction Projects &amp; Sites (${vis.length})</h2>
+      <p class="mut" style="margin:4px 0 0">Every project is a central cost centre. Each construction site auto-creates a linked Warehouse inside BuildFlow-ERP's single stock ledger.</p></div>
+      <div class="row" style="margin:0">
+        ${canFin?`<button class="b s" onclick="goTab('cCostCentre')">Project Cost Centres</button>`:""}
+        ${canAccessApprovals(me)?`<button class="b s" onclick="goTab('cApprovals')">Approvals ${pendingCount?`<span class="badge w">${pendingCount}</span>`:""}</button>`:""}
+      </div>
+    </div>
+    ${!canFin?`<div class="msg" style="margin-top:8px">Role <b>${esc(ROLES[me.role]||me.role)}</b>: Operational view active. Contract values, project budgets, and financial margins are hidden by role policy.</div>`:""}
+  </div>`;
+
+  if(activePrj){
+    const fin=canFin?(cProjectFin[activePrj.id]||{}):null;
+    const pSites=(cSites||[]).filter(s=>s.cProjectId===activePrj.id);
+    const pMs=(cMilestones||[]).filter(m=>m.cProjectId===activePrj.id);
+    const prog=computeProjectProgress(pMs,today());
+    const cost=canFin?computeProjectCostSummary(activePrj,fin,{purchases,expenses,bills,stock,items,sites:cSites,stockBalances}):null;
+    return hdr+`<div class="card" style="border-left:5px solid var(--pri)">
+      <div class="row" style="margin:0 0 10px;justify-content:space-between">
+        <div><h2 style="margin:0">${esc(activePrj.code)} — ${esc(activePrj.name)}</h2>
+        <p class="mut" style="margin:4px 0 0">${esc(activePrj.projectType)} · ${esc(activePrj.location||"-")} · Cost Centre: <b>${esc(activePrj.costCentreCode)}</b></p></div>
+        <div class="row" style="margin:0"><span class="badge ${activePrj.status==="active"?"ok":"w"}">${esc(activePrj.status)}</span><button class="b s" onclick="cProjSel='';draw()">← All Projects</button></div>
+      </div>
+      <div class="kpi-grid">
+        <div><div class="mut">Overall Progress</div><div style="font-size:20px;font-weight:700">${prog.overallPct}%</div><div class="mut">${prog.completedCount}/${prog.totalCount} milestones done${prog.delayedCount?` · <span class="pay">${prog.delayedCount} delayed</span>`:""}</div></div>
+        <div><div class="mut">Linked Site Warehouses</div><div style="font-size:20px;font-weight:700">${pSites.length}</div><div class="mut">Unified with Stock Ledger</div></div>
+        <div><div class="mut">Client / Consultant</div><b>${esc(activePrj.clientName||"-")}</b><div class="mut">Arch: ${esc(activePrj.architect||"-")}</div></div>
+        ${canFin?`<div><div class="mut">Contract / Budget</div><div style="font-size:18px;font-weight:700">₹${fmt(fin.contractValue||0)}</div><div class="mut">Budget ₹${fmt(fin.budgetTotal||0)} · Actual ₹${fmt(cost.actualCost)} (${cost.utilizationPct}%)</div></div>`:`<div><div class="mut">Timeline</div><b>${dfmt(activePrj.startDate)||"-"} → ${dfmt(activePrj.targetEndDate)||"-"}</b><div class="mut">Contractor: ${esc(activePrj.mainContractor||"-")}</div></div>`}
+      </div>
+    </div>
+
+    <div class="card"><h2>Construction Sites &amp; Auto-Linked Site Warehouses (${pSites.length})</h2>
+      <p class="mut">Adding a site automatically registers a native Warehouse in BuildFlow-ERP so all POs, issues, transfers, and stock reconciliations stay in one single stock ledger.</p>
+      ${canManageSites(me)?`<div class="g">
+        <div><label>Site Code</label><input id="cs_code" placeholder="e.g. SITE-B"></div>
+        <div><label>Site Name</label><input id="cs_name" placeholder="e.g. Tower B Yard"></div>
+        <div><label>Site Location</label><input id="cs_loc" value="${esc(activePrj.location||"")}"></div>
+        <div><label>Site Storekeeper / Incharge</label><input id="cs_inc" placeholder="Name"></div>
+      </div>
+      <div class="row"><button class="b" onclick="saveConstructionSite('${esc(activePrj.id)}')">Add Site &amp; Auto-Link Warehouse</button></div>`:""}
+      <div class="tw" style="margin-top:8px"><table><tr><th>Site Code</th><th>Site Name</th><th>Location</th><th>Incharge</th><th>Linked Warehouse</th><th>Status</th></tr>
+      ${pSites.map(s=>`<tr><td><b>${esc(s.code)}</b></td><td>${esc(s.name)}</td><td>${esc(s.location||"-")}</td><td>${esc(s.incharge||"-")}</td><td><span class="badge ok">${esc(s.warehouseName||s.warehouseId)}</span></td><td>${esc(s.status||"active")}</td></tr>`).join("")||`<tr><td colspan="6">No sites linked yet. Add the first site above.</td></tr>`}
+      </table></div>
+    </div>
+
+    <div class="card"><h2>Phases &amp; Milestones (${pMs.length})</h2>
+      ${canLogSiteProgress(me)?`<div class="g">
+        <div><label>Phase</label><input id="cm_phase" placeholder="e.g. Superstructure"></div>
+        <div><label>Milestone Title</label><input id="cm_title" placeholder="e.g. 6th Floor Slab Casting"></div>
+        <div><label>Planned Start</label><input id="cm_start" type="date" value="${today()}"></div>
+        <div><label>Planned End</label><input id="cm_end" type="date" value="${today()}"></div>
+        <div><label>Weightage %</label><input id="cm_wt" type="number" min="1" max="100" value="10"></div>
+        <div><label>Progress %</label><input id="cm_pct" type="number" min="0" max="100" value="0"></div>
+      </div>
+      <div class="row"><button class="b" onclick="saveConstructionMilestone('${esc(activePrj.id)}')">Add Milestone</button></div>`:""}
+      <div class="tw" style="margin-top:8px"><table><tr><th>Phase</th><th>Milestone</th><th>Planned Window</th><th>Weight</th><th>Progress</th><th>Status</th>${canLogSiteProgress(me)?"<th>Quick Update</th>":""}</tr>
+      ${pMs.map(m=>{
+        const isLate=m.status!=="completed"&&m.plannedEnd&&today()>m.plannedEnd;
+        return `<tr><td><b>${esc(m.phase||"-")}</b></td><td style="white-space:normal">${esc(m.title)}</td><td>${dfmt(m.plannedStart)} → ${dfmt(m.plannedEnd)}</td><td>${Number(m.weightagePct)||0}%</td><td><b>${Number(m.progressPct)||0}%</b></td><td><span class="badge ${m.status==="completed"?"ok":(isLate?"x":"w")}">${isLate?"delayed":esc(m.status||"planned")}</span></td>${canLogSiteProgress(me)?`<td><button class="b s" style="padding:4px 8px;min-height:32px;font-size:12px" onclick="advanceMilestone('${esc(m.id)}')">+25% / Complete</button></td>`:""}</tr>`;
+      }).join("")||`<tr><td colspan="7">No milestones added yet.</td></tr>`}
+      </table></div>
+    </div>`;
+  }
+
+  return hdr+(canEditPrj?`<div class="card"><h2>Create Construction Project (Cost Centre)</h2>
+    <div class="g">
+      <div><label>Project Code *</label><input id="cp_code" placeholder="e.g. PRJ-26-03"></div>
+      <div><label>Project Name *</label><input id="cp_name" placeholder="e.g. Green Valley Villas"></div>
+      <div><label>Project Type</label><select id="cp_type">${C_PROJECT_TYPES.map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join("")}</select></div>
+      <div><label>Location</label><input id="cp_loc" placeholder="City / Site Address"></div>
+      <div><label>Client Name</label><input id="cp_client" placeholder="Developer / Owner"></div>
+      <div><label>Architect</label><input id="cp_arch" placeholder="Architect firm"></div>
+      <div><label>Consultant</label><input id="cp_cons" placeholder="Structural / PMC"></div>
+      <div><label>Main Contractor</label><input id="cp_cont" placeholder="Contractor name"></div>
+      <div><label>Start Date</label><input id="cp_start" type="date" value="${today()}"></div>
+      <div><label>Target Completion</label><input id="cp_end" type="date"></div>
+      <div><label>Status</label><select id="cp_status">${C_PROJECT_STATUSES.map(s=>`<option value="${esc(s)}" ${s==="active"?"selected":""}>${esc(s)}</option>`).join("")}</select></div>
+      <div><label>Cost Centre Code</label><input id="cp_cc" placeholder="Auto: CC-CODE"></div>
+    </div>
+    ${canFin?`<h3 style="margin-top:12px">Contract Value &amp; Budget (Restricted Financial Record)</h3>
+    <div class="g">
+      <div><label>Contract Value (₹)</label><input id="cp_cv" type="number" min="0" value="0"></div>
+      <div><label>Total Project Budget (₹)</label><input id="cp_bud" type="number" min="0" value="0"></div>
+      <div><label>Material Budget (₹)</label><input id="cp_bmat" type="number" min="0" value="0"></div>
+      <div><label>Labour Budget (₹)</label><input id="cp_blab" type="number" min="0" value="0"></div>
+      <div><label>Retention % (Default)</label><input id="cp_ret" type="number" min="0" max="50" step="0.5" value="5"></div>
+      <div><label>Mobilisation Advance %</label><input id="cp_mob" type="number" min="0" max="50" step="0.5" value="10"></div>
+    </div>`:""}
+    <div class="row sticky-acts"><button class="b" onclick="saveConstructionProject()">Save Project</button></div>
+  </div>`:"")+
+  `<div class="card"><h2>Active Projects (${vis.length})</h2><div class="tw"><table>
+    <tr><th>Code</th><th>Project &amp; Cost Centre</th><th>Type &amp; Location</th><th>Client</th><th>Sites</th><th>Progress</th>${canFin?"<th>Contract / Budget</th>":""}<th>Status</th><th></th></tr>
+    ${vis.map(p=>{
+      const pSites=(cSites||[]).filter(s=>s.cProjectId===p.id);
+      const prog=computeProjectProgress((cMilestones||[]).filter(m=>m.cProjectId===p.id),today());
+      const fin=cProjectFin[p.id]||{};
+      return `<tr><td><b>${esc(p.code)}</b></td><td style="white-space:normal"><b>${esc(p.name)}</b><div class="mut">${esc(p.costCentreCode)}</div></td><td>${esc(p.projectType)}<div class="mut">${esc(p.location||"-")}</div></td><td>${esc(p.clientName||"-")}</td><td><b>${pSites.length}</b></td><td><b>${prog.overallPct}%</b>${prog.delayedCount?` <span class="badge x">${prog.delayedCount} late</span>`:""}</td>${canFin?`<td>₹${fmt(fin.contractValue||0)}<div class="mut">Bud: ₹${fmt(fin.budgetTotal||0)}</div></td>`:""}<td><span class="badge ${p.status==="active"?"ok":"w"}">${esc(p.status)}</span></td><td><button class="b s" style="padding:5px 10px;min-height:34px" onclick="cProjSel='${esc(p.id)}';draw()">Open Workspace</button></td></tr>`;
+    }).join("")||`<tr><td colspan="9"><div class="empty-st">No construction projects assigned or created yet.</div></td></tr>`}
+  </table></div></div>`;
+}
+
+window.saveConstructionProject=async()=>{
+  if(!canManageProjects(me))return say("Only Organisation Admin or Project Manager can create projects.",true);
+  if(guardDemoWrite("creating construction projects"))return;
+  let built;
+  try{
+    built=normalizeProjectDoc({
+      code:gv("cp_code"),name:gv("cp_name"),projectType:gv("cp_type"),location:gv("cp_loc"),
+      clientName:gv("cp_client"),architect:gv("cp_arch"),consultant:gv("cp_cons"),mainContractor:gv("cp_cont"),
+      startDate:gv("cp_start"),targetEndDate:gv("cp_end"),status:gv("cp_status"),costCentreCode:gv("cp_cc"),
+      contractValue:gv("cp_cv"),budgetTotal:gv("cp_bud"),budgetMaterial:gv("cp_bmat"),budgetLabour:gv("cp_blab"),
+      retentionPct:gv("cp_ret"),mobAdvancePct:gv("cp_mob")
+    },me,Date.now());
+  }catch(e){return say(e.message,true)}
+  if(cProjects.some(x=>String(x.code||"").toUpperCase()===built.doc.code))return say("A project with code "+built.doc.code+" already exists.",true);
+  try{
+    const lk=await withLock("saveCProj",async()=>{
+      const pref=O("c_projects").doc();
+      built.fin.projectId=pref.id;
+      const b=db.batch();
+      b.set(pref,built.doc);
+      if(canViewConstructionCosts(me))b.set(D("c_project_financials/"+pref.id),built.fin);
+      await b.commit();
+      await audit("Created","Construction Project",built.doc.code,built.doc.name+" ("+built.doc.costCentreCode+")");
+      await reloadCollections(["construction"]);
+      cProjSel=pref.id;
+      say(`Project ${built.doc.code} (${built.doc.name}) created as Cost Centre ${built.doc.costCentreCode}.`);
+    });
+    if(lk.locked)return say("Project save already in progress…",false);
+  }catch(e){err(e)}
+};
+
+window.saveConstructionSite=async projectId=>{
+  if(!canManageSites(me))return say("You do not have permission to add construction sites.",true);
+  if(guardDemoWrite("creating construction sites"))return;
+  const project=cProjects.find(x=>x.id===projectId);
+  if(!project)return say("Project not found.",true);
+  try{
+    const sRef=O("c_sites").doc(),wRef=O("warehouses").doc();
+    const pair=buildSiteAndWarehousePair(project,{code:gv("cs_code"),name:gv("cs_name"),location:gv("cs_loc"),incharge:gv("cs_inc")},me,{siteId:sRef.id,whId:wRef.id},Date.now());
+    const lk=await withLock("saveCSite_"+projectId,async()=>{
+      const b=db.batch();
+      b.set(wRef,pair.warehouseDoc);
+      b.set(sRef,pair.siteDoc);
+      await b.commit();
+      await audit("Created","Construction Site",pair.siteDoc.code,`${pair.siteDoc.name} → linked Warehouse ${pair.warehouseDoc.name}`);
+      await reloadCollections(["construction"]);
+      say(`Site ${pair.siteDoc.name} created and linked to Warehouse "${pair.warehouseDoc.name}".`);
+    });
+    if(lk.locked)return say("Site creation already in progress…",false);
+  }catch(e){err(e)}
+};
+
+window.saveConstructionMilestone=async projectId=>{
+  if(!canLogSiteProgress(me))return say("You do not have permission to add milestones.",true);
+  if(guardDemoWrite("creating project milestones"))return;
+  const phase=gv("cm_phase").trim()||"General",title=gv("cm_title").trim();
+  if(!title)return say("Milestone title is required.",true);
+  const pct=Math.max(0,Math.min(100,Number(gv("cm_pct"))||0));
+  const wt=Math.max(1,Math.min(100,Number(gv("cm_wt"))||10));
+  const doc={
+    cProjectId:projectId,phase,title,
+    plannedStart:gv("cm_start")||today(),plannedEnd:gv("cm_end")||today(),actualEnd:pct>=100?today():"",
+    weightagePct:wt,progressPct:pct,status:pct>=100?"completed":(pct>0?"in_progress":"planned"),
+    createdAt:Date.now(),createdBy:me.name
+  };
+  try{
+    await O("c_milestones").add(doc);
+    await audit("Created","Project Milestone",phase,title);
+    await reloadCollections(["construction"]);
+    say(`Milestone "${title}" added.`);
+  }catch(e){err(e)}
+};
+
+window.advanceMilestone=async msId=>{
+  if(!canLogSiteProgress(me))return say("You do not have permission to update milestones.",true);
+  const m=cMilestones.find(x=>x.id===msId);if(!m)return;
+  const nextPct=Math.min(100,(Number(m.progressPct)||0)+25);
+  const upd={progressPct:nextPct,status:nextPct>=100?"completed":"in_progress",actualEnd:nextPct>=100?today():"",updatedAt:Date.now(),updatedBy:me.name};
+  if(demoMode){Object.assign(m,upd);draw();return say(`Demo Mode: "${m.title}" updated to ${nextPct}%.`)}
+  try{
+    await D("c_milestones/"+msId).update(upd);
+    await audit("Updated","Project Milestone",m.phase,`${m.title} → ${nextPct}%`);
+    await reloadCollections(["construction"]);
+    say(`Milestone "${m.title}" updated to ${nextPct}%.`);
+  }catch(e){err(e)}
+};
+
+function cApprovalsView(){
+  if(!has("construction"))return `<div class="card"><h2>Construction Management Not Enabled</h2></div>`;
+  if(!canAccessApprovals(me))return `<div class="card"><h2>Access Restricted</h2><p class="mut">Your role (${esc(ROLES[me.role]||me.role)}) cannot access the Maker-Checker Approval Desk.</p></div>`;
+  const visProjs=visibleConstructionProjects(me,cProjects);
+  const rows=(cApprovals||[]).filter(a=>hasProjectAccess(me,a.projectId)&&(cAppFilter==="all"||a.status===cAppFilter));
+  const cfg={...DEFAULT_APPROVAL_CFG,...(cApprovalCfg||{})};
+  return `<div class="card"><h2>Maker-Checker Approval Desk (${rows.length})</h2>
+    <p class="mut">Critical construction transactions enforce strict segregation of duties (<b>Maker ≠ Checker</b>) in both UI and Firestore Security Rules.</p>
+    <div class="kpi-grid">
+      <div><div class="mut">Tier 1 Limit (PM / Admin)</div><b>Up to ₹${fmt(cfg.tier1Limit)}</b></div>
+      <div><div class="mut">Tier 2 Limit (Accountant / Admin)</div><b>Up to ₹${fmt(cfg.tier2Limit)}</b></div>
+      <div><div class="mut">Tier 3 (Org Admin Only)</div><b>Above ₹${fmt(cfg.tier2Limit)}</b></div>
+      <div><div class="mut">Self-Approval Block</div><span class="badge ok">Enforced (Firestore Rules)</span></div>
+    </div>
+    ${isAdmin()?`<div class="g" style="margin-top:10px">
+      <div><label>Tier 1 Limit (₹)</label><input id="ac_t1" type="number" min="1000" value="${Number(cfg.tier1Limit)||100000}"></div>
+      <div><label>Tier 2 Limit (₹)</label><input id="ac_t2" type="number" min="1000" value="${Number(cfg.tier2Limit)||500000}"></div>
+      <div style="align-self:end"><button class="b s" onclick="saveApprovalLimits()">Save Approval Limits</button></div>
+    </div>`:""}
+  </div>
+  <div class="card"><h2>Submit Request for Maker-Checker Approval</h2>
+    <div class="g">
+      <div><label>Project *</label><select id="ca_prj">${visProjs.map(p=>`<option value="${esc(p.id)}">${esc(p.code)} — ${esc(p.name)}</option>`).join("")}</select></div>
+      <div><label>Transaction Type</label><select id="ca_type"><option value="BUDGET_REVISION">Budget Revision</option><option value="VARIATION_ORDER">Variation Order</option><option value="WORK_ORDER">Subcontractor Work Order</option><option value="MATERIAL_REQ">High-Value Material Requisition</option><option value="RA_BILL">RA Bill Certification</option></select></div>
+      <div><label>Reference No.</label><input id="ca_ref" placeholder="e.g. VO-002"></div>
+      <div><label>Amount (₹)</label><input id="ca_amt" type="number" min="0" value="0"></div>
+      <div><label>Title *</label><input id="ca_title" placeholder="Short description of transaction"></div>
+      <div><label>Justification / Notes</label><input id="ca_notes" placeholder="Supporting reason"></div>
+    </div>
+    <div class="row"><button class="b" onclick="submitApprovalRequest()">Submit for Checker Approval</button></div>
+  </div>
+  <div class="card">
+    <div class="row" style="margin:0 0 8px;justify-content:space-between">
+      <h2 style="margin:0">Approval Queue</h2>
+      <div class="row" style="margin:0;gap:6px">
+        ${[["pending","Pending"],["approved","Approved"],["rejected","Rejected"],["all","All"]].map(([k,l])=>`<button class="b ${cAppFilter===k?"":"s"}" style="padding:5px 10px;min-height:34px" onclick="cAppFilter='${k}';draw()">${l}</button>`).join("")}
+      </div>
+    </div>
+    <div class="tw"><table><tr><th>Date</th><th>Project</th><th>Type &amp; Ref</th><th>Title &amp; Notes</th><th>Amount (₹)</th><th>Required Tier</th><th>Maker</th><th>Status / Action</th></tr>
+    ${rows.map(r=>{
+      const isSelf=r.makerUid===me.uid;
+      const canAct=r.status==="pending"&&!isSelf&&canApproveAmount(me,r.amount,cfg);
+      return `<tr><td>${new Date(r.createdAt||Date.now()).toLocaleDateString()}</td><td><b>${esc(r.projectCode||r.projectId)}</b></td><td>${esc(r.entityType)}<div class="mut">${esc(r.entityRef||"-")}</div></td><td style="white-space:normal"><b>${esc(r.title)}</b><div class="mut">${esc(r.notes||"")}</div></td><td><b>₹${fmt(r.amount||0)}</b></td><td>${esc(r.requiredLabel||"Tier "+r.requiredTier)}</td><td>${esc(r.makerName)}<div class="mut">${esc(ROLES[r.makerRole]||r.makerRole)}</div></td>
+      <td>${r.status==="pending"?(canAct?`<button class="b" style="padding:4px 9px;min-height:32px;font-size:12px" onclick="decideApproval('${esc(r.id)}','approved')">Approve</button> <button class="b d" style="padding:4px 9px;min-height:32px;font-size:12px" onclick="decideApproval('${esc(r.id)}','rejected')">Reject</button>`:`<span class="badge w">${isSelf?"Awaiting another Checker":"Requires "+esc(r.requiredLabel||"higher tier")}</span>`):`<span class="badge ${r.status==="approved"?"ok":"x"}">${esc(r.status)}</span><div class="mut">by ${esc(r.checkerName||"-")}${r.decisionReason?" · "+esc(r.decisionReason):""}</div>`}</td></tr>`;
+    }).join("")||`<tr><td colspan="8"><div class="empty-st">No approval requests in this view.</div></td></tr>`}
+    </table></div>
+  </div>`;
+}
+
+window.saveApprovalLimits=async()=>{
+  if(!isAdmin())return say("Only Organisation Admin can change approval limits.",true);
+  if(guardDemoWrite("saving approval limits"))return;
+  const t1=Math.max(1000,Number(gv("ac_t1"))||100000);
+  const t2=Math.max(t1,Number(gv("ac_t2"))||500000);
+  try{
+    await D("settings/constructionApprovals").set({tier1Limit:t1,tier2Limit:t2,enforceMakerChecker:true,updatedAt:Date.now(),updatedBy:me.name},{merge:true});
+    await audit("Updated","Approval Limits","constructionApprovals",`Tier1 ₹${fmt(t1)} / Tier2 ₹${fmt(t2)}`);
+    await reloadCollections(["construction"]);
+    say("Maker-checker approval limits updated.");
+  }catch(e){err(e)}
+};
+
+window.submitApprovalRequest=async()=>{
+  if(guardDemoWrite("submitting approval requests"))return;
+  const pid=gv("ca_prj"),prj=cProjects.find(x=>x.id===pid);
+  let doc;
+  try{
+    doc=buildApprovalRequest({projectId:pid,projectCode:prj?prj.code:"",entityType:gv("ca_type"),entityRef:gv("ca_ref"),title:gv("ca_title"),notes:gv("ca_notes"),amount:gv("ca_amt")},me,cApprovalCfg,Date.now());
+  }catch(e){return say(e.message,true)}
+  try{
+    const lk=await withLock("submitCApp",async()=>{
+      await O("c_approvals").add(doc);
+      await audit("Submitted","Approval Request",doc.entityRef||doc.projectCode,`${doc.title} (₹${fmt(doc.amount)})`);
+      await reloadCollections(["construction"]);
+      say(`Approval request "${doc.title}" submitted (${doc.requiredLabel}).`);
+    });
+    if(lk.locked)return say("Submission already in progress…",false);
+  }catch(e){err(e)}
+};
+
+window.decideApproval=async(id,decision)=>{
+  const req=cApprovals.find(x=>x.id===id);if(!req)return;
+  const reason=decision==="rejected"?prompt("Enter rejection reason (mandatory):"):(prompt("Optional approval remark:")||"Approved");
+  if(decision==="rejected"&&!reason)return say("Rejection cancelled (reason is mandatory).",true);
+  let upd;
+  try{upd=evaluateApprovalDecision(req,me,decision,reason,cApprovalCfg,Date.now())}catch(e){return say(e.message,true)}
+  if(demoMode){Object.assign(req,upd);draw();return say(`Demo Mode: Request "${req.title}" marked ${decision}.`)}
+  try{
+    const lk=await withLock("decideCApp_"+id,async()=>{
+      await D("c_approvals/"+id).update(upd);
+      await audit(decision==="approved"?"Approved":"Rejected","Approval Request",req.entityRef||req.projectCode,`${req.title} · ${upd.decisionReason}`);
+      await reloadCollections(["construction"]);
+      say(`Request "${req.title}" ${decision}.`);
+    });
+    if(lk.locked)return say("Decision already in progress…",false);
+  }catch(e){err(e)}
+};
+
+function cCostCentreView(){
+  if(!has("construction"))return `<div class="card"><h2>Construction Management Not Enabled</h2></div>`;
+  if(!canViewConstructionCosts(me))return `<div class="card"><h2>Financial Access Restricted</h2><p class="mut">Your role (<b>${esc(ROLES[me.role]||me.role)}</b>) does not have access to Project Budgets, Contract Values, or Cost-Centre Financials.</p></div>`;
+  const vis=visibleConstructionProjects(me,cProjects);
+  const rows=vis.map(p=>({p,s:computeProjectCostSummary(p,cProjectFin[p.id]||{},{purchases,expenses,bills,stock,items,sites:cSites,stockBalances})}));
+  const totContract=rows.reduce((a,x)=>a+x.s.contractValue,0);
+  const totBudget=rows.reduce((a,x)=>a+x.s.budgetTotal,0);
+  const totActual=rows.reduce((a,x)=>a+x.s.actualCost,0);
+  const totStock=rows.reduce((a,x)=>a+x.s.siteStockValue,0);
+  return `<div class="card">
+    <div class="row" style="margin:0 0 10px;justify-content:space-between">
+      <div><h2 style="margin:0">Project Cost Centres — Single Financial Truth</h2>
+      <p class="mut" style="margin:4px 0 0">Consolidated directly from BuildFlow-ERP's existing Purchase Orders, Expenses, GST Bills, and linked Site Warehouses (zero parallel ledgers).</p></div>
+      <button class="b s" onclick="exportCostCentreCsv()">Download CSV</button>
+    </div>
+    <div class="kpi-grid">
+      <div><div class="mut">Total Contract Value</div><div style="font-size:20px;font-weight:700">₹${fmt(totContract)}</div></div>
+      <div><div class="mut">Approved Budgets</div><div style="font-size:20px;font-weight:700">₹${fmt(totBudget)}</div></div>
+      <div><div class="mut">Actual Cost (PO + Exp)</div><div class="pay" style="font-size:20px;font-weight:700">₹${fmt(totActual)}</div></div>
+      <div><div class="mut">Site Warehouse Stock Value</div><div class="recv" style="font-size:20px;font-weight:700">₹${fmt(totStock)}</div></div>
+    </div>
+  </div>
+  <div class="card"><h2>Project-Wise Financial Performance (${rows.length})</h2>
+    <div class="tw"><table><tr><th>Cost Centre</th><th>Project</th><th>Sites</th><th>Contract Value</th><th>Budget</th><th>PO Cost</th><th>Site Expenses</th><th>Actual Cost</th><th>Variance</th><th>Budget Used</th><th>Site Stock</th></tr>
+    ${rows.map(({p,s})=>`<tr><td><b>${esc(s.costCentreCode)}</b></td><td><b>${esc(p.code)}</b><div class="mut">${esc(p.name)}</div></td><td>${s.siteCount}</td><td>₹${fmt(s.contractValue)}</td><td>₹${fmt(s.budgetTotal)}</td><td>₹${fmt(s.purchaseCost)}</td><td>₹${fmt(s.expenseCost)}</td><td class="pay"><b>₹${fmt(s.actualCost)}</b></td><td class="${s.variance>=0?"recv":"pay"}">₹${fmt(s.variance)}</td><td><span class="badge ${s.utilizationPct>100?"x":(s.utilizationPct>85?"w":"ok")}">${s.utilizationPct}%</span></td><td>₹${fmt(s.siteStockValue)}</td></tr>`).join("")||`<tr><td colspan="11">No construction projects available.</td></tr>`}
+    </table></div>
+  </div>`;
+}
+
+window.exportCostCentreCsv=()=>{
+  if(!canViewConstructionCosts(me))return say("Financial export restricted for your role.",true);
+  const vis=visibleConstructionProjects(me,cProjects);
+  const rows=vis.map(p=>{
+    const s=computeProjectCostSummary(p,cProjectFin[p.id]||{},{purchases,expenses,bills,stock,items,sites:cSites,stockBalances});
+    return [s.costCentreCode,p.code,p.name,s.siteCount,s.contractValue,s.budgetTotal,s.purchaseCost,s.expenseCost,s.actualCost,s.variance,s.utilizationPct,s.siteStockValue];
+  });
+  csvDownload(`BuildFlow_Project_Cost_Centres_${today()}.csv`,["Cost Centre","Project Code","Project Name","Sites","Contract Value","Budget","PO Cost","Site Expenses","Actual Cost","Variance","Budget Used %","Site Stock Value"],rows);
+};
 
 </script></body></html>

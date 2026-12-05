@@ -29,7 +29,7 @@ t('index.html and manifest are cleanly rebranded to BuildFlow-ERP', () => {
 });
 
 t('service worker cache bumped for BuildFlow-ERP', () => {
-  assert.ok(sw.includes('buildflow-v1'), 'Expected bumped buildflow-v1 cache');
+  assert.ok(sw.includes('buildflow-v2'), 'Expected bumped buildflow-v2 cache');
 });
 
 console.log(`\n${pass} Build 0 verification checks passed`);

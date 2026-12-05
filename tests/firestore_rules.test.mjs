@@ -10,10 +10,32 @@ const testEnv = await initializeTestEnvironment({
 // Seed two isolated organisations (orgA, orgB) and all 6 roles
 await testEnv.withSecurityRulesDisabled(async (ctx) => {
   const db = ctx.firestore();
-  const mods = { warehouse: true, inventory: true, sales: true, billing: true, purchase: true, reports: true };
+  const mods = { warehouse: true, inventory: true, sales: true, billing: true, purchase: true, reports: true, construction: true, builder: true };
+  const modsNoCon = { warehouse: true, inventory: true, sales: true, billing: true, purchase: true, reports: true, construction: false };
   await db.doc('platform/owner_uid').set({ createdAt: 1 });
   await db.doc('orgs/orgA').set({ name: 'Org A', active: true, validUntil: 0, modules: mods });
   await db.doc('orgs/orgB').set({ name: 'Org B', active: true, validUntil: 0, modules: mods });
+  await db.doc('orgs/orgNoCon').set({ name: 'Org NoCon', active: true, validUntil: 0, modules: modsNoCon });
+  await db.doc('userOrg/u_nocon').set({ orgId: 'orgNoCon' });
+  await db.doc('orgs/orgNoCon/users/u_nocon').set({ name: 'NoCon Admin', role: 'admin', active: true });
+  for (const [uid, role, assignedProjects] of [
+    ['u_pm', 'proj_mgr', ['P1']],
+    ['u_eng', 'site_eng', ['P1']],
+    ['u_supv', 'site_supv', ['P1']],
+    ['u_acc', 'accountant', []],
+    ['u_cont', 'contractor', ['P1']],
+  ]) {
+    await db.doc(`userOrg/${uid}`).set({ orgId: 'orgA' });
+    await db.doc(`orgs/orgA/users/${uid}`).set({ name: role, role, active: true, assignedProjects });
+  }
+  await db.doc('orgs/orgA/c_projects/P1').set({ code: 'PRJ-01', name: 'Tower A', active: true });
+  await db.doc('orgs/orgA/c_projects/P2').set({ code: 'PRJ-02', name: 'Tower B', active: true });
+  await db.doc('orgs/orgA/c_project_financials/P1').set({ projectId: 'P1', contractValue: 50000000, budgetTotal: 40000000 });
+  await db.doc('orgs/orgB/c_projects/PB1').set({ code: 'PRJ-B1', name: 'Org B Project', active: true });
+  await db.doc('orgs/orgA/c_approvals/app1').set({
+    projectId: 'P1', title: 'Waterproofing VO', amount: 250000, status: 'pending',
+    makerUid: 'u_pm', checkerUid: null
+  });
   for (const [uid, role] of [['u_admin', 'admin'], ['u_mgr', 'manager'], ['u_keep', 'keeper'], ['u_bill', 'billdesk'], ['u_ca', 'ca']]) {
     await db.doc(`userOrg/${uid}`).set({ orgId: 'orgA' });
     await db.doc(`orgs/orgA/users/${uid}`).set({ name: role, role, active: true });
@@ -82,7 +104,48 @@ try {
     await assertSucceeds(owner.doc('orgs/orgA/subscription/current').set({ status: 'active', planId: 'enterprise' }));
   });
 
-  console.log(`\n${pass} Firebase Emulator Firestore security rules tests passed across all 6 roles!`);
+  const pm = testEnv.authenticatedContext('u_pm').firestore();
+  const eng = testEnv.authenticatedContext('u_eng').firestore();
+  const supv = testEnv.authenticatedContext('u_supv').firestore();
+  const acc = testEnv.authenticatedContext('u_acc').firestore();
+  const cont = testEnv.authenticatedContext('u_cont').firestore();
+  const nocon = testEnv.authenticatedContext('u_nocon').firestore();
+
+  await t('Build 1: construction module flag blocks construction collections when disabled', async () => {
+    await assertFails(nocon.doc('orgs/orgNoCon/c_projects/PX').set({ code: 'PX', name: 'Blocked' }));
+    await assertFails(nocon.doc('orgs/orgNoCon/c_projects/PX').get());
+  });
+
+  await t('Build 1: project-scoped RBAC & cross-org isolation on c_projects', async () => {
+    await assertSucceeds(eng.doc('orgs/orgA/c_projects/P1').get());
+    await assertFails(eng.doc('orgs/orgA/c_projects/P2').get());
+    await assertFails(cont.doc('orgs/orgA/c_projects/P2').get());
+    await assertSucceeds(acc.doc('orgs/orgA/c_projects/P2').get());
+    await assertFails(admin.doc('orgs/orgB/c_projects/PB1').get());
+  });
+
+  await t('Build 1: sensitive c_project_financials hidden from site_eng, site_supv & contractor; readable by PM/Accountant/Admin', async () => {
+    await assertSucceeds(pm.doc('orgs/orgA/c_project_financials/P1').get());
+    await assertSucceeds(acc.doc('orgs/orgA/c_project_financials/P1').get());
+    await assertFails(eng.doc('orgs/orgA/c_project_financials/P1').get());
+    await assertFails(supv.doc('orgs/orgA/c_project_financials/P1').get());
+    await assertFails(cont.doc('orgs/orgA/c_project_financials/P1').get());
+  });
+
+  await t('Build 1: maker-checker blocks self-approval on c_approvals and locks finalized approvals', async () => {
+    await assertFails(pm.doc('orgs/orgA/c_approvals/app1').update({
+      status: 'approved', checkerUid: 'u_pm', checkerName: 'PM', checkerRole: 'proj_mgr', decisionReason: 'self', decidedAt: 2
+    }));
+    await assertSucceeds(acc.doc('orgs/orgA/c_approvals/app1').update({
+      status: 'approved', checkerUid: 'u_acc', checkerName: 'Acc', checkerRole: 'accountant', decisionReason: 'verified', decidedAt: 2
+    }));
+    await assertFails(admin.doc('orgs/orgA/c_approvals/app1').update({
+      status: 'rejected', checkerUid: 'u_admin', checkerName: 'Admin', checkerRole: 'admin', decisionReason: 'tamper', decidedAt: 3
+    }));
+    await assertFails(admin.doc('orgs/orgA/c_approvals/app1').delete());
+  });
+
+  console.log(`\n${pass} Firebase Emulator Firestore security rules tests passed (Core + Build 1 Construction RBAC)!`);
 } finally {
   await testEnv.cleanup();
 }

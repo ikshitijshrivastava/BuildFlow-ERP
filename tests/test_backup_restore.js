@@ -6,11 +6,14 @@ let pass = 0;
 const t = async (name, fn) => { await fn(); pass++; console.log('ok  ' + name); };
 
 (async () => {
-  await t('backup inventory covers all 29 collections (including expenses) and 6 settings (including bankRecon)', async () => {
-    assert.strictEqual(BACKUP_ALL_COLLECTIONS.length, 29);
-    assert.strictEqual(BACKUP_ALL_SETTINGS.length, 6);
+  await t('backup inventory covers all 34 collections (including Build 1 construction) and 7 settings', async () => {
+    assert.strictEqual(BACKUP_ALL_COLLECTIONS.length, 34);
+    assert.strictEqual(BACKUP_ALL_SETTINGS.length, 7);
     assert.ok(BACKUP_ALL_COLLECTIONS.includes('expenses'));
+    assert.ok(BACKUP_ALL_COLLECTIONS.includes('c_projects'));
+    assert.ok(BACKUP_ALL_COLLECTIONS.includes('c_approvals'));
     assert.ok(BACKUP_ALL_SETTINGS.includes('settings/bankRecon'));
+    assert.ok(BACKUP_ALL_SETTINGS.includes('settings/constructionApprovals'));
   });
 
   await t('validateRestoreRequest blocks live-org overwrite unless OVERWRITE_LIVE_ORG is explicitly typed and enforces RESTORE for separate org', async () => {
