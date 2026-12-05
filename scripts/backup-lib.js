@@ -11,7 +11,8 @@ const BACKUP_ALL_COLLECTIONS=[
   "c_material_requisitions","c_boq_norms","c_material_reconciliations",
   "c_dpr_entries","c_mb_entries",
   "c_work_orders","c_work_order_rates","c_labour_attendance","c_labour_wages","c_ra_bills","c_advances","c_retentions",
-  "c_equipment","c_equipment_logs","c_equipment_costs","c_quality_checks","c_snags","c_safety_incidents","c_drawings"
+  "c_equipment","c_equipment_logs","c_equipment_costs","c_quality_checks","c_snags","c_safety_incidents","c_drawings",
+  "b_towers","b_units","b_enquiries","b_bookings","b_collections"
 ];
 const BACKUP_ALL_SETTINGS=[
   "settings/company","settings/itemLabels","settings/compliance","settings/ewayConfig","settings/backupStatus","settings/bankRecon","settings/constructionApprovals"

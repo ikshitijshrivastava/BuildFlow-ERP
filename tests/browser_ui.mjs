@@ -58,6 +58,8 @@ try {
     ['02j-ra-billing', "goTab('cRaBills')"],
     ['02k-equipment', "goTab('cEquipment')"],
     ['02l-quality-snags-drawings', "goTab('cQuality')"],
+    ['02m-builder-units', "goTab('bBuilder')"],
+    ['02n-construction-reports', "goTab('cReports')"],
     ['02c-construction-approvals', "goTab('cApprovals')"],
     ['02d-construction-cost-centres', "goTab('cCostCentre')"],
     ['03-inventory', "goTab('items')"],

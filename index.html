@@ -374,6 +374,7 @@ let cMatReqs=[],cBoqNorms=[],cMatRecons=[],cMatProjSel="",cMatSiteSel="",cMatSub
 let cDprEntries=[],cMbEntries=[],cProgProjSel="",cProgSiteSel="",cProgSub="dpr",cMbFilter="all",cDprPhotoDraft="",cMbPhotoDraft="";
 let cWorkOrders=[],cWorkOrderRates={},cLabourAtt=[],cLabourWages=[],cRaBills=[],cAdvances=[],cRetentions=[],cContProjSel="",cContSub="wo",cRaProjSel="",cRaSub="client",cRaSelMbs={};
 let cEquipment=[],cEquipLogs=[],cEquipCosts=[],cQualChecks=[],cSnags=[],cSafetyInc=[],cDrawings=[],cEqProjSel="",cEqSub="alloc",cQualProjSel="",cQualSub="qc",cSnagFilter="all",cSnagPhotoDraft="",cDwgOnlyLatest=true;
+let bTowers=[],bUnits=[],bEnquiries=[],bBookings=[],bCollections=[],bProjSel="",bSub="units",bTowerFilter="",bUnitStatusFilter="all",bBookingSel="",cRepProjSel="",cRepKind="budget_actual";
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const O=n=>db.collection("orgs/"+orgId+"/"+n);      // this organisation's collection
@@ -382,12 +383,12 @@ const ORG_CARDS=[
   ["items","Items & Excel upload"],["compliance","Compliance master"],["parties","Party master"],["setup","Initial setup"],["backup","Backup"],["whs","Warehouses"],["stock","Stock ledger"],
   ["products","Products (kits)"],["quotes","Sales quotations"],["challans","Delivery challans"],["ewayHub","E-Way & Projects (Rule 55)"],["bills","GST bills & e-way"],["offers","Offers & discounts"],
   ["purchases","Purchase orders"],["intelligentUpload","Intelligent upload"],["reports","Reports & dashboards"],["users","User management"],
-  ["cProjects","Construction Projects & Sites"],["cBoq","BOQ, Estimation & Variation Orders"],["cTenders","Tenders & Quotations"],["cMaterials","Site Materials & Reconciliation"],["cProgress","DPR & Measurement Book"],["cContractors","Contractors, Work Orders & Labour"],["cRaBills","Client & Contractor RA Billing"],["cEquipment","Equipment, Hire & Maintenance"],["cQuality","Quality, Snags, Safety & Drawings"],["cApprovals","Maker-Checker Approvals"],["cCostCentre","Project Cost Centres"],["audit","Audit log"],["company","Company & plan"],["help","Help & guide"],["searchBar","Search & Go to bar"]
+  ["cProjects","Construction Projects & Sites"],["cBoq","BOQ, Estimation & Variation Orders"],["cTenders","Tenders & Quotations"],["cMaterials","Site Materials & Reconciliation"],["cProgress","DPR & Measurement Book"],["cContractors","Contractors, Work Orders & Labour"],["cRaBills","Client & Contractor RA Billing"],["cEquipment","Equipment, Hire & Maintenance"],["cQuality","Quality, Snags, Safety & Drawings"],["bBuilder","Builder & Real Estate (Units & Bookings)"],["cReports","Construction & Builder Reports (10 Reports)"],["cApprovals","Maker-Checker Approvals"],["cCostCentre","Project Cost Centres"],["audit","Audit log"],["company","Company & plan"],["help","Help & guide"],["searchBar","Search & Go to bar"]
 ];
 const USER_PERM_SCREENS=[
   ["items","Items"],["compliance","Compliance master"],["parties","Parties"],["setup","Initial setup"],["backup","Backup"],["whs","Warehouses"],["stock","Stock"],["products","Products"],
   ["quotes","Quotations"],["challans","Challans"],["ewayHub","E-Way & Projects"],["bills","Bills"],["offers","Offers"],["purchases","Purchase orders"],["intelligentUpload","Intelligent upload"],
-  ["cProjects","Construction Projects & Sites"],["cBoq","BOQ, Estimation & Variation Orders"],["cTenders","Tenders & Quotations"],["cMaterials","Site Materials & Reconciliation"],["cProgress","DPR & Measurement Book"],["cContractors","Contractors, Work Orders & Labour"],["cRaBills","Client & Contractor RA Billing"],["cEquipment","Equipment, Hire & Maintenance"],["cQuality","Quality, Snags, Safety & Drawings"],["cApprovals","Maker-Checker Approvals"],["cCostCentre","Project Cost Centres"],["reports","Reports"],["users","Users"],["audit","Audit log"],["company","Company & plan"],["help","Help"]
+  ["cProjects","Construction Projects & Sites"],["cBoq","BOQ, Estimation & Variation Orders"],["cTenders","Tenders & Quotations"],["cMaterials","Site Materials & Reconciliation"],["cProgress","DPR & Measurement Book"],["cContractors","Contractors, Work Orders & Labour"],["cRaBills","Client & Contractor RA Billing"],["cEquipment","Equipment, Hire & Maintenance"],["cQuality","Quality, Snags, Safety & Drawings"],["bBuilder","Builder & Real Estate (Units & Bookings)"],["cReports","Construction & Builder Reports (10 Reports)"],["cApprovals","Maker-Checker Approvals"],["cCostCentre","Project Cost Centres"],["reports","Reports"],["users","Users"],["audit","Audit log"],["company","Company & plan"],["help","Help"]
 ];
 const has=m=>m==="users"?!!(org&&(!org.modules||org.modules.users!==false)):!!(org&&org.modules&&org.modules[m]);
 const cardOn=k=>orgFeatureAllowed(org,k,rulesMeta,!!(me&&me.super),Date.now());
@@ -418,7 +419,7 @@ const audit=(action,entity,ref,detail)=>auditTo(orgId,action,entity,ref,detail);
 const isAdmin=()=>me&&me.role==="admin";
 function say(t,e){note=`<div class="msg ${e?"e":""}">${esc(t)}</div>`;if(!e&&!viewing&&!viewingBill&&!viewingPO)clearFm(tab);draw()}
 function err(e){say(e.message||String(e),true)}
-const resetData=()=>{items=[];whs=[];allItems=[];allWhs=[];rulesMeta=null;stock=[];stockBalances={};stockFilter={wh:"",q:""};stockLimit=50;stockFullLoaded=false;bankReconState={reconciled:{}};bankRows=[];bankFileName="";bankFilter="all";bankEditIdx=null;g2bRecon=null;g2bFileName="";g2bFilter="all";expenses=[];expFilter={cat:"",mode:"",q:""};products=[];challans=[];orgSub=null;subHistory=[];subPayments=[];subInvoices=[];payRequests=[];viewingSubInv=null;inspectSubOrgId=null;inspectSubHist=[];mobMoreOpen=false;company={};complianceRules=[];parties=[];allParties=[];creditNotes=[];projects=[];ewayBills=[];ewayConfig={};quotes=[];viewingParty=null;viewingNote=null;noteDraft=null;viewingQuote=null;qd=null;editingProject=null;viewingProject=null;ewDraft=null;ewActionId=null;ewActionKind="";print3Copies=false;users=[];auditRows=[];bills=[];bd=null;viewingBill=null;purchases=[];pu=null;viewingPO=null;offers=[];accessData=null;itemLabels=null;backupStatus=null;cProjects=[];cProjectFin={};cSites=[];cMilestones=[];cApprovals=[];cApprovalCfg={tier1Limit:100000,tier2Limit:500000,enforceMakerChecker:true};cProjSel="";cAppFilter="pending";cBoqHeaders=[];cBoqItems=[];cBoqRates={};cVarOrders=[];cTenders=[];cBoqProjSel="";cBoqRevSel="";cBoqSub="items";cTenderProjSel="";cTenderQuoteId="";cMatReqs=[];cBoqNorms=[];cMatRecons=[];cMatProjSel="";cMatSiteSel="";cMatSub="reqs";cMatReqFilter="all";cReconPhys={};cDprEntries=[];cMbEntries=[];cProgProjSel="";cProgSiteSel="";cProgSub="dpr";cMbFilter="all";cDprPhotoDraft="";cMbPhotoDraft="";cWorkOrders=[];cWorkOrderRates={};cLabourAtt=[];cLabourWages=[];cRaBills=[];cAdvances=[];cRetentions=[];cContProjSel="";cContSub="wo";cRaProjSel="";cRaSub="client";cRaSelMbs={};cEquipment=[];cEquipLogs=[];cEquipCosts=[];cQualChecks=[];cSnags=[];cSafetyInc=[];cDrawings=[];cEqProjSel="";cEqSub="alloc";cQualProjSel="";cQualSub="qc";cSnagFilter="all";cSnagPhotoDraft="";cDwgOnlyLatest=true};
+const resetData=()=>{items=[];whs=[];allItems=[];allWhs=[];rulesMeta=null;stock=[];stockBalances={};stockFilter={wh:"",q:""};stockLimit=50;stockFullLoaded=false;bankReconState={reconciled:{}};bankRows=[];bankFileName="";bankFilter="all";bankEditIdx=null;g2bRecon=null;g2bFileName="";g2bFilter="all";expenses=[];expFilter={cat:"",mode:"",q:""};products=[];challans=[];orgSub=null;subHistory=[];subPayments=[];subInvoices=[];payRequests=[];viewingSubInv=null;inspectSubOrgId=null;inspectSubHist=[];mobMoreOpen=false;company={};complianceRules=[];parties=[];allParties=[];creditNotes=[];projects=[];ewayBills=[];ewayConfig={};quotes=[];viewingParty=null;viewingNote=null;noteDraft=null;viewingQuote=null;qd=null;editingProject=null;viewingProject=null;ewDraft=null;ewActionId=null;ewActionKind="";print3Copies=false;users=[];auditRows=[];bills=[];bd=null;viewingBill=null;purchases=[];pu=null;viewingPO=null;offers=[];accessData=null;itemLabels=null;backupStatus=null;cProjects=[];cProjectFin={};cSites=[];cMilestones=[];cApprovals=[];cApprovalCfg={tier1Limit:100000,tier2Limit:500000,enforceMakerChecker:true};cProjSel="";cAppFilter="pending";cBoqHeaders=[];cBoqItems=[];cBoqRates={};cVarOrders=[];cTenders=[];cBoqProjSel="";cBoqRevSel="";cBoqSub="items";cTenderProjSel="";cTenderQuoteId="";cMatReqs=[];cBoqNorms=[];cMatRecons=[];cMatProjSel="";cMatSiteSel="";cMatSub="reqs";cMatReqFilter="all";cReconPhys={};cDprEntries=[];cMbEntries=[];cProgProjSel="";cProgSiteSel="";cProgSub="dpr";cMbFilter="all";cDprPhotoDraft="";cMbPhotoDraft="";cWorkOrders=[];cWorkOrderRates={};cLabourAtt=[];cLabourWages=[];cRaBills=[];cAdvances=[];cRetentions=[];cContProjSel="";cContSub="wo";cRaProjSel="";cRaSub="client";cRaSelMbs={};cEquipment=[];cEquipLogs=[];cEquipCosts=[];cQualChecks=[];cSnags=[];cSafetyInc=[];cDrawings=[];cEqProjSel="";cEqSub="alloc";cQualProjSel="";cQualSub="qc";cSnagFilter="all";cSnagPhotoDraft="";cDwgOnlyLatest=true;bTowers=[];bUnits=[];bEnquiries=[];bBookings=[];bCollections=[];bProjSel="";bSub="units";bTowerFilter="";bUnitStatusFilter="all";bBookingSel="";cRepProjSel="";cRepKind="budget_actual"};
 
 auth.onAuthStateChanged(async u=>{
   if(busy)return;
@@ -724,6 +725,20 @@ async function loadAll(){
       cProjectFin={};cBoqRates={};cTenders=[];cWorkOrderRates={};cLabourWages=[];cRaBills=[];cAdvances=[];cRetentions=[];cEquipCosts=[];
     }
   })());
+  if(has("builder"))P.push((async()=>{
+    const [bt,bu,be,bb,bc]=await Promise.all([
+      O("b_towers").orderBy("createdAt","desc").get().catch(()=>({docs:[]})),
+      O("b_units").orderBy("unitNo").get().catch(()=>({docs:[]})),
+      O("b_enquiries").orderBy("createdAt","desc").limit(300).get().catch(()=>({docs:[]})),
+      O("b_bookings").orderBy("createdAt","desc").limit(300).get().catch(()=>({docs:[]})),
+      O("b_collections").orderBy("createdAt","desc").limit(400).get().catch(()=>({docs:[]}))
+    ]);
+    bTowers=bt.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.active!==false);
+    bUnits=bu.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.active!==false);
+    bEnquiries=be.docs.map(d=>({id:d.id,...d.data()}));
+    bBookings=bb.docs.map(d=>({id:d.id,...d.data()}));
+    bCollections=bc.docs.map(d=>({id:d.id,...d.data()}));
+  })());
   if(isAdmin())P.push((async()=>{const u=await O("users").get();users=u.docs.map(d=>({id:d.id,...d.data()}))})());
   await Promise.all(P);
   }finally{isLoadingData=false}
@@ -746,6 +761,20 @@ async function reloadCollections(cols){
     if(set.has("bankRecon"))P.push((async()=>{try{const br=await D("settings/bankRecon").get();bankReconState=br.exists&&br.data()?br.data():{reconciled:{}}}catch(e){}})());
     if(set.has("expenses"))P.push((async()=>{const ex=await O("expenses").orderBy("at","desc").limit(1000).get();expenses=ex.docs.map(d=>({id:d.id,...d.data()}))})());
     if(set.has("notes")&&has("billing"))P.push((async()=>{try{const cn=await O("notes").orderBy("at","desc").limit(500).get();creditNotes=cn.docs.map(d=>({id:d.id,...d.data()}))}catch(e){creditNotes=[]}})());
+    if(set.has("builder")&&has("builder"))P.push((async()=>{
+      const [bt,bu,be,bb,bc]=await Promise.all([
+        O("b_towers").orderBy("createdAt","desc").get().catch(()=>({docs:[]})),
+        O("b_units").orderBy("unitNo").get().catch(()=>({docs:[]})),
+        O("b_enquiries").orderBy("createdAt","desc").limit(300).get().catch(()=>({docs:[]})),
+        O("b_bookings").orderBy("createdAt","desc").limit(300).get().catch(()=>({docs:[]})),
+        O("b_collections").orderBy("createdAt","desc").limit(400).get().catch(()=>({docs:[]}))
+      ]);
+      bTowers=bt.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.active!==false);
+      bUnits=bu.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.active!==false);
+      bEnquiries=be.docs.map(d=>({id:d.id,...d.data()}));
+      bBookings=bb.docs.map(d=>({id:d.id,...d.data()}));
+      bCollections=bc.docs.map(d=>({id:d.id,...d.data()}));
+    })());
     if(set.has("construction")&&has("construction"))P.push((async()=>{
       const [cp,cs,cm,ca,ac,w]=await Promise.all([
         O("c_projects").orderBy("createdAt","desc").get().catch(()=>({docs:[]})),
@@ -846,7 +875,7 @@ function tabsFor(){
     if(!me||me.super||me.role==="admin")return true;
     const r=me.role;
     if(r==="contractor")return ["cProjects","cBoq","cProgress","cContractors","cQuality","help"].includes(k);
-    if(r==="builder_sales")return ["cProjects","parties","quotes","help"].includes(k);
+    if(r==="builder_sales")return ["cProjects","bBuilder","parties","quotes","help"].includes(k);
     if(r==="site_supv")return ["cProjects","cBoq","cProgress","cContractors","cEquipment","cQuality","cMaterials","items","whs","help"].includes(k);
     if(r==="site_eng")return ["cProjects","cBoq","cProgress","cContractors","cEquipment","cQuality","cMaterials","items","whs","stock","challans","help"].includes(k);
     if(r==="storekeeper")return ["cProjects","cBoq","cMaterials","items","whs","stock","challans","purchases","help"].includes(k);
@@ -867,6 +896,8 @@ function tabsFor(){
   t.push({k:"cRaBills",l:"RA Billing, Retention & Advances",on:allow("cRaBills","construction",canViewConstructionCosts(me))});
   t.push({k:"cEquipment",l:"Equipment & Machinery",on:allow("cEquipment","construction",roleDefaultScreen("cEquipment"))});
   t.push({k:"cQuality",l:"Quality, Snags, Safety & Drawings",on:allow("cQuality","construction",roleDefaultScreen("cQuality"))});
+  t.push({k:"bBuilder",l:"Builder: Towers, Units & Bookings",on:allow("bBuilder","builder",canAccessBuilder(me))});
+  t.push({k:"cReports",l:"Construction Reports (10)",on:allow("cReports","construction",true)});
   t.push({k:"cCostCentre",l:"Project Cost Centres",on:allow("cCostCentre","construction",canViewConstructionCosts(me))});
   t.push({k:"cApprovals",l:"Maker-Checker Approvals",on:allow("cApprovals","construction",canAccessApprovals(me))});
   t.push({k:"dashboard",l:"Home Dashboard",on:true});
@@ -924,7 +955,7 @@ function draw(){
   syncDrafts();applyLook();
   const ts=tabsFor(),tMap=Object.fromEntries(ts.map(t=>[t.k,t]));
   if(!ts.some(t=>t.k===tab&&t.on))tab=(ts.find(t=>t.on)||{k:""}).k;
-  const views={cProjects:cProjectsView,cBoq:cBoqView,cTenders:cTendersView,cMaterials:cMaterialsView,cProgress:cProgressView,cContractors:cContractorsView,cRaBills:cRaBillsView,cEquipment:cEquipmentView,cQuality:cQualityView,cApprovals:cApprovalsView,cCostCentre:cCostCentreView,items:itemsView,compliance:complianceView,parties:partiesView,whs:whView,stock:stockView,products:productsView,quotes:quotesView,challans:challansView,ewayHub:ewayHubView,users:usersView,audit:auditView,access:accessReportView,setup:setupView,backup:backupView,bills:billsView,offers:offersView,purchases:purchasesView,dashboard:dashboardView,reports:reportsView,payRecv:payRecvView,bankRecon:bankReconView,expenses:expensesView,gstReports:gstReportsView,subscription:subscriptionView,saas:saasOwnerView,company:companyView,help:helpView,orgs:()=>releaseCard()+idpOriginsCard()+orgsView()};
+  const views={cProjects:cProjectsView,cBoq:cBoqView,cTenders:cTendersView,cMaterials:cMaterialsView,cProgress:cProgressView,cContractors:cContractorsView,cRaBills:cRaBillsView,cEquipment:cEquipmentView,cQuality:cQualityView,bBuilder:bBuilderView,cReports:cReportsView,cApprovals:cApprovalsView,cCostCentre:cCostCentreView,items:itemsView,compliance:complianceView,parties:partiesView,whs:whView,stock:stockView,products:productsView,quotes:quotesView,challans:challansView,ewayHub:ewayHubView,users:usersView,audit:auditView,access:accessReportView,setup:setupView,backup:backupView,bills:billsView,offers:offersView,purchases:purchasesView,dashboard:dashboardView,reports:reportsView,payRecv:payRecvView,bankRecon:bankReconView,expenses:expensesView,gstReports:gstReportsView,subscription:subscriptionView,saas:saasOwnerView,company:companyView,help:helpView,orgs:()=>releaseCard()+idpOriginsCard()+orgsView()};
   let navHtml="",sideHtml="";
   if(!orgId){
     navHtml=`<nav>${ts.map(t=>`<button class="${tab===t.k?"on":""}" onclick="goTab('${t.k}')">${t.l}</button>`).join("")}</nav>`;
@@ -957,7 +988,7 @@ function draw(){
   <div class="hd-acts">${orgId?`<button type="button" class="b s mob-menu-btn" onclick="sideOpen=!sideOpen;draw()" aria-label="Toggle menu">☰ Menu</button>`:""}${org&&org.multiSession?`<button class="b s" onclick="openNewSession()">+ Session</button>`:""}
   ${me.super&&orgId?`<button class="b s" onclick="leaveOrg()">← Platform</button>`:""}
   <button class="b s" onclick="logOut()">Log out</button></div></header>${navHtml}</div>
-  ${demoMode?`<div class="demo-bar noprint"><span>DEMO MODE — Sample Solar Business Data · Role: <b>${esc(ROLES[me.role]||me.role)}</b></span><div class="row" style="margin:0;gap:5px">${[["admin","Admin"],["proj_mgr","Proj Mgr"],["site_eng","Site Eng"],["site_supv","Supervisor"],["accountant","Accountant"],["contractor","Contractor"]].map(([rk,rl])=>`<button class="b ${me.role===rk?"":"s"}" style="padding:4px 8px;min-height:30px;font-size:11px" onclick="switchDemoRole('${rk}')">${rl}</button>`).join("")}<button class="b d" style="padding:4px 9px;min-height:30px;font-size:11px" onclick="exitDemoMode()">Exit Demo</button></div></div>`:""}
+  ${demoMode?`<div class="demo-bar noprint"><span>DEMO MODE — Sample Solar Business Data · Role: <b>${esc(ROLES[me.role]||me.role)}</b></span><div class="row" style="margin:0;gap:5px">${[["admin","Admin"],["proj_mgr","Proj Mgr"],["site_eng","Site Eng"],["site_supv","Supervisor"],["accountant","Accountant"],["contractor","Contractor"],["builder_sales","Sales"]].map(([rk,rl])=>`<button class="b ${me.role===rk?"":"s"}" style="padding:4px 8px;min-height:30px;font-size:11px" onclick="switchDemoRole('${rk}')">${rl}</button>`).join("")}<button class="b d" style="padding:4px 9px;min-height:30px;font-size:11px" onclick="exitDemoMode()">Exit Demo</button></div></div>`:""}
   ${orgId?`<div class="sb-backdrop ${sideOpen?"open":""}" onclick="sideOpen=false;draw()"></div><div class="layout">${sideHtml}${mainBody}</div>${mobileBottomNavHtml(tMap)}`:mainBody}`;
   syncScrollers();
   scrollActiveSidebarIntoView();
@@ -1117,7 +1148,7 @@ function permEditorCard(){
     if(k==="cApprovals")return canAccessApprovals(u);
     if(k==="reports"||k==="setup")return ["manager","proj_mgr","accountant","purchase_mgr"].includes(u.role);
     if(u.role==="contractor")return ["cProjects","cBoq","cProgress","cContractors","cQuality","help"].includes(k);
-    if(u.role==="builder_sales")return ["cProjects","parties","quotes","help"].includes(k);
+    if(u.role==="builder_sales")return ["cProjects","bBuilder","parties","quotes","help"].includes(k);
     if(u.role==="site_supv")return ["cProjects","cBoq","cProgress","cContractors","cEquipment","cQuality","cMaterials","items","whs","help"].includes(k);
     if(u.role==="site_eng")return ["cProjects","cBoq","cProgress","cContractors","cEquipment","cQuality","cMaterials","items","whs","stock","challans","help"].includes(k);
     if(u.role==="storekeeper")return ["cProjects","cBoq","cMaterials","items","whs","stock","challans","purchases","help"].includes(k);
@@ -3554,7 +3585,8 @@ const BACKUP_ALL_COLLECTIONS=[
   "c_material_requisitions","c_boq_norms","c_material_reconciliations",
   "c_dpr_entries","c_mb_entries",
   "c_work_orders","c_work_order_rates","c_labour_attendance","c_labour_wages","c_ra_bills","c_advances","c_retentions",
-  "c_equipment","c_equipment_logs","c_equipment_costs","c_quality_checks","c_snags","c_safety_incidents","c_drawings"
+  "c_equipment","c_equipment_logs","c_equipment_costs","c_quality_checks","c_snags","c_safety_incidents","c_drawings",
+  "b_towers","b_units","b_enquiries","b_bookings","b_collections"
 ];
 const BACKUP_ALL_SETTINGS=[
   "settings/company","settings/itemLabels","settings/compliance","settings/ewayConfig","settings/backupStatus","settings/bankRecon","settings/constructionApprovals"
@@ -6033,7 +6065,7 @@ const MENU_GROUPS=[
     {tab:"cProjects",l:"Projects & Sites (Construction)"},{tab:"cBoq",l:"BOQ, Estimation & VOs"},{tab:"cProgress",l:"DPR & Measurement Book"},{tab:"cQuality",l:"Quality, Snags, Safety & Drawings"},{tab:"cTenders",l:"Tenders & Quotations"},{tab:"whs",l:"Warehouses"},{tab:"compliance",l:"Compliance (GST)"},{tab:"offers",l:"Offers & Discounts"}
   ]},
   {k:"sales",l:"Sales & Dispatch",items:[
-    {tab:"quotes",l:"Quotations"},{tab:"challans",l:"Delivery Challans"},{tab:"bills",l:"GST Bills & Notes"},{tab:"cRaBills",l:"Client & Contractor RA Bills"},
+    {tab:"quotes",l:"Quotations"},{tab:"challans",l:"Delivery Challans"},{tab:"bills",l:"GST Bills & Notes"},{tab:"cRaBills",l:"Client & Contractor RA Bills"},{tab:"bBuilder",l:"Builder: Units & Bookings"},
     {tab:"ewayHub",sub:"projects",l:"Projects & Batches (Rule 55)"},
     {tab:"ewayHub",sub:"tools",l:"Returnable Tools at Site"},
     {tab:"ewayHub",sub:"eways",l:"E-Way Bills & Lifecycle"}
@@ -6054,6 +6086,7 @@ const MENU_GROUPS=[
     {sec:"Business Reports",tab:"bankRecon",l:"Bank Reconciliation"},
     {sec:"Business Reports",tab:"expenses",l:"Expenses & Cash Book"},
     {sec:"Business Reports",tab:"cCostCentre",l:"Project Cost Centres"},
+    {sec:"Business Reports",tab:"cReports",l:"Construction & Builder Reports"},
     {sec:"Compliance Reports",tab:"gstReports",l:"GST & Statutory (GSTR-1/3B)"},
     {sec:"Compliance Reports",tab:"cApprovals",l:"Maker-Checker Approvals"},
     {sec:"Compliance Reports",tab:"ewayHub",sub:"dashboard",l:"E-Way & Challan Compliance"},
@@ -7485,6 +7518,8 @@ window.startDemoMode=()=>{
   const demoB6=buildDemoEquipQualityData(Date.now());
   cEquipment=demoB6.cEquipment;cEquipLogs=demoB6.cEquipLogs;cEquipCosts=demoB6.cEquipCosts;
   cQualChecks=demoB6.cQualChecks;cSnags=demoB6.cSnags;cSafetyInc=demoB6.cSafetyInc;cDrawings=demoB6.cDrawings;
+  const demoB7=buildDemoBuilderData(Date.now());
+  bTowers=demoB7.bTowers;bUnits=demoB7.bUnits;bEnquiries=demoB7.bEnquiries;bBookings=demoB7.bBookings;bCollections=demoB7.bCollections;
   whs=[...whs,...demoC.siteWarehouses];
   expenses=[...expenses,...demoC.demoExpenses];
   orgSub=createTrialSubscription("DEMO_ORG","enterprise",Date.now(),14,[]);
@@ -8022,7 +8057,7 @@ window.toggleSidebarGroup=k=>{
 window.switchDemoRole=role=>{
   if(!demoMode||!me)return;
   me={...me,role,assignedProjects:["CP_DEMO_1"]};
-  tab=has("construction")&&["cProjects","cBoq","cProgress","cContractors","cRaBills","cEquipment","cQuality","cTenders","cMaterials","cApprovals","cCostCentre"].includes(tab)?tab:"cProjects";
+  tab=has("construction")&&["cProjects","cBoq","cProgress","cContractors","cRaBills","cEquipment","cQuality","bBuilder","cReports","cTenders","cMaterials","cApprovals","cCostCentre"].includes(tab)?tab:"cProjects";
   say(`Demo Mode switched to ${ROLES[role]||role} workspace.`);
 };
 function txRefBanner(){
@@ -10111,7 +10146,7 @@ function cProjectsView(){
       <div class="row" style="margin:0 0 10px;justify-content:space-between">
         <div><h2 style="margin:0">${esc(activePrj.code)} — ${esc(activePrj.name)}</h2>
         <p class="mut" style="margin:4px 0 0">${esc(activePrj.projectType)} · ${esc(activePrj.location||"-")} · Cost Centre: <b>${esc(activePrj.costCentreCode)}</b></p></div>
-        <div class="row" style="margin:0"><span class="badge ${activePrj.status==="active"?"ok":"w"}">${esc(activePrj.status)}</span><button class="b s" onclick="openProjectBoq('${esc(activePrj.id)}')">BOQ &amp; VOs</button><button class="b s" onclick="openProjectMaterials('${esc(activePrj.id)}')">Site Materials</button><button class="b s" onclick="openProjectProgress('${esc(activePrj.id)}')">DPR &amp; MB</button><button class="b s" onclick="openProjectContractors('${esc(activePrj.id)}')">Contractors &amp; Labour</button>${canFin?`<button class="b s" onclick="openProjectRaBills('${esc(activePrj.id)}')">RA Billing</button>`:""}<button class="b s" onclick="openProjectEquipment('${esc(activePrj.id)}')">Equipment</button><button class="b s" onclick="openProjectQuality('${esc(activePrj.id)}')">QC / Snags / Drawings</button>${canFin?`<button class="b s" onclick="openProjectTenders('${esc(activePrj.id)}')">Tenders</button>`:""}<button class="b s" onclick="cProjSel='';draw()">← All Projects</button></div>
+        <div class="row" style="margin:0"><span class="badge ${activePrj.status==="active"?"ok":"w"}">${esc(activePrj.status)}</span><button class="b s" onclick="openProjectBoq('${esc(activePrj.id)}')">BOQ &amp; VOs</button><button class="b s" onclick="openProjectMaterials('${esc(activePrj.id)}')">Site Materials</button><button class="b s" onclick="openProjectProgress('${esc(activePrj.id)}')">DPR &amp; MB</button><button class="b s" onclick="openProjectContractors('${esc(activePrj.id)}')">Contractors &amp; Labour</button>${canFin?`<button class="b s" onclick="openProjectRaBills('${esc(activePrj.id)}')">RA Billing</button>`:""}<button class="b s" onclick="openProjectEquipment('${esc(activePrj.id)}')">Equipment</button><button class="b s" onclick="openProjectQuality('${esc(activePrj.id)}')">QC / Snags / Drawings</button>${has("builder")&&canAccessBuilder(me)?`<button class="b s" onclick="openProjectBuilder('${esc(activePrj.id)}')">Builder Units</button>`:""}<button class="b s" onclick="openProjectReports('${esc(activePrj.id)}')">Reports (10)</button>${canFin?`<button class="b s" onclick="openProjectTenders('${esc(activePrj.id)}')">Tenders</button>`:""}<button class="b s" onclick="cProjSel='';draw()">← All Projects</button></div>
       </div>
       <div class="kpi-grid">
         <div><div class="mut">Overall Progress</div><div style="font-size:20px;font-weight:700">${prog.overallPct}%</div><div class="mut">${prog.completedCount}/${prog.totalCount} milestones done${prog.delayedCount?` · <span class="pay">${prog.delayedCount} delayed</span>`:""}</div></div>
@@ -14536,6 +14571,863 @@ window.saveDrawingRevision=async projectId=>{
     await reloadCollections(["construction"]);
     say(`Issued ${built.doc.drawingNo} ${built.doc.revNo}${built.supersededIds.length?" (older revision superseded)":""}.`);
   }catch(e){err(e)}
+};
+
+
+/*PURE_BF7-BEGIN*/
+/* ---------- BUILDFLOW-ERP BUILD 7 CORE: SWITCHABLE BUILDER SUBMODULE & 10 CONSOLIDATED CONSTRUCTION REPORTS (pure, tested in tests/test_build7_builder_reports.js) ---------- */
+const BUILDER_ACCESS_ROLES=["admin","proj_mgr","accountant","builder_sales","manager","ca"];
+const BUILDER_SALES_ROLES=["admin","proj_mgr","builder_sales","manager"];
+const BUILDER_COLLECTION_ROLES=["admin","accountant","builder_sales","manager"];
+const BUILDER_UNIT_TYPES=["1 BHK","2 BHK","3 BHK","4 BHK","Penthouse","Duplex Villa","Commercial Shop","Office Suite","Plot"];
+const BUILDER_UNIT_STATUSES=["AVAILABLE","BLOCKED","BOOKED","AGREEMENT","POSSESSION"];
+const ENQUIRY_STATUSES=["new","site_visit","negotiation","converted","lost"];
+const POSSESSION_STATUSES=["under_construction","ready_for_possession","handed_over"];
+const DEFAULT_PAYMENT_MILESTONES=[
+  {name:"Booking Advance",duePct:10},
+  {name:"Agreement Execution",duePct:10},
+  {name:"Plinth / Foundation Completion",duePct:15},
+  {name:"Superstructure / RCC Slab Completion",duePct:25},
+  {name:"Masonry, Plaster & MEP Completion",duePct:20},
+  {name:"Flooring & Finishing Completion",duePct:10},
+  {name:"Possession & Handover",duePct:10}
+];
+
+function canAccessBuilder(u){return !!(u&&(u.super||BUILDER_ACCESS_ROLES.includes(u.role)))}
+function canManageBuilderSales(u){return !!(u&&(u.super||BUILDER_SALES_ROLES.includes(u.role)))}
+function canRecordBuilderCollection(u){return !!(u&&(u.super||BUILDER_COLLECTION_ROLES.includes(u.role)))}
+
+function buildTowerDoc(input,project,actor,nowMs){
+  if(!project||!project.id)throw new Error("Select a valid construction project.");
+  const inp=input||{};
+  const code=String(inp.code||"").trim().toUpperCase();
+  const name=String(inp.name||"").trim();
+  if(!code||code.length<1)throw new Error("Tower / Block code is required (e.g. T-A).");
+  if(!name||name.length<2)throw new Error("Tower / Block name is required.");
+  const totalFloors=Math.max(1,Math.min(120,Math.floor(Number(inp.totalFloors)||1)));
+  const ts=nowMs||Date.now();
+  return {
+    cProjectId:project.id,
+    projectCode:project.code,
+    code,name,totalFloors,
+    reraNo:String(inp.reraNo||"").trim().slice(0,80),
+    status:"active",
+    active:true,
+    createdAt:ts,
+    updatedAt:ts,
+    createdBy:String((actor&&actor.name)||"")
+  };
+}
+
+function buildUnitDoc(input,project,tower,actor,nowMs){
+  if(!project||!project.id)throw new Error("Select a construction project.");
+  if(!tower||!tower.id)throw new Error("Select a Tower / Block.");
+  const inp=input||{};
+  const unitNo=String(inp.unitNo||"").trim().toUpperCase();
+  if(!unitNo||unitNo.length<2)throw new Error("Unit number is required (e.g. A-101).");
+  const floorNo=Math.max(0,Math.floor(Number(inp.floorNo)||0));
+  if(floorNo>Number(tower.totalFloors||120))throw new Error(`Floor ${floorNo} exceeds tower ${tower.name} max floors (${tower.totalFloors}).`);
+  const carpetArea=round2(Number(inp.carpetArea));
+  const saleableArea=round2(Number(inp.saleableArea||carpetArea));
+  const basePrice=round2(Number(inp.basePrice));
+  if(!(carpetArea>0))throw new Error("Carpet area (sq.ft) must be greater than zero.");
+  if(saleableArea<carpetArea)throw new Error("Saleable area cannot be less than carpet area.");
+  if(!(basePrice>0))throw new Error("Base price (₹) must be greater than zero.");
+  const ts=nowMs||Date.now();
+  return {
+    cProjectId:project.id,
+    projectCode:project.code,
+    towerId:tower.id,
+    towerCode:tower.code,
+    towerName:tower.name,
+    floorNo,
+    unitNo,
+    unitType:String(inp.unitType||BUILDER_UNIT_TYPES[1]).trim(),
+    facing:String(inp.facing||"East").trim(),
+    carpetArea,
+    saleableArea,
+    basePrice,
+    ratePerSqft:round2(basePrice/saleableArea),
+    status:"AVAILABLE",
+    bookingId:null,
+    customerName:"",
+    active:true,
+    createdAt:ts,
+    updatedAt:ts,
+    createdBy:String((actor&&actor.name)||"")
+  };
+}
+
+function buildEnquiryDoc(input,project,actor,nowMs){
+  if(!project||!project.id)throw new Error("Select a construction project.");
+  const inp=input||{};
+  const customerName=String(inp.customerName||"").trim();
+  const phone=String(inp.phone||"").trim();
+  if(!customerName||customerName.length<2)throw new Error("Customer name must be at least 2 characters.");
+  if(!phone||phone.length<8)throw new Error("Valid customer phone number is required.");
+  const ts=nowMs||Date.now();
+  return {
+    cProjectId:project.id,
+    projectCode:project.code,
+    customerName:customerName.slice(0,120),
+    phone:phone.slice(0,25),
+    email:String(inp.email||"").trim().slice(0,120),
+    interestedType:String(inp.interestedType||BUILDER_UNIT_TYPES[1]).trim(),
+    budgetMax:Math.max(0,Number(inp.budgetMax)||0),
+    source:String(inp.source||"Walk-in").trim().slice(0,60),
+    followUpDate:String(inp.followUpDate||""),
+    notes:String(inp.notes||"").trim().slice(0,250),
+    status:ENQUIRY_STATUSES.includes(inp.status)?inp.status:"new",
+    salesExecUid:String((actor&&actor.uid)||""),
+    salesExecName:String((actor&&actor.name)||""),
+    createdAt:ts,
+    updatedAt:ts
+  };
+}
+
+function generatePaymentSchedule(saleValue,bookingAdvance,customStages){
+  const total=round2(Number(saleValue));
+  if(!(total>0))throw new Error("Agreed sale value must be greater than zero.");
+  const adv=round2(Math.max(0,Number(bookingAdvance)||0));
+  if(adv>total)throw new Error("Booking advance cannot exceed total sale value.");
+  const stages=Array.isArray(customStages)&&customStages.length?customStages:DEFAULT_PAYMENT_MILESTONES;
+  const pctSum=round2(stages.reduce((a,s)=>a+(Number(s.duePct)||0),0));
+  if(Math.abs(pctSum-100)>0.01)throw new Error(`Payment schedule percentages must total 100% (got ${pctSum}%).`);
+  let allocated=0,remAdv=adv;
+  return stages.map((st,idx)=>{
+    const dueAmt=idx===stages.length-1?round2(total-allocated):round2(total*(Number(st.duePct)/100));
+    allocated=round2(allocated+dueAmt);
+    const paid=round2(Math.min(dueAmt,remAdv));
+    remAdv=round2(Math.max(0,remAdv-paid));
+    return {
+      idx:idx+1,
+      name:String(st.name||`Milestone ${idx+1}`),
+      linkedProjectMilestoneId:String(st.linkedProjectMilestoneId||""),
+      duePct:Number(st.duePct)||0,
+      dueAmount:dueAmt,
+      paidAmount:paid,
+      balanceAmount:round2(dueAmt-paid),
+      status:paid>=dueAmt-0.01?"paid":(paid>0?"partial":"pending")
+    };
+  });
+}
+
+function buildBookingAndUnitUpdate(input,project,unit,actor,nowMs){
+  if(!project||!project.id)throw new Error("Select a construction project.");
+  if(!unit||!unit.id)throw new Error("Select a unit to book.");
+  if(unit.status!=="AVAILABLE"&&unit.status!=="BLOCKED"){
+    throw new Error(`Double-booking blocked: Unit ${unit.unitNo} is already "${unit.status}".`);
+  }
+  if(unit.bookingId)throw new Error(`Double-booking blocked: Unit ${unit.unitNo} already has booking ${unit.bookingId}.`);
+  const inp=input||{};
+  const customerName=String(inp.customerName||"").trim();
+  const customerPhone=String(inp.customerPhone||"").trim();
+  if(!customerName||customerName.length<2)throw new Error("Buyer name is required.");
+  if(!customerPhone||customerPhone.length<8)throw new Error("Valid buyer phone number is required.");
+  const saleValue=round2(Number(inp.saleValue||unit.basePrice));
+  const bookingAdvance=round2(Math.max(0,Number(inp.bookingAdvance)||0));
+  const milestones=generatePaymentSchedule(saleValue,bookingAdvance,inp.customStages);
+  const ts=nowMs||Date.now();
+  const bookingNo=String(inp.bookingNo||(`BK-${project.code}-${unit.unitNo}`)).trim().toUpperCase();
+  const agreementDate=String(inp.agreementDate||"").trim();
+  const nextUnitStatus=agreementDate?"AGREEMENT":"BOOKED";
+  const bookingDoc={
+    cProjectId:project.id,
+    projectCode:project.code,
+    towerId:unit.towerId,
+    towerName:unit.towerName||"",
+    unitId:unit.id,
+    unitNo:unit.unitNo,
+    unitType:unit.unitType||"",
+    saleableArea:Number(unit.saleableArea)||0,
+    bookingNo,
+    customerName:customerName.slice(0,120),
+    customerPhone:customerPhone.slice(0,25),
+    customerEmail:String(inp.customerEmail||"").trim().slice(0,120),
+    customerPan:String(inp.customerPan||"").trim().toUpperCase().slice(0,15),
+    bookingDate:String(inp.bookingDate||new Date(ts).toISOString().slice(0,10)),
+    agreementDate,
+    saleValue,
+    bookingAdvance,
+    totalCollected:bookingAdvance,
+    outstandingAmount:round2(saleValue-bookingAdvance),
+    milestones,
+    possessionStatus:"under_construction",
+    status:agreementDate?"agreement_signed":"booked",
+    salesExecUid:String((actor&&actor.uid)||""),
+    salesExecName:String((actor&&actor.name)||""),
+    createdAt:ts,
+    updatedAt:ts
+  };
+  return {bookingDoc,nextUnitStatus};
+}
+
+function applyBuilderCollectionToBooking(booking,amountInput,mode,ref,date,actor,nowMs){
+  if(!booking||!booking.id)throw new Error("Booking record not found.");
+  if(booking.status==="cancelled")throw new Error("Cannot collect payment against a cancelled booking.");
+  const amt=round2(Number(amountInput));
+  if(!(amt>0))throw new Error("Collection amount must be greater than zero.");
+  const curOut=round2((Number(booking.saleValue)||0)-(Number(booking.totalCollected)||0));
+  if(amt>curOut+0.01)throw new Error(`Collection ₹${amt} exceeds remaining booking balance ₹${curOut}.`);
+  const ts=nowMs||Date.now();
+  let rem=amt;
+  const nextMilestones=(booking.milestones||[]).map(m=>{
+    const paid=Number(m.paidAmount)||0;
+    const due=Number(m.dueAmount)||0;
+    const need=round2(Math.max(0,due-paid));
+    const add=round2(Math.min(need,rem));
+    rem=round2(Math.max(0,rem-add));
+    const nextPaid=round2(paid+add);
+    return {...m,paidAmount:nextPaid,balanceAmount:round2(due-nextPaid),status:nextPaid>=due-0.01?"paid":(nextPaid>0?"partial":"pending")};
+  });
+  const totalCollected=round2((Number(booking.totalCollected)||0)+amt);
+  const outstandingAmount=round2(Math.max(0,(Number(booking.saleValue)||0)-totalCollected));
+  const collectionDoc={
+    cProjectId:booking.cProjectId,
+    projectCode:booking.projectCode||"",
+    bookingId:booking.id,
+    bookingNo:booking.bookingNo||"",
+    unitId:booking.unitId,
+    unitNo:booking.unitNo,
+    customerName:booking.customerName,
+    date:String(date||new Date(ts).toISOString().slice(0,10)),
+    amount:amt,
+    mode:String(mode||"Bank/NEFT"),
+    ref:String(ref||("COL-"+String(ts).slice(-5))).trim().toUpperCase(),
+    createdUid:String((actor&&actor.uid)||""),
+    createdBy:String((actor&&actor.name)||""),
+    createdAt:ts
+  };
+  return {
+    collectionDoc,
+    bookingPatch:{milestones:nextMilestones,totalCollected,outstandingAmount,updatedAt:ts}
+  };
+}
+
+function computeBuilderUnitProfitability(projectId,unitsList,bookingsList,projectCostSummary,canSeeCosts){
+  const pUnits=(unitsList||[]).filter(u=>u&&u.cProjectId===projectId&&u.active!==false);
+  const bMap=new Map((bookingsList||[]).filter(b=>b&&b.cProjectId===projectId&&b.status!=="cancelled").map(b=>[b.unitId,b]));
+  const totalArea=round2(pUnits.reduce((a,u)=>a+(Number(u.saleableArea)||0),0));
+  const costPool=canSeeCosts?Math.max(Number((projectCostSummary&&projectCostSummary.revisedBudgetTotal)||0),Number((projectCostSummary&&projectCostSummary.actualCost)||0)):0;
+  const costPerSqft=(canSeeCosts&&totalArea>0)?round2(costPool/totalArea):0;
+
+  let totalSoldValue=0,totalCollected=0,totalOutstanding=0,totalAllocatedCost=0;
+  const rows=pUnits.map(u=>{
+    const bk=bMap.get(u.id)||null;
+    const saleVal=bk?Number(bk.saleValue)||0:0;
+    const collected=bk?Number(bk.totalCollected)||0:0;
+    const out=bk?Number(bk.outstandingAmount)||0:0;
+    totalSoldValue=round2(totalSoldValue+saleVal);
+    totalCollected=round2(totalCollected+collected);
+    totalOutstanding=round2(totalOutstanding+out);
+    const row={
+      unitId:u.id,towerName:u.towerName||"",floorNo:u.floorNo,unitNo:u.unitNo,unitType:u.unitType,
+      saleableArea:Number(u.saleableArea)||0,basePrice:Number(u.basePrice)||0,status:u.status,
+      customerName:bk?bk.customerName:"",saleValue:saleVal,collected,outstanding:out,
+      possessionStatus:bk?bk.possessionStatus:"-"
+    };
+    if(canSeeCosts){
+      const alloc=totalArea>0?round2(costPool*((Number(u.saleableArea)||0)/totalArea)):0;
+      totalAllocatedCost=round2(totalAllocatedCost+alloc);
+      const basisPrice=saleVal>0?saleVal:row.basePrice;
+      const profit=round2(basisPrice-alloc);
+      row.allocatedCost=alloc;
+      row.profit=profit;
+      row.marginPct=basisPrice>0?Math.round((profit/basisPrice)*1000)/10:0;
+    }
+    return row;
+  });
+
+  const summary={
+    totalUnits:pUnits.length,
+    availableUnits:pUnits.filter(u=>u.status==="AVAILABLE").length,
+    blockedUnits:pUnits.filter(u=>u.status==="BLOCKED").length,
+    soldUnits:pUnits.filter(u=>["BOOKED","AGREEMENT","POSSESSION"].includes(u.status)).length,
+    totalArea,
+    totalSoldValue,
+    totalCollected,
+    totalOutstanding
+  };
+  if(canSeeCosts){
+    summary.costPerSqft=costPerSqft;
+    summary.totalAllocatedCost=totalAllocatedCost;
+    summary.projectedTotalMargin=round2(rows.reduce((a,r)=>a+(Number(r.profit)||0),0));
+  }
+  return {rows,summary};
+}
+
+// Consolidated 10-Report Analytics Engine (Single-Project or Consolidated Org-Wide)
+function buildConstructionReportsPack(projectsList,data,opts){
+  const o=opts||{};
+  const canFin=!!o.canFin;
+  const builderOn=!!o.builderOn;
+  const dt=o.todayIso||new Date().toISOString().slice(0,10);
+  const projs=(projectsList||[]).filter(p=>p&&p.active!==false&&(!o.projectId||p.id===o.projectId));
+
+  // 1. Project Budget vs Actual & Committed Cost
+  const budgetVsActual=canFin?projs.map(p=>{
+    const s=computeProjectCostSummary(p,(data.cProjectFin||{})[p.id]||{},{
+      purchases:data.purchases,expenses:data.expenses,bills:data.bills,stock:data.stock,
+      items:data.items,sites:data.cSites,stockBalances:data.stockBalances,
+      tenders:data.cTenders,boqItems:data.cBoqItems,boqRates:data.cBoqRates,varOrders:data.cVarOrders
+    });
+    return {projectCode:p.code,projectName:p.name,...s};
+  }):[];
+
+  // 2. BOQ Quantity vs Executed Quantity
+  const boqVsExecuted=[];
+  projs.forEach(p=>{
+    const d=computeBoqExecutionDashboard(p.id,data.cBoqItems,data.cMbEntries,data.cDprEntries,data.cMilestones,dt);
+    d.rows.forEach(r=>boqVsExecuted.push({projectCode:p.code,projectName:p.name,...r}));
+  });
+
+  // 3. Material Consumption & Wastage Reconciliation
+  const materialWastage=[];
+  projs.forEach(p=>{
+    (data.cSites||[]).filter(s=>s.cProjectId===p.id).forEach(site=>{
+      const r=computeMaterialReconciliation(p,site,data.cBoqItems,data.cBoqNorms,data.stock,data.stockBalances,data.items,{});
+      r.lines.forEach(l=>materialWastage.push({projectCode:p.code,siteName:site.name,...l}));
+    });
+  });
+
+  // 4. Work Progress & Delayed Milestones
+  const progressAndDelays=projs.map(p=>{
+    const ms=(data.cMilestones||[]).filter(m=>m.cProjectId===p.id);
+    const prog=computeProjectProgress(ms,dt);
+    const delayedTitles=ms.filter(m=>m.status!=="completed"&&(m.status==="delayed"||(m.plannedEnd&&dt>m.plannedEnd))).map(m=>m.title);
+    return {projectCode:p.code,projectName:p.name,...prog,delayedTitles};
+  });
+
+  // 5. Contractor & Subcontractor Outstanding Bills
+  const contractorOutstanding=canFin?projs.flatMap(p=>{
+    return (data.cWorkOrders||[]).filter(w=>w.cProjectId===p.id).map(w=>{
+      const r=(data.cWorkOrderRates||{})[w.id]||{};
+      const ras=(data.cRaBills||[]).filter(b=>b.cProjectId===p.id&&b.billType==="CONTRACTOR"&&b.workOrderId===w.id);
+      const certifiedNet=round2(ras.filter(b=>b.status==="certified").reduce((a,b)=>a+(Number(b.netPayable)||0),0));
+      const draftNet=round2(ras.filter(b=>b.status==="draft").reduce((a,b)=>a+(Number(b.netPayable)||0),0));
+      const retHeld=round2((data.cRetentions||[]).filter(x=>x.cProjectId===p.id&&x.partyType==="CONTRACTOR"&&x.partyId===w.contractorPartyId).reduce((a,x)=>a+(Number(x.balanceHeld)||0),0));
+      const advBal=round2((data.cAdvances||[]).filter(x=>x.cProjectId===p.id&&x.partyType==="CONTRACTOR"&&(x.workOrderId===w.id||x.partyId===w.contractorPartyId)).reduce((a,x)=>a+(Number(x.balanceAmount)||0),0));
+      return {projectCode:p.code,woNo:w.woNo,contractorName:w.contractorName,woValue:Number(r.totalWoValue)||0,certifiedNet,draftNet,retHeld,advBal};
+    });
+  }):[];
+
+  // 6. Client RA Billing & Collections
+  const clientRaSummary=canFin?projs.map(p=>{
+    const ras=(data.cRaBills||[]).filter(b=>b.cProjectId===p.id&&b.billType==="CLIENT"&&b.status==="certified");
+    const coreBills=(data.bills||[]).filter(b=>b&&!b.cancelled&&b.cProjectId===p.id);
+    const billedGross=round2(ras.reduce((a,b)=>a+(Number(b.grossPlusGst)||0),0));
+    const netCertReceivable=round2(ras.reduce((a,b)=>a+(Number(b.netPayable)||0),0));
+    const collected=round2(coreBills.reduce((a,b)=>a+(Number(b.paid)||0),0));
+    const pendingReceivable=round2(Math.max(0,billedGross-collected));
+    return {projectCode:p.code,projectName:p.name,raCount:ras.length,billedGross,netCertReceivable,collected,pendingReceivable};
+  }):[];
+
+  // 7. Labour & Equipment Costs
+  const labourEquipment=canFin?projs.map(p=>{
+    const labourCost=round2((data.cLabourWages||[]).filter(w=>w.cProjectId===p.id&&w.status==="approved").reduce((a,w)=>a+(Number(w.netPayable)||0),0));
+    const manDays=(data.cLabourAtt||[]).filter(a=>a.cProjectId===p.id).reduce((s,a)=>s+(Number(a.headcount)||0),0);
+    const eqList=(data.cEquipment||[]).filter(e=>e.cProjectId===p.id);
+    const eqSum=summarizeEquipmentUtilisation(eqList,data.cEquipLogs,data.cEquipCosts,true);
+    const equipHours=round2(eqSum.reduce((a,e)=>a+(Number(e.totalHours)||0),0));
+    const equipCost=round2(eqSum.reduce((a,e)=>a+(Number(e.totalCost)||0),0));
+    return {projectCode:p.code,projectName:p.name,manDays,labourCost,equipCount:eqList.length,equipHours,equipCost,combinedCost:round2(labourCost+equipCost)};
+  }):[];
+
+  // 8. Project Profitability & Cash Flow
+  const profitCashFlow=canFin?projs.map(p=>{
+    const bva=budgetVsActual.find(x=>x.projectId===p.id)||{revisedContractValue:0,revisedBudgetTotal:0,actualCost:0,committedCost:0};
+    const cli=clientRaSummary.find(x=>x.projectCode===p.code)||{collected:0,billedGross:0};
+    const bldCol=builderOn?round2((data.bCollections||[]).filter(c=>c.cProjectId===p.id).reduce((a,c)=>a+(Number(c.amount)||0),0)):0;
+    const cashIn=round2((cli.collected||0)+bldCol);
+    const cashOut=round2(bva.actualCost||0);
+    const netCashFlow=round2(cashIn-cashOut);
+    const estProfit=round2((bva.revisedContractValue||0)-(bva.revisedBudgetTotal||0));
+    return {projectCode:p.code,projectName:p.name,revisedContractValue:bva.revisedContractValue,revisedBudgetTotal:bva.revisedBudgetTotal,actualCost:bva.actualCost,cashIn,cashOut,netCashFlow,estProfit};
+  }):[];
+
+  // 9. Site Stock & Material Valuation
+  const siteStock=[];
+  projs.forEach(p=>{
+    (data.cSites||[]).filter(s=>s.cProjectId===p.id).forEach(site=>{
+      const rows=computeSiteStockVisibility(site,data.items,data.stockBalances,data.stock,canFin);
+      rows.forEach(r=>siteStock.push({projectCode:p.code,siteName:site.name,...r}));
+    });
+  });
+
+  // 10. Builder Unit Inventory, Collections & Profitability
+  const builderSummary=builderOn?projs.map(p=>{
+    const bva=budgetVsActual.find(x=>x.projectId===p.id)||null;
+    const bp=computeBuilderUnitProfitability(p.id,data.bUnits,data.bBookings,bva,canFin);
+    return {projectCode:p.code,projectName:p.name,...bp.summary};
+  }).filter(x=>x.totalUnits>0):[];
+
+  return {budgetVsActual,boqVsExecuted,materialWastage,progressAndDelays,contractorOutstanding,clientRaSummary,labourEquipment,profitCashFlow,siteStock,builderSummary};
+}
+
+function buildDemoBuilderData(nowMs){
+  const t=nowMs||Date.now();
+  const bTowers=[
+    {id:"BT_DEMO_1",cProjectId:"CP_DEMO_1",projectCode:"PRJ-26-01",code:"T-A",name:"Emerald Tower A",totalFloors:12,reraNo:"PRM/KA/RERA/1251/446/PR/260401",status:"active",active:true,createdAt:t-86400000*55}
+  ];
+  const bUnits=[
+    {id:"BU_101",cProjectId:"CP_DEMO_1",projectCode:"PRJ-26-01",towerId:"BT_DEMO_1",towerCode:"T-A",towerName:"Emerald Tower A",floorNo:1,unitNo:"A-101",unitType:"3 BHK",facing:"East",carpetArea:1280,saleableArea:1680,basePrice:12600000,ratePerSqft:7500,status:"AGREEMENT",bookingId:"BK_DEMO_1",customerName:"Rohan & Meera Kulkarni",active:true,createdAt:t-86400000*50},
+    {id:"BU_102",cProjectId:"CP_DEMO_1",projectCode:"PRJ-26-01",towerId:"BT_DEMO_1",towerCode:"T-A",towerName:"Emerald Tower A",floorNo:1,unitNo:"A-102",unitType:"2 BHK",facing:"North",carpetArea:920,saleableArea:1210,basePrice:9075000,ratePerSqft:7500,status:"BOOKED",bookingId:"BK_DEMO_2",customerName:"Siddharth Nair",active:true,createdAt:t-86400000*50},
+    {id:"BU_201",cProjectId:"CP_DEMO_1",projectCode:"PRJ-26-01",towerId:"BT_DEMO_1",towerCode:"T-A",towerName:"Emerald Tower A",floorNo:2,unitNo:"A-201",unitType:"3 BHK",facing:"East",carpetArea:1280,saleableArea:1680,basePrice:12850000,ratePerSqft:7648.81,status:"POSSESSION",bookingId:"BK_DEMO_3",customerName:"Dr. Ananya Rao",active:true,createdAt:t-86400000*50},
+    {id:"BU_202",cProjectId:"CP_DEMO_1",projectCode:"PRJ-26-01",towerId:"BT_DEMO_1",towerCode:"T-A",towerName:"Emerald Tower A",floorNo:2,unitNo:"A-202",unitType:"2 BHK",facing:"West",carpetArea:920,saleableArea:1210,basePrice:9150000,ratePerSqft:7561.98,status:"AVAILABLE",bookingId:null,customerName:"",active:true,createdAt:t-86400000*50},
+    {id:"BU_301",cProjectId:"CP_DEMO_1",projectCode:"PRJ-26-01",towerId:"BT_DEMO_1",towerCode:"T-A",towerName:"Emerald Tower A",floorNo:3,unitNo:"A-301",unitType:"3 BHK",facing:"East",carpetArea:1280,saleableArea:1680,basePrice:13100000,ratePerSqft:7797.62,status:"BLOCKED",bookingId:null,customerName:"",active:true,createdAt:t-86400000*50},
+    {id:"BU_302",cProjectId:"CP_DEMO_1",projectCode:"PRJ-26-01",towerId:"BT_DEMO_1",towerCode:"T-A",towerName:"Emerald Tower A",floorNo:3,unitNo:"A-302",unitType:"2 BHK",facing:"North",carpetArea:920,saleableArea:1210,basePrice:9300000,ratePerSqft:7685.95,status:"AVAILABLE",bookingId:null,customerName:"",active:true,createdAt:t-86400000*50}
+  ];
+  const bEnquiries=[
+    {id:"ENQ_1",cProjectId:"CP_DEMO_1",projectCode:"PRJ-26-01",customerName:"Vikram Deshmukh",phone:"9845123456",email:"vikram.d@example.in",interestedType:"3 BHK",budgetMax:13500000,source:"Site Walk-in",followUpDate:"2026-12-08",notes:"Prefers East-facing A-301; home loan pre-approved",status:"negotiation",salesExecUid:"u_demo_sales",salesExecName:"Priya (Sales)",createdAt:t-86400000*4},
+    {id:"ENQ_2",cProjectId:"CP_DEMO_1",projectCode:"PRJ-26-01",customerName:"Neha & Pranav Joshi",phone:"9900112233",email:"neha.j@example.in",interestedType:"2 BHK",budgetMax:9500000,source:"Channel Partner",followUpDate:"2026-12-09",notes:"Scheduled family site visit on Sunday",status:"site_visit",salesExecUid:"u_demo_sales",salesExecName:"Priya (Sales)",createdAt:t-86400000*2}
+  ];
+  const bBookings=[
+    {id:"BK_DEMO_1",cProjectId:"CP_DEMO_1",projectCode:"PRJ-26-01",towerId:"BT_DEMO_1",towerName:"Emerald Tower A",unitId:"BU_101",unitNo:"A-101",unitType:"3 BHK",saleableArea:1680,bookingNo:"BK-PRJ-26-01-A-101",customerName:"Rohan & Meera Kulkarni",customerPhone:"9880111222",customerEmail:"rohan.k@example.in",customerPan:"ABCPK1234F",bookingDate:"2026-05-12",agreementDate:"2026-06-05",saleValue:12500000,bookingAdvance:1250000,totalCollected:6250000,outstandingAmount:6250000,milestones:generatePaymentSchedule(12500000,6250000),possessionStatus:"under_construction",status:"agreement_signed",salesExecUid:"u_demo_sales",salesExecName:"Priya (Sales)",createdAt:t-86400000*45},
+    {id:"BK_DEMO_2",cProjectId:"CP_DEMO_1",projectCode:"PRJ-26-01",towerId:"BT_DEMO_1",towerName:"Emerald Tower A",unitId:"BU_102",unitNo:"A-102",unitType:"2 BHK",saleableArea:1210,bookingNo:"BK-PRJ-26-01-A-102",customerName:"Siddharth Nair",customerPhone:"9845777888",customerEmail:"sid.nair@example.in",customerPan:"AFZPN7721Q",bookingDate:"2026-11-10",agreementDate:"",saleValue:9000000,bookingAdvance:900000,totalCollected:900000,outstandingAmount:8100000,milestones:generatePaymentSchedule(9000000,900000),possessionStatus:"under_construction",status:"booked",salesExecUid:"u_demo_sales",salesExecName:"Priya (Sales)",createdAt:t-86400000*15},
+    {id:"BK_DEMO_3",cProjectId:"CP_DEMO_1",projectCode:"PRJ-26-01",towerId:"BT_DEMO_1",towerName:"Emerald Tower A",unitId:"BU_201",unitNo:"A-201",unitType:"3 BHK",saleableArea:1680,bookingNo:"BK-PRJ-26-01-A-201",customerName:"Dr. Ananya Rao",customerPhone:"9945333444",customerEmail:"ananya.rao@example.in",customerPan:"BKPPR4410D",bookingDate:"2026-04-20",agreementDate:"2026-05-15",saleValue:12800000,bookingAdvance:1280000,totalCollected:11520000,outstandingAmount:1280000,milestones:generatePaymentSchedule(12800000,11520000),possessionStatus:"ready_for_possession",status:"agreement_signed",salesExecUid:"u_demo_sales",salesExecName:"Priya (Sales)",createdAt:t-86400000*50}
+  ];
+  const bCollections=[
+    {id:"COL_1",cProjectId:"CP_DEMO_1",projectCode:"PRJ-26-01",bookingId:"BK_DEMO_1",bookingNo:"BK-PRJ-26-01-A-101",unitId:"BU_101",unitNo:"A-101",customerName:"Rohan & Meera Kulkarni",date:"2026-05-12",amount:1250000,mode:"Bank/NEFT",ref:"UTR-BK101-1",createdBy:"Demo Owner",createdAt:t-86400000*45},
+    {id:"COL_2",cProjectId:"CP_DEMO_1",projectCode:"PRJ-26-01",bookingId:"BK_DEMO_1",bookingNo:"BK-PRJ-26-01-A-101",unitId:"BU_101",unitNo:"A-101",customerName:"Rohan & Meera Kulkarni",date:"2026-09-20",amount:5000000,mode:"Bank/NEFT",ref:"HDFC-HL-101",createdBy:"Demo Owner",createdAt:t-86400000*20},
+    {id:"COL_3",cProjectId:"CP_DEMO_1",projectCode:"PRJ-26-01",bookingId:"BK_DEMO_2",bookingNo:"BK-PRJ-26-01-A-102",unitId:"BU_102",unitNo:"A-102",customerName:"Siddharth Nair",date:"2026-11-10",amount:900000,mode:"Cheque",ref:"CHQ-441092",createdBy:"Demo Owner",createdAt:t-86400000*15},
+    {id:"COL_4",cProjectId:"CP_DEMO_1",projectCode:"PRJ-26-01",bookingId:"BK_DEMO_3",bookingNo:"BK-PRJ-26-01-A-201",unitId:"BU_201",unitNo:"A-201",customerName:"Dr. Ananya Rao",date:"2026-11-28",amount:11520000,mode:"Bank/NEFT",ref:"SBI-HL-201",createdBy:"Demo Owner",createdAt:t-86400000*7}
+  ];
+  return {bTowers,bUnits,bEnquiries,bBookings,bCollections};
+}
+/*PURE_BF7-END*/
+
+/* ---------- BUILD 7 UI: SWITCHABLE BUILDER SUBMODULE & 10 CONSOLIDATED REPORTS HUB ---------- */
+window.openProjectBuilder=pid=>{bProjSel=pid;bSub="units";bBookingSel="";goTab("bBuilder")};
+window.openProjectReports=pid=>{cRepProjSel=pid||"";cRepKind="budget_actual";goTab("cReports")};
+
+function bBuilderView(){
+  if(!has("builder"))return `<div class="card"><h2>Builder &amp; Real Estate Module Not Enabled</h2><p class="mut">Ask your platform owner to switch on the separately licensed <b>Builder &amp; Real Estate</b> module for this organisation.</p></div>`;
+  if(!canAccessBuilder(me))return `<div class="card"><h2>Access Restricted</h2><p class="mut">Your role (<b>${esc(ROLES[me.role]||me.role)}</b>) does not have access to Builder Unit Inventory &amp; Customer Bookings.</p></div>`;
+  const visProjs=visibleConstructionProjects(me,cProjects);
+  if(!visProjs.length)return `<div class="card"><h2>Builder: Towers, Units &amp; Bookings</h2><p class="mut">No construction projects assigned or created yet.</p></div>`;
+  if(!bProjSel||!visProjs.some(p=>p.id===bProjSel))bProjSel=visProjs[0].id;
+  const prj=visProjs.find(p=>p.id===bProjSel);
+  const canFin=canViewConstructionCosts(me);
+  const canSales=canManageBuilderSales(me);
+  const canCol=canRecordBuilderCollection(me);
+  const pTowers=(bTowers||[]).filter(t=>t.cProjectId===prj.id);
+  const pUnits=(bUnits||[]).filter(u=>u.cProjectId===prj.id);
+  const pEnqs=(bEnquiries||[]).filter(e=>e.cProjectId===prj.id);
+  const pBookings=(bBookings||[]).filter(b=>b.cProjectId===prj.id);
+  const pCols=(bCollections||[]).filter(c=>c.cProjectId===prj.id);
+  const costSummary=canFin?computeProjectCostSummary(prj,cProjectFin[prj.id]||{},{purchases,expenses,bills,stock,items,sites:cSites,stockBalances,tenders:cTenders,boqItems:cBoqItems,boqRates:cBoqRates,varOrders:cVarOrders}):null;
+  const prof=computeBuilderUnitProfitability(prj.id,bUnits,bBookings,costSummary,canFin);
+
+  const hdr=`<div class="card">
+    <div class="row" style="margin:0 0 8px;justify-content:space-between;align-items:center">
+      <div><h2 style="margin:0">Builder Module — Towers, Units, Bookings &amp; Collections</h2>
+      <p class="mut" style="margin:4px 0 0">Separately switchable property developer workspace. Bookings lock unit inventory atomically to prevent double-booking.</p></div>
+      <div class="row" style="margin:0;gap:6px">
+        <button class="b ${bSub==="units"?"":"s"}" style="padding:6px 10px;min-height:36px" onclick="bSub='units';bBookingSel='';draw()">Towers &amp; Units (${pUnits.length})</button>
+        <button class="b ${bSub==="enquiries"?"":"s"}" style="padding:6px 10px;min-height:36px" onclick="bSub='enquiries';draw()">Enquiries (${pEnqs.length})</button>
+        <button class="b ${bSub==="bookings"?"":"s"}" style="padding:6px 10px;min-height:36px" onclick="bSub='bookings';draw()">Bookings &amp; Collections (${pBookings.length})</button>
+        ${canFin?`<button class="b ${bSub==="profit"?"":"s"}" style="padding:6px 10px;min-height:36px" onclick="bSub='profit';draw()">Unit Profitability</button>`:""}
+      </div>
+    </div>
+    <div class="g">
+      <div><label>Developer Project</label><select onchange="bProjSel=this.value;bTowerFilter='';bBookingSel='';draw()">${visProjs.map(p=>`<option value="${esc(p.id)}" ${p.id===prj.id?"selected":""}>${esc(p.code)} — ${esc(p.name)}</option>`).join("")}</select></div>
+    </div>
+    <div class="kpi-grid" style="margin-top:10px">
+      <div><div class="mut">Unit Inventory</div><div style="font-size:19px;font-weight:700">${prof.summary.soldUnits} Sold / ${prof.summary.totalUnits}</div><div class="mut">${prof.summary.availableUnits} Available · ${prof.summary.blockedUnits} Blocked</div></div>
+      <div><div class="mut">Total Booking Value</div><div style="font-size:19px;font-weight:700">₹${fmt(prof.summary.totalSoldValue)}</div></div>
+      <div><div class="mut">Customer Collections</div><div class="recv" style="font-size:19px;font-weight:700">₹${fmt(prof.summary.totalCollected)}</div></div>
+      <div><div class="mut">Customer Outstanding</div><div class="pay" style="font-size:19px;font-weight:700">₹${fmt(prof.summary.totalOutstanding)}</div></div>
+    </div>
+    ${!canFin?`<div class="msg" style="margin-top:8px">Role <b>${esc(ROLES[me.role]||me.role)}</b>: Sales &amp; collections workspace active. Unit construction cost allocation and developer profit margins are hidden.</div>`:""}
+  </div>`;
+
+  // SUBVIEW 1: TOWERS & UNIT INVENTORY
+  if(bSub==="units"){
+    const shownUnits=pUnits.filter(u=>(!bTowerFilter||u.towerId===bTowerFilter)&&(bUnitStatusFilter==="all"||u.status===bUnitStatusFilter));
+    return hdr+(canSales?`<div class="g">
+      <div class="card"><h2>Add Tower / Block</h2>
+        <div class="g">
+          <div><label>Tower Code *</label><input id="bt_code" placeholder="e.g. T-B"></div>
+          <div><label>Tower / Block Name *</label><input id="bt_name" placeholder="e.g. Emerald Tower B"></div>
+          <div><label>Total Floors *</label><input id="bt_flr" type="number" min="1" max="120" value="10"></div>
+          <div><label>RERA Registration No.</label><input id="bt_rera" placeholder="Optional RERA ID"></div>
+        </div>
+        <div class="row"><button class="b s" onclick="saveBuilderTower('${esc(prj.id)}')">Save Tower / Block</button></div>
+      </div>
+      <div class="card"><h2>Add Individual Unit</h2>
+        <div class="g">
+          <div><label>Tower *</label><select id="bu_tower">${pTowers.map(t=>`<option value="${esc(t.id)}">${esc(t.code)} — ${esc(t.name)}</option>`).join("")||`<option value="">Add tower first</option>`}</select></div>
+          <div><label>Unit No. *</label><input id="bu_no" placeholder="e.g. A-401"></div>
+          <div><label>Floor No.</label><input id="bu_flr" type="number" min="0" value="1"></div>
+          <div><label>Unit Type</label><select id="bu_type">${BUILDER_UNIT_TYPES.map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join("")}</select></div>
+          <div><label>Carpet Area (sq.ft) *</label><input id="bu_ca" type="number" min="1" step="0.01"></div>
+          <div><label>Saleable Area (sq.ft) *</label><input id="bu_sa" type="number" min="1" step="0.01"></div>
+          <div><label>Base Price (₹) *</label><input id="bu_price" type="number" min="1"></div>
+          <div><label>Facing</label><select id="bu_face"><option>East</option><option>North</option><option>West</option><option>South</option><option>North-East</option></select></div>
+        </div>
+        <div class="row"><button class="b" ${pTowers.length?"":"disabled"} onclick="saveBuilderUnit('${esc(prj.id)}')">Add Unit</button></div>
+      </div>
+    </div>`:"")+
+    `<div class="card">
+      <div class="row" style="margin:0 0 8px;justify-content:space-between">
+        <h2 style="margin:0">Unit Inventory &amp; Availability (${shownUnits.length})</h2>
+        <div class="row" style="margin:0;gap:5px">
+          <select style="width:auto" onchange="bTowerFilter=this.value;draw()"><option value="">All Towers</option>${pTowers.map(t=>`<option value="${esc(t.id)}" ${bTowerFilter===t.id?"selected":""}>${esc(t.name)}</option>`).join("")}</select>
+          ${[["all","All"],["AVAILABLE","Available"],["BLOCKED","Blocked"],["BOOKED","Booked"],["AGREEMENT","Agreement"],["POSSESSION","Possession"]].map(([k,l])=>`<button class="b ${bUnitStatusFilter===k?"":"s"}" style="padding:4px 8px;min-height:32px;font-size:12px" onclick="bUnitStatusFilter='${k}';draw()">${l}</button>`).join("")}
+        </div>
+      </div>
+      <div class="tw"><table><tr><th>Unit No.</th><th>Tower / Floor</th><th>Type &amp; Facing</th><th>Carpet / Saleable</th><th>Base Price (₹/sqft)</th><th>Buyer</th><th>Status</th></tr>
+      ${shownUnits.map(u=>`<tr><td><b>${esc(u.unitNo)}</b></td><td>${esc(u.towerName)} · Flr ${u.floorNo}</td><td>${esc(u.unitType)} · ${esc(u.facing||"-")}</td><td>${fmt(u.carpetArea)} / <b>${fmt(u.saleableArea)}</b> sqft</td><td><b>₹${fmt(u.basePrice)}</b><div class="mut">₹${fmt(u.ratePerSqft||0)}/sqft</div></td><td>${esc(u.customerName||"-")}</td><td><span class="badge ${u.status==="AVAILABLE"?"ok":(u.status==="BLOCKED"?"w":"")}">${esc(u.status)}</span></td></tr>`).join("")||`<tr><td colspan="7"><div class="empty-st">No units match this filter.</div></td></tr>`}
+      </table></div>
+    </div>`;
+  }
+
+  // SUBVIEW 2: CUSTOMER ENQUIRIES
+  if(bSub==="enquiries"){
+    return hdr+(canSales?`<div class="card"><h2>Log Customer Enquiry</h2>
+      <div class="g">
+        <div><label>Customer Name *</label><input id="be_name" placeholder="Full name"></div>
+        <div><label>Phone / WhatsApp *</label><input id="be_phone" placeholder="10-digit mobile"></div>
+        <div><label>Email</label><input id="be_email" type="email"></div>
+        <div><label>Interested Type</label><select id="be_type">${BUILDER_UNIT_TYPES.map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join("")}</select></div>
+        <div><label>Max Budget (₹)</label><input id="be_bud" type="number" min="0" value="0"></div>
+        <div><label>Lead Source</label><input id="be_src" placeholder="Walk-in / Portal / Referral" value="Site Walk-in"></div>
+        <div><label>Follow-up Date</label><input id="be_fup" type="date" value="${today()}"></div>
+        <div><label>Notes</label><input id="be_notes" placeholder="Preferences, loan status"></div>
+      </div>
+      <div class="row sticky-acts"><button class="b" onclick="saveBuilderEnquiry('${esc(prj.id)}')">Save Enquiry</button></div>
+    </div>`:"")+
+    `<div class="card"><h2>Customer Enquiries Pipeline (${pEnqs.length})</h2>
+      <div class="tw"><table><tr><th>Customer &amp; Contact</th><th>Interest &amp; Budget</th><th>Source &amp; Follow-up</th><th>Notes</th><th>Sales Exec</th><th>Status</th></tr>
+      ${pEnqs.map(e=>`<tr><td><b>${esc(e.customerName)}</b><div class="mut">${esc(e.phone)}${e.email?" · "+esc(e.email):""}</div></td><td><b>${esc(e.interestedType)}</b><div class="mut">Max ₹${fmt(e.budgetMax||0)}</div></td><td>${esc(e.source)}<div class="mut">Next: ${dfmt(e.followUpDate)||"-"}</div></td><td style="white-space:normal">${esc(e.notes||"-")}</td><td>${esc(e.salesExecName||"-")}</td><td><span class="badge ${e.status==="converted"?"ok":(e.status==="lost"?"x":"w")}">${esc(e.status.replace("_"," "))}</span></td></tr>`).join("")||`<tr><td colspan="6"><div class="empty-st">No customer enquiries logged yet.</div></td></tr>`}
+      </table></div>
+    </div>`;
+  }
+
+  // SUBVIEW 3: UNIT BOOKINGS, MILESTONE PAYMENT SCHEDULES & CUSTOMER COLLECTIONS
+  if(bSub==="bookings"){
+    const availUnits=pUnits.filter(u=>u.status==="AVAILABLE"||u.status==="BLOCKED");
+    const activeBk=pBookings.find(b=>b.id===bBookingSel)||null;
+    if(activeBk){
+      const bkCols=pCols.filter(c=>c.bookingId===activeBk.id);
+      return hdr+`<div class="card" style="border-left:5px solid var(--pri)">
+        <div class="row" style="margin:0 0 8px;justify-content:space-between">
+          <div><h2 style="margin:0">${esc(activeBk.bookingNo)} — Unit ${esc(activeBk.unitNo)} (${esc(activeBk.customerName)})</h2>
+          <p class="mut" style="margin:2px 0 0">Sale Value: <b>₹${fmt(activeBk.saleValue)}</b> · Collected: <b class="recv">₹${fmt(activeBk.totalCollected)}</b> · Outstanding: <b class="pay">₹${fmt(activeBk.outstandingAmount)}</b> · Possession: <b>${esc(activeBk.possessionStatus.replace(/_/g," "))}</b></p></div>
+          <div class="row" style="margin:0;gap:6px">
+            ${canSales?`<select style="width:auto" onchange="updateBookingPossession('${esc(activeBk.id)}',this.value)">${POSSESSION_STATUSES.map(ps=>`<option value="${ps}" ${activeBk.possessionStatus===ps?"selected":""}>Possession: ${ps.replace(/_/g," ")}</option>`).join("")}</select>`:""}
+            <button class="b s" onclick="bBookingSel='';draw()">← All Bookings</button>
+          </div>
+        </div>
+        ${canCol&&activeBk.outstandingAmount>0?`<div style="padding:10px;border:1px solid var(--line);border-radius:8px;margin-bottom:10px;background:var(--bg)">
+          <h3 style="margin:0 0 8px">Record Customer Collection Receipt</h3>
+          <div class="g">
+            <div><label>Date</label><input id="bc_dt" type="date" value="${today()}"></div>
+            <div><label>Amount Received (₹) *</label><input id="bc_amt" type="number" min="1" max="${activeBk.outstandingAmount}"></div>
+            <div><label>Mode</label><select id="bc_mode">${EXPENSE_MODES.map(m=>`<option value="${esc(m)}">${esc(m)}</option>`).join("")}</select></div>
+            <div><label>UTR / Cheque Ref *</label><input id="bc_ref" placeholder="Bank UTR or Cheque No."></div>
+          </div>
+          <div class="row"><button class="b" onclick="recordBuilderCollection('${esc(activeBk.id)}')">Save Collection &amp; Update Schedule</button></div>
+        </div>`:""}
+        <h3>Milestone Payment Schedule</h3>
+        <div class="tw"><table><tr><th>#</th><th>Milestone</th><th>Due %</th><th>Due Amount (₹)</th><th>Paid (₹)</th><th>Balance (₹)</th><th>Status</th></tr>
+        ${(activeBk.milestones||[]).map(m=>`<tr><td>${m.idx}</td><td><b>${esc(m.name)}</b></td><td>${m.duePct}%</td><td>₹${fmt(m.dueAmount)}</td><td class="recv">₹${fmt(m.paidAmount)}</td><td class="${m.balanceAmount>0?"pay":""}">₹${fmt(m.balanceAmount)}</td><td><span class="badge ${m.status==="paid"?"ok":"w"}">${esc(m.status)}</span></td></tr>`).join("")}
+        </table></div>
+        <h3 style="margin-top:12px">Collection Receipts (${bkCols.length})</h3>
+        <div class="tw"><table><tr><th>Date</th><th>Ref / UTR</th><th>Mode</th><th>Amount (₹)</th><th>Recorded By</th></tr>
+        ${bkCols.map(c=>`<tr><td>${dfmt(c.date)}</td><td><b>${esc(c.ref)}</b></td><td>${esc(c.mode)}</td><td class="recv"><b>₹${fmt(c.amount)}</b></td><td>${esc(c.createdBy||"-")}</td></tr>`).join("")||`<tr><td colspan="5">No receipts recorded yet.</td></tr>`}
+        </table></div>
+      </div>`;
+    }
+    return hdr+(canSales?`<div class="card"><h2>Create Unit Booking &amp; Payment Schedule (Atomic Anti-Double-Booking)</h2>
+      <div class="g">
+        <div><label>Available / Blocked Unit *</label><select id="bk_unit">${availUnits.map(u=>`<option value="${esc(u.id)}">${esc(u.unitNo)} (${esc(u.unitType)}, ${fmt(u.saleableArea)} sqft, Base ₹${fmt(u.basePrice)})</option>`).join("")||`<option value="">No available units</option>`}</select></div>
+        <div><label>Buyer Name *</label><input id="bk_name" placeholder="Primary buyer name"></div>
+        <div><label>Buyer Phone *</label><input id="bk_phone" placeholder="10-digit mobile"></div>
+        <div><label>Buyer PAN</label><input id="bk_pan" placeholder="10-char PAN"></div>
+        <div><label>Agreed Sale Value (₹) *</label><input id="bk_val" type="number" min="1" placeholder="Agreed price"></div>
+        <div><label>Booking Advance Paid (₹)</label><input id="bk_adv" type="number" min="0" value="0"></div>
+        <div><label>Booking Date</label><input id="bk_dt" type="date" value="${today()}"></div>
+        <div><label>Agreement Date (if signed)</label><input id="bk_agdt" type="date"></div>
+      </div>
+      <div class="row sticky-acts"><button class="b" ${availUnits.length?"":"disabled"} onclick="saveBuilderBooking('${esc(prj.id)}')">Confirm Booking &amp; Lock Unit</button></div>
+    </div>`:"")+
+    `<div class="card"><h2>Unit Bookings &amp; Agreements (${pBookings.length})</h2>
+      <div class="tw"><table><tr><th>Booking No. / Unit</th><th>Buyer</th><th>Sale Value</th><th>Collected</th><th>Outstanding</th><th>Possession</th><th></th></tr>
+      ${pBookings.map(b=>`<tr><td><b>${esc(b.bookingNo)}</b><div class="mut">Unit ${esc(b.unitNo)} (${esc(b.unitType)})</div></td><td><b>${esc(b.customerName)}</b><div class="mut">${esc(b.customerPhone)}</div></td><td><b>₹${fmt(b.saleValue)}</b></td><td class="recv">₹${fmt(b.totalCollected)}</td><td class="pay"><b>₹${fmt(b.outstandingAmount)}</b></td><td><span class="badge ${b.possessionStatus==="handed_over"?"ok":"w"}">${esc(b.possessionStatus.replace(/_/g," "))}</span></td><td><button class="b s" style="padding:5px 10px;min-height:34px" onclick="bBookingSel='${esc(b.id)}';draw()">Schedule &amp; Collect</button></td></tr>`).join("")||`<tr><td colspan="7"><div class="empty-st">No unit bookings recorded yet.</div></td></tr>`}
+      </table></div>
+    </div>`;
+  }
+
+  // SUBVIEW 4: UNIT-WISE CONSTRUCTION COST & SALES PROFITABILITY (FINANCIALLY RESTRICTED)
+  if(!canFin)return hdr+`<div class="card"><h2>Restricted</h2><p class="mut">Unit construction cost &amp; profitability is restricted to financial/management roles.</p></div>`;
+  return hdr+`<div class="card">
+    <div class="row" style="margin:0 0 8px;justify-content:space-between">
+      <div><h2 style="margin:0">Unit-Wise Construction Cost &amp; Sales Profitability</h2>
+      <p class="mut" style="margin:2px 0 0">Allocated construction cost rate: <b>₹${fmt(prof.summary.costPerSqft||0)} / sq.ft</b> (derived from Project Cost Centre Revised Budget/Actual across ${fmt(prof.summary.totalArea)} saleable sq.ft).</p></div>
+      <button class="b s" onclick="exportBuilderProfitCsv('${esc(prj.id)}')">Export CSV</button>
+    </div>
+    <div class="tw"><table><tr><th>Unit</th><th>Type &amp; Area</th><th>Status</th><th>Buyer</th><th>Base / Sale Value</th><th>Allocated Const. Cost</th><th>Unit Profit</th><th>Margin %</th></tr>
+    ${prof.rows.map(r=>`<tr><td><b>${esc(r.unitNo)}</b><div class="mut">${esc(r.towerName)} Flr ${r.floorNo}</div></td><td>${esc(r.unitType)} · ${fmt(r.saleableArea)} sqft</td><td><span class="badge ${r.status==="AVAILABLE"?"ok":""}">${esc(r.status)}</span></td><td>${esc(r.customerName||"-")}</td><td><b>₹${fmt(r.saleValue>0?r.saleValue:r.basePrice)}</b>${r.saleValue>0?`<div class="mut">Sold</div>`:`<div class="mut">List</div>`}</td><td class="pay">₹${fmt(r.allocatedCost||0)}</td><td class="${(r.profit||0)>=0?"recv":"pay"}"><b>₹${fmt(r.profit||0)}</b></td><td><span class="badge ${(r.marginPct||0)>=15?"ok":((r.marginPct||0)>=0?"w":"x")}">${r.marginPct||0}%</span></td></tr>`).join("")||`<tr><td colspan="8">No units configured yet.</td></tr>`}
+    </table></div>
+  </div>`;
+}
+
+window.saveBuilderTower=async projectId=>{
+  if(!canManageBuilderSales(me))return say("Permission denied.",true);
+  const prj=cProjects.find(x=>x.id===projectId);
+  let doc;
+  try{doc=buildTowerDoc({code:gv("bt_code"),name:gv("bt_name"),totalFloors:gv("bt_flr"),reraNo:gv("bt_rera")},prj,me,Date.now())}catch(e){return say(e.message,true)}
+  if(demoMode){bTowers.unshift({id:"BT_"+Date.now(),...doc});draw();return say(`Demo Mode: Tower ${doc.name} added.`)}
+  try{
+    await O("b_towers").add(doc);
+    await audit("Created","Builder Tower",doc.code,doc.name);
+    await reloadCollections(["builder"]);
+    say(`Tower ${doc.name} added.`);
+  }catch(e){err(e)}
+};
+
+window.saveBuilderUnit=async projectId=>{
+  if(!canManageBuilderSales(me))return say("Permission denied.",true);
+  const prj=cProjects.find(x=>x.id===projectId),tower=bTowers.find(x=>x.id===gv("bu_tower"));
+  let doc;
+  try{doc=buildUnitDoc({unitNo:gv("bu_no"),floorNo:gv("bu_flr"),unitType:gv("bu_type"),carpetArea:gv("bu_ca"),saleableArea:gv("bu_sa"),basePrice:gv("bu_price"),facing:gv("bu_face")},prj,tower,me,Date.now())}catch(e){return say(e.message,true)}
+  if(bUnits.some(u=>u.cProjectId===projectId&&u.unitNo===doc.unitNo))return say(`Unit ${doc.unitNo} already exists in this project.`,true);
+  if(demoMode){bUnits.push({id:"BU_"+Date.now(),...doc});draw();return say(`Demo Mode: Unit ${doc.unitNo} added.`)}
+  try{
+    await O("b_units").add(doc);
+    await audit("Created","Builder Unit",doc.unitNo,`${doc.unitType} · ${doc.saleableArea} sqft`);
+    await reloadCollections(["builder"]);
+    say(`Unit ${doc.unitNo} added.`);
+  }catch(e){err(e)}
+};
+
+window.saveBuilderEnquiry=async projectId=>{
+  if(!canManageBuilderSales(me))return say("Permission denied.",true);
+  const prj=cProjects.find(x=>x.id===projectId);
+  let doc;
+  try{doc=buildEnquiryDoc({customerName:gv("be_name"),phone:gv("be_phone"),email:gv("be_email"),interestedType:gv("be_type"),budgetMax:gv("be_bud"),source:gv("be_src"),followUpDate:gv("be_fup"),notes:gv("be_notes")},prj,me,Date.now())}catch(e){return say(e.message,true)}
+  if(demoMode){bEnquiries.unshift({id:"ENQ_"+Date.now(),...doc});draw();return say("Demo Mode: Enquiry saved.")}
+  try{
+    await O("b_enquiries").add(doc);
+    await reloadCollections(["builder"]);
+    say(`Enquiry for ${doc.customerName} saved.`);
+  }catch(e){err(e)}
+};
+
+window.saveBuilderBooking=async projectId=>{
+  if(!canManageBuilderSales(me))return say("Permission denied.",true);
+  const prj=cProjects.find(x=>x.id===projectId),unit=bUnits.find(x=>x.id===gv("bk_unit"));
+  const ts=Date.now();
+  let built;
+  try{
+    built=buildBookingAndUnitUpdate({
+      customerName:gv("bk_name"),customerPhone:gv("bk_phone"),customerPan:gv("bk_pan"),
+      saleValue:gv("bk_val"),bookingAdvance:gv("bk_adv"),bookingDate:gv("bk_dt"),agreementDate:gv("bk_agdt")
+    },prj,unit,me,ts);
+  }catch(e){return say(e.message,true)}
+
+  if(demoMode){
+    const bkId="BK_"+ts;
+    Object.assign(unit,{status:built.nextUnitStatus,bookingId:bkId,customerName:built.bookingDoc.customerName,updatedAt:ts});
+    bBookings.unshift({id:bkId,...built.bookingDoc});
+    if(built.bookingDoc.bookingAdvance>0){
+      bCollections.unshift({id:"COL_"+ts,cProjectId:projectId,projectCode:prj.code,bookingId:bkId,bookingNo:built.bookingDoc.bookingNo,unitId:unit.id,unitNo:unit.unitNo,customerName:built.bookingDoc.customerName,date:built.bookingDoc.bookingDate,amount:built.bookingDoc.bookingAdvance,mode:"Bank/NEFT",ref:"ADV-"+unit.unitNo,createdBy:me.name,createdAt:ts});
+    }
+    bBookingSel=bkId;draw();return say(`Demo Mode: Booked Unit ${unit.unitNo} for ${built.bookingDoc.customerName}.`);
+  }
+  try{
+    const lk=await withLock("bookUnit_"+unit.id,async()=>{
+      let bkId="";
+      await db.runTransaction(async t=>{
+        const uRef=D("b_units/"+unit.id);
+        const uSnap=await t.get(uRef);
+        if(!uSnap.exists)throw new Error("Unit no longer exists.");
+        const ud=uSnap.data();
+        if((ud.status!=="AVAILABLE"&&ud.status!=="BLOCKED")||ud.bookingId){
+          throw new Error(`Double-booking blocked: Unit ${ud.unitNo} was booked concurrently.`);
+        }
+        const bkRef=O("b_bookings").doc();
+        bkId=bkRef.id;
+        t.set(bkRef,built.bookingDoc);
+        t.update(uRef,{status:built.nextUnitStatus,bookingId:bkId,customerName:built.bookingDoc.customerName,updatedAt:ts});
+        if(built.bookingDoc.bookingAdvance>0){
+          t.set(O("b_collections").doc(),{
+            cProjectId:projectId,projectCode:prj.code,bookingId:bkId,bookingNo:built.bookingDoc.bookingNo,
+            unitId:unit.id,unitNo:unit.unitNo,customerName:built.bookingDoc.customerName,
+            date:built.bookingDoc.bookingDate,amount:built.bookingDoc.bookingAdvance,mode:"Bank/NEFT",
+            ref:"ADV-"+unit.unitNo,createdUid:me.uid,createdBy:me.name,createdAt:ts
+          });
+        }
+        t.set(O("audit").doc(),auditRec("Booked","Builder Unit",unit.unitNo,`${built.bookingDoc.customerName} · ₹${fmt(built.bookingDoc.saleValue)}`));
+      });
+      await reloadCollections(["builder"]);
+      bBookingSel=bkId;
+      say(`Unit ${unit.unitNo} booked atomically for ${built.bookingDoc.customerName}.`);
+    });
+    if(lk.locked)return say("Booking already in progress…",false);
+  }catch(e){err(e)}
+};
+
+window.recordBuilderCollection=async bookingId=>{
+  if(!canRecordBuilderCollection(me))return say("Permission denied.",true);
+  const bk=bBookings.find(x=>x.id===bookingId);if(!bk)return;
+  const ts=Date.now();
+  let res;
+  try{res=applyBuilderCollectionToBooking(bk,gv("bc_amt"),gv("bc_mode"),gv("bc_ref"),gv("bc_dt"),me,ts)}catch(e){return say(e.message,true)}
+  if(demoMode){
+    Object.assign(bk,res.bookingPatch);
+    bCollections.unshift({id:"COL_"+ts,...res.collectionDoc});
+    draw();return say(`Demo Mode: Recorded ₹${fmt(res.collectionDoc.amount)} from ${bk.customerName}.`);
+  }
+  try{
+    const lk=await withLock("bCol_"+bookingId,async()=>{
+      await db.runTransaction(async t=>{
+        const bRef=D("b_bookings/"+bookingId);
+        const snap=await t.get(bRef);
+        if(!snap.exists)throw new Error("Booking not found.");
+        const txRes=applyBuilderCollectionToBooking({id:bookingId,...snap.data()},gv("bc_amt"),gv("bc_mode"),gv("bc_ref"),gv("bc_dt"),me,ts);
+        t.set(O("b_collections").doc(),txRes.collectionDoc);
+        t.update(bRef,txRes.bookingPatch);
+        t.set(O("audit").doc(),auditRec("Collected","Builder Payment",bk.bookingNo,`₹${fmt(txRes.collectionDoc.amount)} (${txRes.collectionDoc.mode})`));
+      });
+      await reloadCollections(["builder"]);
+      say(`Collection of ₹${fmt(res.collectionDoc.amount)} recorded.`);
+    });
+    if(lk.locked)return say("Collection save already in progress…",false);
+  }catch(e){err(e)}
+};
+
+window.updateBookingPossession=async(bookingId,posStatus)=>{
+  if(!canManageBuilderSales(me)||!POSSESSION_STATUSES.includes(posStatus))return;
+  const bk=bBookings.find(x=>x.id===bookingId);if(!bk)return;
+  const ts=Date.now();
+  const unitPatch=posStatus==="handed_over"?{status:"POSSESSION",updatedAt:ts}:null;
+  if(demoMode){
+    bk.possessionStatus=posStatus;
+    if(unitPatch){const u=bUnits.find(x=>x.id===bk.unitId);if(u)u.status="POSSESSION"}
+    draw();return say(`Demo Mode: Possession updated to ${posStatus.replace(/_/g," ")}.`);
+  }
+  try{
+    const b=db.batch();
+    b.update(D("b_bookings/"+bookingId),{possessionStatus:posStatus,updatedAt:ts});
+    if(unitPatch)b.update(D("b_units/"+bk.unitId),unitPatch);
+    await b.commit();
+    await reloadCollections(["builder"]);
+    say("Possession status updated.");
+  }catch(e){err(e)}
+};
+
+window.exportBuilderProfitCsv=projectId=>{
+  if(!canViewConstructionCosts(me))return say("Financial export restricted for your role.",true);
+  const prj=cProjects.find(x=>x.id===projectId)||{code:"PRJ"};
+  const cs=computeProjectCostSummary(prj,cProjectFin[prj.id]||{},{purchases,expenses,bills,stock,items,sites:cSites,stockBalances,tenders:cTenders,boqItems:cBoqItems,boqRates:cBoqRates,varOrders:cVarOrders});
+  const prof=computeBuilderUnitProfitability(prj.id,bUnits,bBookings,cs,true);
+  csvDownload(`BuildFlow_UnitProfitability_${prj.code}_${today()}.csv`,["Unit","Tower","Floor","Type","Area (sqft)","Status","Buyer","Sale/Base Value","Allocated Cost","Profit","Margin %"],
+    prof.rows.map(r=>[r.unitNo,r.towerName,r.floorNo,r.unitType,r.saleableArea,r.status,r.customerName,r.saleValue||r.basePrice,r.allocatedCost,r.profit,r.marginPct]));
+};
+
+/* ---------- ALL 10 CONSOLIDATED & PROJECT-WISE CONSTRUCTION REPORTS HUB ---------- */
+function cReportsView(){
+  if(!has("construction"))return `<div class="card"><h2>Construction Management Not Enabled</h2></div>`;
+  const visProjs=visibleConstructionProjects(me,cProjects);
+  const canFin=canViewConstructionCosts(me);
+  const builderOn=has("builder");
+  const repTabs=[
+    ["budget_actual","1. Budget vs Actual",true],
+    ["boq_exec","2. BOQ vs Executed",false],
+    ["mat_waste","3. Material Wastage",false],
+    ["progress_delay","4. Progress & Delays",false],
+    ["contractor_out","5. Contractor Bills",true],
+    ["client_ra","6. Client RA & Recv",true],
+    ["labour_equip","7. Labour & Equip",true],
+    ["profit_cashflow","8. Profit & Cash Flow",true],
+    ["site_stock","9. Site Stock",false],
+    ...(builderOn?[["builder_perf","10. Builder Units",false]]:[])
+  ].filter(([,,finOnly])=>!finOnly||canFin);
+
+  if(!repTabs.some(([k])=>k===cRepKind))cRepKind=repTabs[0][0];
+  const pack=buildConstructionReportsPack(visProjs,{
+    cProjectFin,purchases,expenses,bills,stock,items,cSites,stockBalances,
+    cTenders,cBoqItems,cBoqRates,cVarOrders,cMbEntries,cDprEntries,cMilestones,
+    cBoqNorms,cWorkOrders,cWorkOrderRates,cRaBills,cRetentions,cAdvances,
+    cLabourWages,cLabourAtt,cEquipment,cEquipLogs,cEquipCosts,bUnits,bBookings,bCollections
+  },{projectId:cRepProjSel,canFin,builderOn,todayIso:today()});
+
+  const hdr=`<div class="card noprint">
+    <div class="row" style="margin:0 0 8px;justify-content:space-between;align-items:center">
+      <div><h2 style="margin:0">Construction &amp; Builder Reports Hub (${repTabs.length} Reports)</h2>
+      <p class="mut" style="margin:4px 0 0">Project-wise and consolidated reports with role-based financial visibility, CSV export, and Print/PDF output.</p></div>
+      <div class="row" style="margin:0;gap:6px">
+        <button class="b s" onclick="exportConstructionReportCsv('${esc(cRepKind)}')">Export CSV</button>
+        <button class="b" onclick="window.print()">Print / Save PDF</button>
+      </div>
+    </div>
+    <div class="g" style="margin-bottom:8px">
+      <div><label>Scope</label><select onchange="cRepProjSel=this.value;draw()"><option value="">All Accessible Projects (Consolidated — ${visProjs.length})</option>${visProjs.map(p=>`<option value="${esc(p.id)}" ${cRepProjSel===p.id?"selected":""}>${esc(p.code)} — ${esc(p.name)}</option>`).join("")}</select></div>
+    </div>
+    <div class="row" style="margin:0;gap:5px">${repTabs.map(([k,l])=>`<button class="b ${cRepKind===k?"":"s"}" style="padding:5px 9px;min-height:34px;font-size:12px" onclick="cRepKind='${k}';draw()">${esc(l)}</button>`).join("")}</div>
+  </div>`;
+
+  let body="";
+  if(cRepKind==="budget_actual"){
+    body=`<h2>1. Project Budget vs. Actual &amp; Committed Cost</h2><div class="tw"><table><tr><th>Project</th><th>Contract (incl. VO)</th><th>Revised Budget</th><th>Committed</th><th>Actual Cost</th><th>Headroom</th><th>Used %</th></tr>
+      ${pack.budgetVsActual.map(r=>`<tr><td><b>${esc(r.projectCode)}</b> — ${esc(r.projectName)}</td><td>₹${fmt(r.revisedContractValue)}</td><td>₹${fmt(r.revisedBudgetTotal)}</td><td>₹${fmt(r.committedCost)}</td><td class="pay"><b>₹${fmt(r.actualCost)}</b></td><td class="${r.headroom>=0?"recv":"pay"}">₹${fmt(r.headroom)}</td><td><b>${r.utilizationPct}%</b></td></tr>`).join("")||`<tr><td colspan="7">No data.</td></tr>`}</table></div>`;
+  }else if(cRepKind==="boq_exec"){
+    body=`<h2>2. BOQ Quantity vs. Executed Quantity</h2><div class="tw"><table><tr><th>Project</th><th>BOQ Code</th><th>Description</th><th>Unit</th><th>Allowed</th><th>Executed</th><th>Pending MB</th><th>Balance</th><th>Done %</th></tr>
+      ${pack.boqVsExecuted.map(r=>`<tr><td><b>${esc(r.projectCode)}</b></td><td><b>${esc(r.itemCode)}</b></td><td style="white-space:normal">${esc(r.description)}</td><td>${esc(r.unit)}</td><td>${fmt(r.allowedQty)}</td><td class="recv"><b>${fmt(r.executedQty)}</b></td><td>${fmt(r.pendingMbQty)}</td><td>${fmt(r.balanceQty)}</td><td><b>${r.execPct}%</b></td></tr>`).join("")||`<tr><td colspan="9">No BOQ items.</td></tr>`}</table></div>`;
+  }else if(cRepKind==="mat_waste"){
+    body=`<h2>3. Material Consumption &amp; Wastage Reconciliation</h2><div class="tw"><table><tr><th>Project / Site</th><th>Material</th><th>Receipts</th><th>Book Closing</th><th>Actual Consumed</th><th>BOQ Theoretical</th><th>Variance</th><th>Wastage %</th><th>Status</th></tr>
+      ${pack.materialWastage.map(l=>`<tr><td><b>${esc(l.projectCode)}</b> · ${esc(l.siteName)}</td><td><b>${esc(l.itemCode)}</b> (${esc(l.unit)})</td><td>${fmt(l.receiptsQty)}</td><td>${fmt(l.bookClosingQty)}</td><td><b>${fmt(l.actualConsumedQty)}</b></td><td>${fmt(l.theoreticalQty)}</td><td>${fmt(l.varianceQty)}</td><td>${l.wastagePct}%</td><td><span class="badge ${l.status==="within_tolerance"?"ok":"x"}">${esc(l.status.replace("_"," "))}</span></td></tr>`).join("")||`<tr><td colspan="9">No site material data.</td></tr>`}</table></div>`;
+  }else if(cRepKind==="progress_delay"){
+    body=`<h2>4. Work Progress &amp; Delayed Milestones</h2><div class="tw"><table><tr><th>Project</th><th>Overall %</th><th>Completed</th><th>Delayed</th><th>Delayed Milestones</th></tr>
+      ${pack.progressAndDelays.map(r=>`<tr><td><b>${esc(r.projectCode)}</b> — ${esc(r.projectName)}</td><td><b>${r.overallPct}%</b></td><td>${r.completedCount}/${r.totalCount}</td><td><span class="badge ${r.delayedCount?"x":"ok"}">${r.delayedCount}</span></td><td style="white-space:normal">${esc(r.delayedTitles.join(", ")||"On Schedule")}</td></tr>`).join("")||`<tr><td colspan="5">No projects.</td></tr>`}</table></div>`;
+  }else if(cRepKind==="contractor_out"){
+    body=`<h2>5. Contractor &amp; Subcontractor Outstanding Bills</h2><div class="tw"><table><tr><th>Project</th><th>Work Order</th><th>Contractor</th><th>WO Value</th><th>Certified RA (Net)</th><th>Draft RA</th><th>Retention Held</th><th>Advance Bal</th></tr>
+      ${pack.contractorOutstanding.map(r=>`<tr><td><b>${esc(r.projectCode)}</b></td><td><b>${esc(r.woNo)}</b></td><td>${esc(r.contractorName)}</td><td>₹${fmt(r.woValue)}</td><td class="pay"><b>₹${fmt(r.certifiedNet)}</b></td><td>₹${fmt(r.draftNet)}</td><td>₹${fmt(r.retHeld)}</td><td>₹${fmt(r.advBal)}</td></tr>`).join("")||`<tr><td colspan="8">No Work Orders.</td></tr>`}</table></div>`;
+  }else if(cRepKind==="client_ra"){
+    body=`<h2>6. Client RA Billing &amp; Collections</h2><div class="tw"><table><tr><th>Project</th><th>RA Bills</th><th>Certified Billed (incl. GST)</th><th>Net Receivable</th><th>Collected</th><th>Pending Receivable</th></tr>
+      ${pack.clientRaSummary.map(r=>`<tr><td><b>${esc(r.projectCode)}</b> — ${esc(r.projectName)}</td><td>${r.raCount}</td><td><b>₹${fmt(r.billedGross)}</b></td><td>₹${fmt(r.netCertReceivable)}</td><td class="recv"><b>₹${fmt(r.collected)}</b></td><td class="pay"><b>₹${fmt(r.pendingReceivable)}</b></td></tr>`).join("")||`<tr><td colspan="6">No projects.</td></tr>`}</table></div>`;
+  }else if(cRepKind==="labour_equip"){
+    body=`<h2>7. Labour &amp; Equipment Costs</h2><div class="tw"><table><tr><th>Project</th><th>Man-Days Logged</th><th>Approved Labour Wages</th><th>Machines</th><th>Equip Hours</th><th>Equipment Cost</th><th>Combined Cost</th></tr>
+      ${pack.labourEquipment.map(r=>`<tr><td><b>${esc(r.projectCode)}</b> — ${esc(r.projectName)}</td><td>${r.manDays}</td><td>₹${fmt(r.labourCost)}</td><td>${r.equipCount}</td><td>${fmt(r.equipHours)}h</td><td>₹${fmt(r.equipCost)}</td><td class="pay"><b>₹${fmt(r.combinedCost)}</b></td></tr>`).join("")||`<tr><td colspan="7">No projects.</td></tr>`}</table></div>`;
+  }else if(cRepKind==="profit_cashflow"){
+    body=`<h2>8. Project Profitability &amp; Cash Flow</h2><div class="tw"><table><tr><th>Project</th><th>Revised Contract</th><th>Revised Budget</th><th>Est. Profit</th><th>Cash In (RA + Units)</th><th>Cash Out (Actual Cost)</th><th>Net Cash Flow</th></tr>
+      ${pack.profitCashFlow.map(r=>`<tr><td><b>${esc(r.projectCode)}</b> — ${esc(r.projectName)}</td><td>₹${fmt(r.revisedContractValue)}</td><td>₹${fmt(r.revisedBudgetTotal)}</td><td class="${r.estProfit>=0?"recv":"pay"}"><b>₹${fmt(r.estProfit)}</b></td><td class="recv">₹${fmt(r.cashIn)}</td><td class="pay">₹${fmt(r.cashOut)}</td><td class="${r.netCashFlow>=0?"recv":"pay"}"><b>₹${fmt(r.netCashFlow)}</b></td></tr>`).join("")||`<tr><td colspan="7">No projects.</td></tr>`}</table></div>`;
+  }else if(cRepKind==="site_stock"){
+    body=`<h2>9. Site Stock &amp; Material Valuation</h2><div class="tw"><table><tr><th>Project / Site</th><th>Item Code</th><th>Material</th><th>Unit</th><th>Available Qty</th>${canFin?"<th>Unit Rate</th><th>Valuation (₹)</th>":""}</tr>
+      ${pack.siteStock.map(r=>`<tr><td><b>${esc(r.projectCode)}</b> · ${esc(r.siteName)}</td><td><b>${esc(r.itemCode)}</b></td><td>${esc(r.itemName)}</td><td>${esc(r.unit)}</td><td><b>${fmt(r.availableQty)}</b></td>${canFin?`<td>₹${fmt(r.unitRate)}</td><td><b>₹${fmt(r.stockValue)}</b></td>`:""}</tr>`).join("")||`<tr><td colspan="${canFin?7:5}">No site stock held.</td></tr>`}</table></div>`;
+  }else{
+    body=`<h2>10. Builder Unit Inventory, Collections &amp; Profitability</h2><div class="tw"><table><tr><th>Project</th><th>Units (Sold/Avail/Total)</th><th>Saleable Area</th><th>Sold Value</th><th>Collected</th><th>Outstanding</th>${canFin?"<th>Cost/sqft</th><th>Projected Margin</th>":""}</tr>
+      ${pack.builderSummary.map(r=>`<tr><td><b>${esc(r.projectCode)}</b> — ${esc(r.projectName)}</td><td><b>${r.soldUnits}</b> / ${r.availableUnits} / ${r.totalUnits}</td><td>${fmt(r.totalArea)} sqft</td><td>₹${fmt(r.totalSoldValue)}</td><td class="recv"><b>₹${fmt(r.totalCollected)}</b></td><td class="pay">₹${fmt(r.totalOutstanding)}</td>${canFin?`<td>₹${fmt(r.costPerSqft||0)}</td><td class="${(r.projectedTotalMargin||0)>=0?"recv":"pay"}"><b>₹${fmt(r.projectedTotalMargin||0)}</b></td>`:""}</tr>`).join("")||`<tr><td colspan="${canFin?8:6}">No builder units configured.</td></tr>`}</table></div>`;
+  }
+
+  return hdr+`<div class="card sheet">${body}</div>`;
+}
+
+window.exportConstructionReportCsv=kind=>{
+  const visProjs=visibleConstructionProjects(me,cProjects);
+  const canFin=canViewConstructionCosts(me);
+  const pack=buildConstructionReportsPack(visProjs,{
+    cProjectFin,purchases,expenses,bills,stock,items,cSites,stockBalances,
+    cTenders,cBoqItems,cBoqRates,cVarOrders,cMbEntries,cDprEntries,cMilestones,
+    cBoqNorms,cWorkOrders,cWorkOrderRates,cRaBills,cRetentions,cAdvances,
+    cLabourWages,cLabourAtt,cEquipment,cEquipLogs,cEquipCosts,bUnits,bBookings,bCollections
+  },{projectId:cRepProjSel,canFin,builderOn:has("builder"),todayIso:today()});
+  const map={
+    budget_actual:[["Project","Contract","Revised Budget","Committed","Actual","Headroom","Used %"],pack.budgetVsActual.map(r=>[r.projectCode,r.revisedContractValue,r.revisedBudgetTotal,r.committedCost,r.actualCost,r.headroom,r.utilizationPct])],
+    boq_exec:[["Project","BOQ Code","Description","Unit","Allowed","Executed","Pending MB","Balance","Done %"],pack.boqVsExecuted.map(r=>[r.projectCode,r.itemCode,r.description,r.unit,r.allowedQty,r.executedQty,r.pendingMbQty,r.balanceQty,r.execPct])],
+    mat_waste:[["Project","Site","Item","Unit","Receipts","Book Closing","Actual Consumed","Theoretical","Variance","Wastage %","Status"],pack.materialWastage.map(r=>[r.projectCode,r.siteName,r.itemCode,r.unit,r.receiptsQty,r.bookClosingQty,r.actualConsumedQty,r.theoreticalQty,r.varianceQty,r.wastagePct,r.status])],
+    progress_delay:[["Project","Overall %","Completed","Total","Delayed","Delayed Titles"],pack.progressAndDelays.map(r=>[r.projectCode,r.overallPct,r.completedCount,r.totalCount,r.delayedCount,r.delayedTitles.join("; ")])],
+    contractor_out:[["Project","WO No","Contractor","WO Value","Certified Net","Draft Net","Retention Held","Advance Bal"],pack.contractorOutstanding.map(r=>[r.projectCode,r.woNo,r.contractorName,r.woValue,r.certifiedNet,r.draftNet,r.retHeld,r.advBal])],
+    client_ra:[["Project","RA Count","Billed incl GST","Net Receivable","Collected","Pending"],pack.clientRaSummary.map(r=>[r.projectCode,r.raCount,r.billedGross,r.netCertReceivable,r.collected,r.pendingReceivable])],
+    labour_equip:[["Project","Man-Days","Labour Cost","Machines","Equip Hrs","Equip Cost","Combined"],pack.labourEquipment.map(r=>[r.projectCode,r.manDays,r.labourCost,r.equipCount,r.equipHours,r.equipCost,r.combinedCost])],
+    profit_cashflow:[["Project","Revised Contract","Revised Budget","Est Profit","Cash In","Cash Out","Net Cash Flow"],pack.profitCashFlow.map(r=>[r.projectCode,r.revisedContractValue,r.revisedBudgetTotal,r.estProfit,r.cashIn,r.cashOut,r.netCashFlow])],
+    site_stock:[canFin?["Project","Site","Item","Unit","Qty","Rate","Valuation"]:["Project","Site","Item","Unit","Qty"],pack.siteStock.map(r=>canFin?[r.projectCode,r.siteName,r.itemCode,r.unit,r.availableQty,r.unitRate,r.stockValue]:[r.projectCode,r.siteName,r.itemCode,r.unit,r.availableQty])],
+    builder_perf:[canFin?["Project","Sold","Avail","Total","Area","Sold Value","Collected","Outstanding","Cost/sqft","Margin"]:["Project","Sold","Avail","Total","Area","Sold Value","Collected","Outstanding"],pack.builderSummary.map(r=>canFin?[r.projectCode,r.soldUnits,r.availableUnits,r.totalUnits,r.totalArea,r.totalSoldValue,r.totalCollected,r.totalOutstanding,r.costPerSqft,r.projectedTotalMargin]:[r.projectCode,r.soldUnits,r.availableUnits,r.totalUnits,r.totalArea,r.totalSoldValue,r.totalCollected,r.totalOutstanding])]
+  };
+  const entry=map[kind];if(!entry)return;
+  csvDownload(`BuildFlow_Report_${kind}_${today()}.csv`,entry[0],entry[1]);
 };
 
 </script></body></html>

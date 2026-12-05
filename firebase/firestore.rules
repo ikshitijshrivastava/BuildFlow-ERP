@@ -1,5 +1,5 @@
 rules_version = '2';
-// BuildFlow-ERP Rules — Version 9 (Build 6: Equipment Fleet/Costs, Quality NCRs, Snags, Safety Incidents & Drawings)
+// BuildFlow-ERP Rules — Version 10 (Build 7 Final: Switchable Builder Submodule, Anti-Double-Booking & Full Construction ERP)
 // Preserves all core rules + adds module-gated, project-scoped construction rules.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -783,6 +783,74 @@ service cloud.firestore {
         && cProjectAllowed(oid, resource.data.cProjectId)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isLatest', 'status', 'updatedAt']);
       allow delete: if false;
+    }
+
+
+    // ---------- BUILD 7: SEPARATELY SWITCHABLE BUILDER & REAL ESTATE SUBMODULE (modOn 'builder') ----------
+    match /orgs/{oid}/b_towers/{towerId} {
+      allow read: if modOn(oid, 'builder')
+        && staffRead(oid, ['admin', 'proj_mgr', 'accountant', 'builder_sales', 'manager', 'ca'])
+        && cProjectAllowed(oid, resource.data.cProjectId);
+      allow create, update: if modOn(oid, 'builder')
+        && staff(oid, ['admin', 'proj_mgr', 'builder_sales', 'manager'])
+        && cProjectAllowed(oid, request.resource.data.cProjectId);
+      allow delete: if false;
+    }
+
+    // Unit inventory — enforces anti-double-booking (bookingId cannot be overwritten once booked)
+    match /orgs/{oid}/b_units/{unitId} {
+      allow read: if modOn(oid, 'builder')
+        && staffRead(oid, ['admin', 'proj_mgr', 'accountant', 'builder_sales', 'manager', 'ca'])
+        && cProjectAllowed(oid, resource.data.cProjectId);
+      allow create: if modOn(oid, 'builder')
+        && staff(oid, ['admin', 'proj_mgr', 'builder_sales', 'manager'])
+        && cProjectAllowed(oid, request.resource.data.cProjectId)
+        && request.resource.data.status == 'AVAILABLE'
+        && request.resource.data.bookingId == null;
+      allow update: if modOn(oid, 'builder')
+        && staff(oid, ['admin', 'proj_mgr', 'builder_sales', 'manager'])
+        && cProjectAllowed(oid, resource.data.cProjectId)
+        && (resource.data.bookingId == null || request.resource.data.bookingId == resource.data.bookingId);
+      allow delete: if false;
+    }
+
+    match /orgs/{oid}/b_enquiries/{enqId} {
+      allow read: if modOn(oid, 'builder')
+        && staffRead(oid, ['admin', 'proj_mgr', 'accountant', 'builder_sales', 'manager', 'ca'])
+        && cProjectAllowed(oid, resource.data.cProjectId);
+      allow create, update: if modOn(oid, 'builder')
+        && staff(oid, ['admin', 'proj_mgr', 'builder_sales', 'manager'])
+        && cProjectAllowed(oid, request.resource.data.cProjectId);
+      allow delete: if false;
+    }
+
+    match /orgs/{oid}/b_bookings/{bookingId} {
+      allow read: if modOn(oid, 'builder')
+        && staffRead(oid, ['admin', 'proj_mgr', 'accountant', 'builder_sales', 'manager', 'ca'])
+        && cProjectAllowed(oid, resource.data.cProjectId);
+      allow create: if modOn(oid, 'builder')
+        && staff(oid, ['admin', 'proj_mgr', 'builder_sales', 'manager'])
+        && cProjectAllowed(oid, request.resource.data.cProjectId)
+        && request.resource.data.saleValue is number
+        && request.resource.data.saleValue > 0;
+      allow update: if modOn(oid, 'builder')
+        && staff(oid, ['admin', 'proj_mgr', 'accountant', 'builder_sales', 'manager'])
+        && cProjectAllowed(oid, resource.data.cProjectId);
+      allow delete: if false;
+    }
+
+    // Customer collection receipts are immutable (append-only)
+    match /orgs/{oid}/b_collections/{colId} {
+      allow read: if modOn(oid, 'builder')
+        && staffRead(oid, ['admin', 'proj_mgr', 'accountant', 'builder_sales', 'manager', 'ca'])
+        && cProjectAllowed(oid, resource.data.cProjectId);
+      allow create: if modOn(oid, 'builder')
+        && staff(oid, ['admin', 'accountant', 'builder_sales', 'manager'])
+        && cProjectAllowed(oid, request.resource.data.cProjectId)
+        && request.resource.data.amount is number
+        && request.resource.data.amount > 0
+        && request.resource.data.createdUid == uid();
+      allow update, delete: if false;
     }
 
     match /orgs/{oid}/audit/{id} {

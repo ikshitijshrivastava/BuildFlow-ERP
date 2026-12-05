@@ -25,6 +25,7 @@ await testEnv.withSecurityRulesDisabled(async (ctx) => {
     ['u_acc', 'accountant', []],
     ['u_cont', 'contractor', ['P1']],
     ['u_store', 'storekeeper', ['P1']],
+    ['u_sales', 'builder_sales', ['P1']],
   ]) {
     await db.doc(`userOrg/${uid}`).set({ orgId: 'orgA' });
     await db.doc(`orgs/orgA/users/${uid}`).set({ name: role, role, active: true, assignedProjects });
@@ -120,6 +121,7 @@ try {
   const acc = testEnv.authenticatedContext('u_acc').firestore();
   const cont = testEnv.authenticatedContext('u_cont').firestore();
   const store = testEnv.authenticatedContext('u_store').firestore();
+  const sales = testEnv.authenticatedContext('u_sales').firestore();
   const nocon = testEnv.authenticatedContext('u_nocon').firestore();
 
   await t('Build 1: construction module flag blocks construction collections when disabled', async () => {
@@ -378,7 +380,38 @@ try {
     await assertFails(admin.doc('orgs/orgA/c_drawings/DWG1').delete());
   });
 
-  console.log(`\n${pass} Firebase Emulator Firestore security rules tests passed (Core + Build 1-6 Equipment & Quality)!`);
+  await t('Build 7: Builder module switch gates b_units/b_bookings; builder_sales manages sales but is DENIED construction costs; anti-double-booking & immutable collections enforced', async () => {
+    // Org without builder module enabled is denied b_units
+    await assertFails(nocon.doc('orgs/orgNoCon/b_units/U1').set({
+      cProjectId: 'PX', unitNo: 'A-101', status: 'AVAILABLE', bookingId: null
+    }));
+
+    // builder_sales creates unit on assigned P1, books it once, CANNOT overwrite bookingId to another booking
+    await assertSucceeds(sales.doc('orgs/orgA/b_units/U1').set({
+      cProjectId: 'P1', towerId: 'T1', unitNo: 'A-101', status: 'AVAILABLE', bookingId: null
+    }));
+    await assertSucceeds(sales.doc('orgs/orgA/b_units/U1').update({
+      status: 'BOOKED', bookingId: 'BK1', customerName: 'Buyer 1'
+    }));
+    await assertFails(sales.doc('orgs/orgA/b_units/U1').update({
+      status: 'BOOKED', bookingId: 'BK_DOUBLE', customerName: 'Buyer 2'
+    }));
+
+    // site_eng & contractor CANNOT read builder units; builder_sales CANNOT read c_project_financials or c_boq_rates!
+    await assertFails(eng.doc('orgs/orgA/b_units/U1').get());
+    await assertFails(cont.doc('orgs/orgA/b_units/U1').get());
+    await assertFails(sales.doc('orgs/orgA/c_project_financials/P1').get());
+    await assertFails(sales.doc('orgs/orgA/c_boq_rates/BI1').get());
+
+    // Customer collections are append-only (immutable once saved)
+    await assertSucceeds(sales.doc('orgs/orgA/b_collections/C1').set({
+      cProjectId: 'P1', bookingId: 'BK1', amount: 500000, createdUid: 'u_sales'
+    }));
+    await assertFails(admin.doc('orgs/orgA/b_collections/C1').update({ amount: 1 }));
+    await assertFails(admin.doc('orgs/orgA/b_collections/C1').delete());
+  });
+
+  console.log(`\n${pass} Firebase Emulator Firestore security rules tests passed (Core + Build 1-7 Complete BuildFlow-ERP)!`);
 } finally {
   await testEnv.cleanup();
 }
