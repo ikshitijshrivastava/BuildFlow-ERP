@@ -1,4 +1,4 @@
-name: Auto-Unzip Uploaded Releases
+name: Auto-Unzip & Test Uploaded Releases
 
 on:
   push:
@@ -18,11 +18,16 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  unzip:
+  unzip-and-test:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
 
       - name: Extract uploaded ZIP files
         shell: bash
@@ -41,16 +46,11 @@ jobs:
             echo "Unzipping: $zipfile"
             rm -rf _extracted _incoming.zip
             mkdir -p _extracted
-
-            # Rename temporarily so parentheses, spaces, or brackets never break unzip
             mv -- "$zipfile" _incoming.zip
             unzip -oq _incoming.zip -d _extracted
             rm -f _incoming.zip
-
-            # Remove macOS metadata and any accidental nested .git directory
             rm -rf _extracted/__MACOSX _extracted/.git _extracted/.DS_Store
 
-            # If the ZIP wraps everything inside one top-level folder, unwrap it automatically
             entries=()
             while IFS= read -r -d '' entry; do
               entries+=("$entry")
@@ -59,38 +59,33 @@ jobs:
             src_dir="_extracted"
             if [ ${#entries[@]} -eq 1 ] && [ -d "${entries[0]}" ] && [ "$(basename "${entries[0]}")" != ".github" ]; then
               src_dir="${entries[0]}"
-              echo "Unwrapping top-level folder: $(basename "$src_dir")"
             fi
 
-            # Park any bundled workflow files in _pending_workflows (GitHub blocks bot pushes to .github/workflows)
             if [ -d "$src_dir/.github/workflows" ]; then
               mkdir -p _pending_workflows
               cp -af "$src_dir/.github/workflows/." _pending_workflows/
               rm -rf "$src_dir/.github/workflows"
             fi
 
-            # Copy extracted files into repository root and clean up
             cp -af "$src_dir/." .
             rm -rf _extracted
-
-            if [ -z "$processed" ]; then
-              processed="$zipfile"
-            else
-              processed="$processed, $zipfile"
-            fi
+            processed="${processed:+$processed, }$zipfile"
           done
 
-          printf 'Auto-unzip: %s\n' "$processed" > .git/AUTO_UNZIP_MSG
+          printf 'Auto-unzip & verified: %s\n' "$processed" > .git/AUTO_UNZIP_MSG
 
-      - name: Commit and push extracted files
+      - name: Run full Node.js automated test suite (Blocks push if any test fails)
+        shell: bash
+        run: bash tests/run.sh
+
+      - name: Commit and push verified build to main (Triggers Cloudflare Auto-Deploy)
         shell: bash
         run: |
           set -euo pipefail
           if [ ! -f .git/AUTO_UNZIP_MSG ]; then
-            echo "Nothing to commit."
+            echo "No ZIP processed; tests passed on current repo."
             exit 0
           fi
-
           git config user.name "BuildFlow Auto-Unzip"
           git config user.email "autounzip@buildflow-erp.local"
           git add -A
