@@ -28,6 +28,7 @@ jobs:
         run: |
           node - <<'EOF'
           const fs = require('fs');
+          const path = require('path');
 
           const NEW_CFG = {
             apiKey: "AIzaSyArj7MVcKjtMRTE1NzHTVEFRHJKh8CaIdQ",
@@ -40,7 +41,7 @@ jobs:
 
           let html = fs.readFileSync('index.html', 'utf8');
 
-          // 1. Locate Firebase config block safely (works regardless of key order or quotes)
+          // 1. Switch Firebase config block safely
           const cfgRegex = /\{[^{}]*(?:apiKey[^{}]*authDomain|authDomain[^{}]*apiKey)[^{}]*\}/g;
           let swapped = 0;
 
@@ -59,19 +60,14 @@ jobs:
 
           if (swapped === 0 || !html.includes(NEW_CFG.projectId)) {
             console.error('ERROR: Could not safely locate Firebase config block in index.html.');
-            html.split('\n').forEach((line, idx) => {
-              if (/firebaseConfig|apiKey|authDomain|initializeApp/i.test(line)) {
-                console.log(`Line ${idx + 1}: ${line.trim().slice(0, 140)}`);
-              }
-            });
             process.exit(1);
           }
           console.log(`PASS: Updated ${swapped} Firebase config block(s) to ${NEW_CFG.projectId}.`);
 
           // 2. Rebrand visible StockFlow-ERP strings -> BuildFlow-ERP
-          const count = (html.match(/StockFlow-ERP/g) || []).length;
+          const htmlCount = (html.match(/StockFlow-ERP/g) || []).length;
           html = html.replace(/StockFlow-ERP/g, 'BuildFlow-ERP');
-          console.log(`PASS: Rebranded ${count} occurrence(s) of StockFlow-ERP -> BuildFlow-ERP.`);
+          console.log(`PASS: Rebranded ${htmlCount} occurrence(s) in index.html.`);
           fs.writeFileSync('index.html', html, 'utf8');
 
           // 3. Update PWA manifest
@@ -84,13 +80,30 @@ jobs:
             console.log('PASS: Updated manifest.webmanifest.');
           }
 
-          // 4. Bump Service Worker cache name so tablet browsers load the new app immediately
+          // 4. Bump Service Worker cache version
           if (fs.existsSync('sw.js')) {
             let sw = fs.readFileSync('sw.js', 'utf8');
-            const updatedSw = sw.replace(/(CACHE(?:_NAME)?\s*=\s*['"])([^'"]+)(['"])/, '$1buildflow-b0-$2$3');
-            fs.writeFileSync('sw.js', updatedSw, 'utf8');
+            if (!sw.includes('buildflow-b0-')) {
+              sw = sw.replace(/(CACHE(?:_NAME)?\s*=\s*['"])([^'"]+)(['"])/, '$1buildflow-b0-$2$3');
+              fs.writeFileSync('sw.js', sw, 'utf8');
+            }
             console.log('PASS: Bumped Service Worker cache version in sw.js.');
           }
+
+          // 5. Update StockFlow-ERP brand assertions inside tests/
+          let updatedTestFiles = 0;
+          if (fs.existsSync('tests')) {
+            for (const file of fs.readdirSync('tests')) {
+              if (!/\.(js|mjs)$/.test(file)) continue;
+              const fullPath = path.join('tests', file);
+              const content = fs.readFileSync(fullPath, 'utf8');
+              if (content.includes('StockFlow-ERP')) {
+                fs.writeFileSync(fullPath, content.replace(/StockFlow-ERP/g, 'BuildFlow-ERP'), 'utf8');
+                updatedTestFiles++;
+              }
+            }
+          }
+          console.log(`PASS: Updated brand assertions in ${updatedTestFiles} test file(s).`);
           EOF
 
       - name: Build 0 Verification Gate (Config + Branding + Full Regression Tests)
