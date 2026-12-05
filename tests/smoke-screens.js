@@ -14,7 +14,7 @@ vm.runInContext(js,ctx,{filename:'app.js'});
 const run=(c)=>vm.runInContext(c,ctx);
 // Sample data covering all screens including Challans, Bills, Credit Notes, Purchases, Parties, Quotes, Expenses
 run(`
-orgId='o1';org={id:'o1',name:'Sri Solar',appName:'BuildFlow-ERP',slug:'sri-solar',active:true,allowUpdates:true,allowNewFeatures:true,modules:{warehouse:true,inventory:true,sales:true,billing:true,purchase:true,reports:true}};
+orgId='o1';org={id:'o1',name:'Sri Solar',appName:'BuildFlow-ERP',slug:'sri-solar',active:true,allowUpdates:true,allowNewFeatures:true,modules:{warehouse:true,inventory:true,sales:true,billing:true,purchase:true,reports:true,construction:true,builder:true}};
 orgsList=[org];
 company={name:'Sri Solar Pvt Ltd',gstin:'29ABCDE1234F1Z5',upi:'srisolar@okicici',einvoiceMode:'gt10cr'};
 items=[{id:'ITM001',code:'ITM001',name:'Sunrise panel',name1:'Sunrise',name2:'-',name3:'-',name4:'-',name5:'-',name6:'-',name7:'-',name8:'-',unit:'pcs',hsn:'8541',gst:12,rate:9500}];
@@ -29,6 +29,7 @@ creditNotes=[{id:'n1',no:'CN-0001',kind:'credit',billNo:'INV-0001',party:'Acme C
 purchases=[{id:'p1',no:'PUR-0001',supplier:'Gopal',date:'2026-11-01',status:'received',whName:'Main godown',lines:[{code:'ITM001',name:'Sunrise panel',ordered:5,received:5,rate:100,gst:18}],payments:[],log:[]}];
 expenses=[{id:'e1',date:'2026-11-05',category:'Rent',mode:'Bank/NEFT',amount:5000,taxable:5000,gstAmount:0,gstEligible:false,cancelled:false,by:'a',at:Date.now()}];
 offers=[];itemLabels=null;backupStatus={lastAt:Date.now()-86400000*10,lastOk:false,lastError:'test'};
+const _demoC=buildDemoConstructionData(Date.now());cProjects=_demoC.cProjects;cProjectFin=_demoC.cProjectFin;cSites=_demoC.cSites;cMilestones=_demoC.cMilestones;cApprovals=_demoC.cApprovals;cApprovalCfg=_demoC.cApprovalCfg;
 `);
 
 const screens=[
@@ -37,12 +38,20 @@ const screens=[
   ['keeper','keeper',false],
   ['billdesk','billdesk',false],
   ['ca','ca',false],
-  ['platform owner','admin',true]
+  ['platform owner','admin',true],
+  ['proj_mgr','proj_mgr',false],
+  ['site_eng','site_eng',false],
+  ['site_supv','site_supv',false],
+  ['storekeeper','storekeeper',false],
+  ['purchase_mgr','purchase_mgr',false],
+  ['accountant','accountant',false],
+  ['contractor','contractor',false],
+  ['builder_sales','builder_sales',false]
 ];
-const tabsToTry=['items','compliance','parties','whs','stock','products','quotes','challans','ewayHub','bills','offers','purchases','dashboard','reports','payRecv','bankRecon','expenses','gstReports','setup','subscription','backup','users','audit','company','access','help'];
+const tabsToTry=['cProjects','cApprovals','cCostCentre','items','compliance','parties','whs','stock','products','quotes','challans','ewayHub','bills','offers','purchases','dashboard','reports','payRecv','bankRecon','expenses','gstReports','setup','subscription','backup','users','audit','company','access','help'];
 const failures=[];
 for(const [label,role,sup] of screens){
-  run(`me={name:'Tester',uid:'u1',role:'${role}',super:${sup}};`);
+  run(`me={name:'Tester',uid:'u1',role:'${role}',super:${sup},assignedProjects:['CP_DEMO_1']};`);
   for(const t of tabsToTry){
     try{ run(`tab='${t}';viewing=null;viewingBill=null;viewingPO=null;viewingNote=null;viewingParty=null;draw()`); }
     catch(e){ failures.push(`${label} / ${t}: ${e.message}`); console.error(`  [FAIL] ${label} / ${t}: ${e.message}`); }
@@ -57,7 +66,8 @@ for(const [label,role,sup] of screens){
     ["billFromChallan","bd=bdNew();bd.mode='challan';viewingBill=null;tab='bills';draw()"],
     ["billDirect","bd=bdNew();bd.mode='direct';viewingBill=null;tab='bills';draw()"],
     ["poDraft","pu=puNew();viewingPO=null;tab='purchases';draw()"],
-    ["directPurchase","dp=dpNew();viewingPO=null;tab='purchases';draw()"]
+    ["directPurchase","dp=dpNew();viewingPO=null;tab='purchases';draw()"],
+    ["cProjectWorkspace","cProjSel='CP_DEMO_1';tab='cProjects';draw()"]
   ];
   for(const [name,code] of detailCases){
     try{ run(code); }

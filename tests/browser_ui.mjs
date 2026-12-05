@@ -49,6 +49,9 @@ try {
   await page.screenshot({ path: 'test-screenshots/02-owner-dashboard-1280x800.png', fullPage: true });
 
   for (const [slug, tabCode] of [
+    ['02b-construction-projects', "goTab('cProjects')"],
+    ['02c-construction-approvals', "goTab('cApprovals')"],
+    ['02d-construction-cost-centres', "goTab('cCostCentre')"],
     ['03-inventory', "goTab('items')"],
     ['04-purchase', "goTab('purchases','direct')"],
     ['05-billing', "goTab('bills')"],

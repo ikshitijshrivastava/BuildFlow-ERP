@@ -396,7 +396,7 @@ const hasUserPerm=(u,k)=>{
 const canEdit=()=>{
   if(!me)return false;
   const p=hasUserPerm(me,"act_edit");
-  return p!==null?p:(me.role==="admin"||me.role==="manager");
+  return p!==null?p:["admin","manager","proj_mgr","purchase_mgr"].includes(me.role);
 };
 /* ---------- AUDIT LOG: who changed what (append-only, see rules) ---------- */
 const auditRec=(action,entity,ref,detail,extra)=>{
@@ -733,21 +733,33 @@ function tabsFor(){
     return p!==null?p:defAllow;
   };
   const isCA=me&&me.role==="ca";
-  const purOn=has("purchase")&&(allow("purchases",null,true)||allow("intelligentUpload",null,true));
+  const roleDefaultScreen=k=>{
+    if(!me||me.super||me.role==="admin")return true;
+    const r=me.role;
+    if(r==="contractor")return ["cProjects","help"].includes(k);
+    if(r==="builder_sales")return ["cProjects","parties","quotes","help"].includes(k);
+    if(r==="site_supv")return ["cProjects","items","whs","help"].includes(k);
+    if(r==="site_eng")return ["cProjects","items","whs","stock","challans","help"].includes(k);
+    if(r==="storekeeper")return ["cProjects","items","whs","stock","challans","purchases","help"].includes(k);
+    if(k==="setup"||k==="compliance")return canEdit()||(k==="compliance"&&(isCA||r==="accountant"));
+    return true;
+  };
+  const purOn=has("purchase")&&(allow("purchases",null,roleDefaultScreen("purchases"))||allow("intelligentUpload",null,roleDefaultScreen("purchases")));
   const t=[["items","Items","inventory"],["compliance","Compliance",null],["parties","Parties",null],["setup","Initial setup","inventory"],["whs","Warehouses","warehouse"],["stock","Stock","inventory"],["products","Products","inventory"],["quotes","Quotations","sales"],["challans","Challans","sales"],["ewayHub","E-Way & Projects",null],["bills","Bills","billing"],["offers","Offers","billing"]]
-    .map(([k,l,m])=>({k,l,on:allow(k,m,(k!=="setup"&&k!=="compliance")||canEdit()||(k==="compliance"&&isCA))}));
+    .map(([k,l,m])=>({k,l,on:allow(k,m,roleDefaultScreen(k))}));
   t.push({k:"purchases",l:"Purchase",on:purOn});
-  const repOn=allow("reports","reports",canEdit()||isCA);
+  const repOn=allow("reports","reports",canEdit()||isCA||(me&&me.role==="accountant"));
   t.push({k:"cProjects",l:"Projects & Sites",on:allow("cProjects","construction",true)});
   t.push({k:"cCostCentre",l:"Project Cost Centres",on:allow("cCostCentre","construction",canViewConstructionCosts(me))});
   t.push({k:"cApprovals",l:"Maker-Checker Approvals",on:allow("cApprovals","construction",canAccessApprovals(me))});
   t.push({k:"dashboard",l:"Home Dashboard",on:true});
   t.push({k:"subscription",l:"Subscription & Billing",on:isAdmin()||!!(me&&me.super)});
   t.push({k:"reports",l:"Business Reports",on:repOn});
-  t.push({k:"payRecv",l:"Payments & Receivables",on:cardOn("payRecv")&&(repOn||allow("bills","billing",canBill())||purOn)});
-  t.push({k:"bankRecon",l:"Bank Reconciliation",on:repOn||allow("bills","billing",canBill())||purOn});
-  t.push({k:"expenses",l:"Expenses & Cash Book",on:repOn||allow("bills","billing",canBill())||purOn});
-  t.push({k:"gstReports",l:"GST & Compliance Reports",on:repOn||allow("bills","billing",canBill())||isCA});
+  const finRoleOk=!(me&&["site_eng","site_supv","storekeeper","contractor","builder_sales"].includes(me.role));
+  t.push({k:"payRecv",l:"Payments & Receivables",on:finRoleOk&&cardOn("payRecv")&&(repOn||allow("bills","billing",canBill())||purOn)});
+  t.push({k:"bankRecon",l:"Bank Reconciliation",on:finRoleOk&&(repOn||allow("bills","billing",canBill())||purOn)});
+  t.push({k:"expenses",l:"Expenses & Cash Book",on:finRoleOk&&(repOn||allow("bills","billing",canBill())||purOn)});
+  t.push({k:"gstReports",l:"GST & Compliance Reports",on:finRoleOk&&(repOn||allow("bills","billing",canBill())||isCA)});
   const bOn=allow("backup",null,isAdmin());
   const uOn=allow("users","users",isAdmin());
   const aOn=allow("audit",null,isAdmin()||isCA);
@@ -767,7 +779,7 @@ window.goTab=(k,sub,fromBack)=>{
   const gHit=groupForTab(k,sub||"");
   if(gHit)navOpenGroups={[gHit]:true};
   if(k)recordRecentTab(k,sub);mobMoreOpen=false;permPrompt=null;
-  tab=k;note="";editing=null;calc=null;viewing=null;viewingBill=null;viewingPO=null;viewingParty=null;viewingNote=null;noteDraft=null;viewingQuote=null;viewingProject=null;editingProject=null;ewDraft=null;ewActionId=null;ewActionKind="";print3Copies=false;permEditingUid=null;sideOpen=false;restorePending=true;
+  tab=k;note="";editing=null;calc=null;viewing=null;viewingBill=null;viewingPO=null;viewingParty=null;viewingNote=null;noteDraft=null;viewingQuote=null;viewingProject=null;editingProject=null;cProjSel="";ewDraft=null;ewActionId=null;ewActionKind="";print3Copies=false;permEditingUid=null;sideOpen=false;restorePending=true;
   if(k==="ewayHub"&&sub)ewSub=sub;
   if(k==="purchases"&&sub){
     purMode=sub;
@@ -879,7 +891,7 @@ const wName=id=>(allWhs.find(w=>w.id===id)||{}).name||id, iName=id=>(allItems.fi
 function balances(){if(typeof effectiveBalances==="function"&&typeof stockBalances!=="undefined"&&typeof stockFullLoaded!=="undefined")return effectiveBalances(stock,stockBalances,stockFullLoaded);const m={};stock.forEach(s=>{const k=s.wh+"|"+s.item,o=m[k]||(m[k]={in:0,out:0,return:0,damage:0});o[s.type]+=s.qty});return m}
 const avail=o=>o?o.in+o.return-o.out-o.damage:0;
 function stockView(){
-  const b=balances(),canPost=me.role!=="billdesk";
+  const b=balances(),canPost=canCreateCh();
   const opt=(a,f)=>a.map(x=>`<option value="${esc(x.id)}">${esc(f(x))}</option>`).join("");
   const lows=lowStockAlerts(items,b);
   const drifts=stockFullLoaded?detectStockDrift(b,stockBalances):[];
@@ -983,14 +995,21 @@ function permEditorCard(){
   if(!u||u.role==="admin")return "";
   const p=u.perms||{};
   const defTab=k=>{
-    if(k==="users"||k==="audit"||k==="company")return false;
-    if(k==="reports"||k==="setup")return u.role==="manager";
+    if(k==="users"||k==="audit"||k==="company"||k==="backup")return false;
+    if(k==="cCostCentre")return canViewConstructionCosts(u);
+    if(k==="cApprovals")return canAccessApprovals(u);
+    if(k==="reports"||k==="setup")return ["manager","proj_mgr","accountant","purchase_mgr"].includes(u.role);
+    if(u.role==="contractor")return ["cProjects","help"].includes(k);
+    if(u.role==="builder_sales")return ["cProjects","parties","quotes","help"].includes(k);
+    if(u.role==="site_supv")return ["cProjects","items","whs","help"].includes(k);
+    if(u.role==="site_eng")return ["cProjects","items","whs","stock","challans","help"].includes(k);
+    if(u.role==="storekeeper")return ["cProjects","items","whs","stock","challans","purchases","help"].includes(k);
     return true;
   };
   const checked=(k,def)=>k in p?!!p[k]:def;
-  const actEdit=checked("act_edit",u.role==="manager");
-  const actCreate=checked("act_create",u.role==="manager"||u.role==="keeper");
-  const actBill=checked("act_bill",u.role==="manager"||u.role==="billdesk");
+  const actEdit=checked("act_edit",["manager","proj_mgr","purchase_mgr"].includes(u.role));
+  const actCreate=checked("act_create",["manager","keeper","storekeeper","proj_mgr","purchase_mgr","site_eng"].includes(u.role));
+  const actBill=checked("act_bill",["manager","billdesk","accountant"].includes(u.role));
   return `<div class="card" style="border:2px solid var(--pri)"><h2>Access &amp; permissions: ${esc(u.name)} (${ROLES[u.role]})</h2>
     <p class="mut">Grant or restrict which screens and actions this user can access. Modules or cards turned off by the platform owner stay off.</p>
     <h3>Screens</h3><div class="mods">${USER_PERM_SCREENS.map(([k,l])=>`<label class="chk"><input type="checkbox" id="upm_${k}" ${checked(k,defTab(k))?"checked":""}> ${l}</label>`).join("")}</div>
@@ -1087,8 +1106,8 @@ const gv=id=>{const e=$("#"+id);return e?e.value:""};
 const comps=(l,q)=>l.kind==="product"?(l.comp||[]).map(c=>[c.item,rnd(c.qty*q)]):[[l.ref,q]];
 function needOf(lines,key){key=key||"out";const m={};lines.forEach(l=>comps(l,l[key]).forEach(([i,n])=>m[i]=rnd((m[i]||0)+n)));return m}
 const pend=l=>rnd(l.out-(l.billed||0)-(l.returned||0));
-const canCreateCh=()=>{if(!me)return false;const p=hasUserPerm(me,"act_create");return p!==null?p:["admin","manager","keeper"].includes(me.role)};
-const canBill=()=>{if(!me)return false;const p=hasUserPerm(me,"act_bill");return p!==null?p:["admin","manager","billdesk"].includes(me.role)};
+const canCreateCh=()=>{if(!me)return false;const p=hasUserPerm(me,"act_create");return p!==null?p:["admin","manager","keeper","storekeeper","proj_mgr","purchase_mgr","site_eng"].includes(me.role)};
+const canBill=()=>{if(!me)return false;const p=hasUserPerm(me,"act_bill");return p!==null?p:["admin","manager","billdesk","accountant"].includes(me.role)};
 const compText=ls=>(ls||[]).map(c=>`${c.qty} × ${iName(c.item)}`).join(", ");
 
 /* ---------- PRODUCTS (compositions) ---------- */
@@ -8736,8 +8755,8 @@ function scrollActiveSidebarIntoView(){
 }
 
 window.goBack=()=>{
-  if(viewing||viewingBill||viewingPO||viewingParty||viewingNote||viewingQuote||viewingProject||viewingSubInv){
-    viewing=null;viewingBill=null;viewingPO=null;viewingParty=null;viewingNote=null;viewingQuote=null;viewingProject=null;viewingSubInv=null;
+  if(viewing||viewingBill||viewingPO||viewingParty||viewingNote||viewingQuote||viewingProject||viewingSubInv||cProjSel){
+    viewing=null;viewingBill=null;viewingPO=null;viewingParty=null;viewingNote=null;viewingQuote=null;viewingProject=null;viewingSubInv=null;cProjSel="";
     draw();return;
   }
   const prev=navHistory.pop();
@@ -8747,7 +8766,7 @@ window.goBack=()=>{
 };
 
 window.clearDetailView=()=>{
-  viewing=null;viewingBill=null;viewingPO=null;viewingParty=null;viewingNote=null;viewingQuote=null;viewingProject=null;viewingSubInv=null;
+  viewing=null;viewingBill=null;viewingPO=null;viewingParty=null;viewingNote=null;viewingQuote=null;viewingProject=null;viewingSubInv=null;cProjSel="";
   draw();
 };
 
@@ -8762,7 +8781,7 @@ function currentBreadcrumbItems(){
   const gk=groupForTab(tab,sub)||navGroup||"masters";
   const grp=MENU_GROUPS.find(g=>g.k===gk);
   const it=grp&&grp.items.find(x=>x.tab===tab&&(!x.sub||x.sub===sub));
-  const detailLbl=viewingBill?"Invoice Detail":(viewing?"Challan Detail":(viewingPO?"Purchase Detail":(viewingParty?"Party Statement":(viewingQuote?"Quotation Detail":(viewingSubInv?"Subscription Invoice":"")))));
+  const detailLbl=viewingBill?"Invoice Detail":(viewing?"Challan Detail":(viewingPO?"Purchase Detail":(viewingParty?"Party Statement":(viewingQuote?"Quotation Detail":(viewingSubInv?"Subscription Invoice":(cProjSel?"Project Workspace":""))))));
   const items=[{l:"Home",fn:"goTab('dashboard')"}];
   if(grp)items.push({l:grp.l,fn:`goGroup('${grp.k}')`});
   if(it&&it.sec){
@@ -8782,7 +8801,7 @@ function currentBreadcrumbItems(){
 function pathBarHtml(){
   if(!me)return "";
   const crumbs=currentBreadcrumbItems();
-  const canBack=navHistory.length>0||!!(viewing||viewingBill||viewingPO||viewingParty||viewingNote||viewingQuote||viewingProject||viewingSubInv)||(orgId&&tab!=="dashboard");
+  const canBack=navHistory.length>0||!!(viewing||viewingBill||viewingPO||viewingParty||viewingNote||viewingQuote||viewingProject||viewingSubInv||cProjSel)||(orgId&&tab!=="dashboard");
   return `<div class="pathbar noprint">
     <button type="button" class="b s" style="padding:5px 10px;min-height:34px;font-size:12px" ${canBack?"":"disabled"} onclick="goBack()">← Back</button>
     <div class="crumb">${crumbs.map((c,i)=>{

@@ -176,4 +176,12 @@ t('Build 1 UI views, Firestore rules, composite indexes, demo data and backup co
   });
 });
 
-console.log(`\n${pass} Build 1 construction foundation, RBAC, site warehouses & maker-checker tests passed`);
+t('Build 1.1: UI role defaults isolate restricted construction roles from billing/financial screens & align canEdit/canBill/canCreateCh', () => {
+  assert.ok(js.includes('["admin","manager","proj_mgr","purchase_mgr"].includes(me.role)'));
+  assert.ok(js.includes('["admin","manager","billdesk","accountant"].includes(me.role)'));
+  assert.ok(js.includes('const finRoleOk=!(me&&["site_eng","site_supv","storekeeper","contractor","builder_sales"].includes(me.role))'));
+  assert.ok(js.includes('const b=balances(),canPost=canCreateCh();'));
+  assert.ok(js.includes('cProjSel?"Project Workspace":""'));
+});
+
+console.log(`\n${pass} Build 1.1 construction foundation, RBAC, site warehouses & maker-checker tests passed`);
