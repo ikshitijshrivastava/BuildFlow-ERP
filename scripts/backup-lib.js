@@ -6,7 +6,8 @@ const BACKUP_ALL_COLLECTIONS=[
   "purchases","offers","counters","users","audit",
   "staging_vouchers","voucher_keys","vendor_sku_aliases","search_index","audit_logs",
   "expenses","subscription","subscription_history","subscription_payments","subscription_invoices","payment_requests","usage",
-  "c_projects","c_project_financials","c_sites","c_milestones","c_approvals"
+  "c_projects","c_project_financials","c_sites","c_milestones","c_approvals",
+  "c_boq_headers","c_boq_items","c_boq_rates","c_variation_orders","c_tenders"
 ];
 const BACKUP_ALL_SETTINGS=[
   "settings/company","settings/itemLabels","settings/compliance","settings/ewayConfig","settings/backupStatus","settings/bankRecon","settings/constructionApprovals"

@@ -369,6 +369,7 @@ const fullMods=picked=>{const on=new Set();picked.forEach(k=>reqAll(k).forEach(x
 let me=null,tab="items",busy=false,items=[],whs=[],users=[],stock=[],stockBalances={},stockFilter={wh:"",q:""},stockLimit=50,note="",editing=null,products=[],challans=[],company={},complianceRules=[],parties=[],allParties=[],creditNotes=[],projects=[],ewayBills=[],ewayConfig={},quotes=[],plansCatalogue=[],addonsCatalogue=[],orgSub=null,subHistory=[],subPayments=[],subInvoices=[],payRequests=[],allPayRequests=[],demoMode=false,publicPage="login",mobMoreOpen=false,compactEntry=false,saasSearch="",saasFilter="all",editingPlan=null,editingAddon=null,subCycle="monthly",viewingSubInv=null,inspectSubOrgId=null,inspectSubHist=[],billingWorkerUrl="",allSubPayments=[],lastTxRef="",navOpenGroups={masters:true,sales:false,purchase:false,reports:false,setup:false},navHistory=[],permPrompt=null,isLoadingData=false,stockFullLoaded=false,serialSearchQ="",bankReconState={reconciled:{}},bankRows=[],bankFileName="",bankFilter="all",bankEditIdx=null,g2bRecon=null,g2bFileName="",g2bFilter="all",expenses=[],expFilter={cat:"",mode:"",q:""},cbTab="cash",legalProfile={},publicLeads=[],viewingParty=null,viewingNote=null,noteDraft=null,viewingQuote=null,qd=null,fyFilter="",ewSub="projects",purMode="po",navGroup="masters",sideOpen=false,editingProject=null,viewingProject=null,ewDraft=null,ewActionId=null,ewActionKind="",print3Copies=false;
 let orgId=null,org=null,orgsList=[];
 let cProjects=[],cProjectFin={},cSites=[],cMilestones=[],cApprovals=[],cApprovalCfg={tier1Limit:100000,tier2Limit:500000,enforceMakerChecker:true},cProjSel="",cAppFilter="pending";
+let cBoqHeaders=[],cBoqItems=[],cBoqRates={},cVarOrders=[],cTenders=[],cBoqProjSel="",cBoqRevSel="",cBoqSub="items",cTenderProjSel="",cTenderQuoteId="";
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const O=n=>db.collection("orgs/"+orgId+"/"+n);      // this organisation's collection
@@ -377,12 +378,12 @@ const ORG_CARDS=[
   ["items","Items & Excel upload"],["compliance","Compliance master"],["parties","Party master"],["setup","Initial setup"],["backup","Backup"],["whs","Warehouses"],["stock","Stock ledger"],
   ["products","Products (kits)"],["quotes","Sales quotations"],["challans","Delivery challans"],["ewayHub","E-Way & Projects (Rule 55)"],["bills","GST bills & e-way"],["offers","Offers & discounts"],
   ["purchases","Purchase orders"],["intelligentUpload","Intelligent upload"],["reports","Reports & dashboards"],["users","User management"],
-  ["cProjects","Construction Projects & Sites"],["cApprovals","Maker-Checker Approvals"],["cCostCentre","Project Cost Centres"],["audit","Audit log"],["company","Company & plan"],["help","Help & guide"],["searchBar","Search & Go to bar"]
+  ["cProjects","Construction Projects & Sites"],["cBoq","BOQ, Estimation & Variation Orders"],["cTenders","Tenders & Quotations"],["cApprovals","Maker-Checker Approvals"],["cCostCentre","Project Cost Centres"],["audit","Audit log"],["company","Company & plan"],["help","Help & guide"],["searchBar","Search & Go to bar"]
 ];
 const USER_PERM_SCREENS=[
   ["items","Items"],["compliance","Compliance master"],["parties","Parties"],["setup","Initial setup"],["backup","Backup"],["whs","Warehouses"],["stock","Stock"],["products","Products"],
   ["quotes","Quotations"],["challans","Challans"],["ewayHub","E-Way & Projects"],["bills","Bills"],["offers","Offers"],["purchases","Purchase orders"],["intelligentUpload","Intelligent upload"],
-  ["cProjects","Construction Projects & Sites"],["cApprovals","Maker-Checker Approvals"],["cCostCentre","Project Cost Centres"],["reports","Reports"],["users","Users"],["audit","Audit log"],["company","Company & plan"],["help","Help"]
+  ["cProjects","Construction Projects & Sites"],["cBoq","BOQ, Estimation & Variation Orders"],["cTenders","Tenders & Quotations"],["cApprovals","Maker-Checker Approvals"],["cCostCentre","Project Cost Centres"],["reports","Reports"],["users","Users"],["audit","Audit log"],["company","Company & plan"],["help","Help"]
 ];
 const has=m=>m==="users"?!!(org&&(!org.modules||org.modules.users!==false)):!!(org&&org.modules&&org.modules[m]);
 const cardOn=k=>orgFeatureAllowed(org,k,rulesMeta,!!(me&&me.super),Date.now());
@@ -413,7 +414,7 @@ const audit=(action,entity,ref,detail)=>auditTo(orgId,action,entity,ref,detail);
 const isAdmin=()=>me&&me.role==="admin";
 function say(t,e){note=`<div class="msg ${e?"e":""}">${esc(t)}</div>`;if(!e&&!viewing&&!viewingBill&&!viewingPO)clearFm(tab);draw()}
 function err(e){say(e.message||String(e),true)}
-const resetData=()=>{items=[];whs=[];allItems=[];allWhs=[];rulesMeta=null;stock=[];stockBalances={};stockFilter={wh:"",q:""};stockLimit=50;stockFullLoaded=false;bankReconState={reconciled:{}};bankRows=[];bankFileName="";bankFilter="all";bankEditIdx=null;g2bRecon=null;g2bFileName="";g2bFilter="all";expenses=[];expFilter={cat:"",mode:"",q:""};products=[];challans=[];orgSub=null;subHistory=[];subPayments=[];subInvoices=[];payRequests=[];viewingSubInv=null;inspectSubOrgId=null;inspectSubHist=[];mobMoreOpen=false;company={};complianceRules=[];parties=[];allParties=[];creditNotes=[];projects=[];ewayBills=[];ewayConfig={};quotes=[];viewingParty=null;viewingNote=null;noteDraft=null;viewingQuote=null;qd=null;editingProject=null;viewingProject=null;ewDraft=null;ewActionId=null;ewActionKind="";print3Copies=false;users=[];auditRows=[];bills=[];bd=null;viewingBill=null;purchases=[];pu=null;viewingPO=null;offers=[];accessData=null;itemLabels=null;backupStatus=null;cProjects=[];cProjectFin={};cSites=[];cMilestones=[];cApprovals=[];cApprovalCfg={tier1Limit:100000,tier2Limit:500000,enforceMakerChecker:true};cProjSel="";cAppFilter="pending"};
+const resetData=()=>{items=[];whs=[];allItems=[];allWhs=[];rulesMeta=null;stock=[];stockBalances={};stockFilter={wh:"",q:""};stockLimit=50;stockFullLoaded=false;bankReconState={reconciled:{}};bankRows=[];bankFileName="";bankFilter="all";bankEditIdx=null;g2bRecon=null;g2bFileName="";g2bFilter="all";expenses=[];expFilter={cat:"",mode:"",q:""};products=[];challans=[];orgSub=null;subHistory=[];subPayments=[];subInvoices=[];payRequests=[];viewingSubInv=null;inspectSubOrgId=null;inspectSubHist=[];mobMoreOpen=false;company={};complianceRules=[];parties=[];allParties=[];creditNotes=[];projects=[];ewayBills=[];ewayConfig={};quotes=[];viewingParty=null;viewingNote=null;noteDraft=null;viewingQuote=null;qd=null;editingProject=null;viewingProject=null;ewDraft=null;ewActionId=null;ewActionKind="";print3Copies=false;users=[];auditRows=[];bills=[];bd=null;viewingBill=null;purchases=[];pu=null;viewingPO=null;offers=[];accessData=null;itemLabels=null;backupStatus=null;cProjects=[];cProjectFin={};cSites=[];cMilestones=[];cApprovals=[];cApprovalCfg={tier1Limit:100000,tier2Limit:500000,enforceMakerChecker:true};cProjSel="";cAppFilter="pending";cBoqHeaders=[];cBoqItems=[];cBoqRates={};cVarOrders=[];cTenders=[];cBoqProjSel="";cBoqRevSel="";cBoqSub="items";cTenderProjSel="";cTenderQuoteId=""};
 
 auth.onAuthStateChanged(async u=>{
   if(busy)return;
@@ -660,11 +661,25 @@ async function loadAll(){
     cMilestones=cm.docs.map(d=>({id:d.id,...d.data()}));
     cApprovals=ca.docs.map(d=>({id:d.id,...d.data()}));
     if(ac&&ac.exists)cApprovalCfg={...DEFAULT_APPROVAL_CFG,...ac.data()};
+    const [bh,bi,vo]=await Promise.all([
+      O("c_boq_headers").orderBy("createdAt","desc").get().catch(()=>({docs:[]})),
+      O("c_boq_items").orderBy("itemCode").get().catch(()=>({docs:[]})),
+      O("c_variation_orders").orderBy("createdAt","desc").get().catch(()=>({docs:[]}))
+    ]);
+    cBoqHeaders=bh.docs.map(d=>({id:d.id,...d.data()}));
+    cBoqItems=bi.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.active!==false);
+    cVarOrders=vo.docs.map(d=>({id:d.id,...d.data()}));
     if(canViewConstructionCosts(me)){
-      const cf=await O("c_project_financials").get().catch(()=>({docs:[]}));
+      const [cf,br,tn]=await Promise.all([
+        O("c_project_financials").get().catch(()=>({docs:[]})),
+        O("c_boq_rates").get().catch(()=>({docs:[]})),
+        O("c_tenders").orderBy("createdAt","desc").get().catch(()=>({docs:[]}))
+      ]);
       cProjectFin=Object.fromEntries((cf.docs||[]).map(d=>[d.id,d.data()]));
+      cBoqRates=Object.fromEntries((br.docs||[]).map(d=>[d.id,d.data()]));
+      cTenders=tn.docs.map(d=>({id:d.id,...d.data()}));
     }else{
-      cProjectFin={};
+      cProjectFin={};cBoqRates={};cTenders=[];
     }
   })());
   if(isAdmin())P.push((async()=>{const u=await O("users").get();users=u.docs.map(d=>({id:d.id,...d.data()}))})());
@@ -704,10 +719,24 @@ async function reloadCollections(cols){
       cApprovals=ca.docs.map(d=>({id:d.id,...d.data()}));
       if(ac&&ac.exists)cApprovalCfg={...DEFAULT_APPROVAL_CFG,...ac.data()};
       if(w&&w.docs&&w.docs.length){allWhs=w.docs.map(d=>({id:d.id,...d.data()}));whs=allWhs.filter(x=>x.active!==false)}
+      const [bh,bi,vo]=await Promise.all([
+        O("c_boq_headers").orderBy("createdAt","desc").get().catch(()=>({docs:[]})),
+        O("c_boq_items").orderBy("itemCode").get().catch(()=>({docs:[]})),
+        O("c_variation_orders").orderBy("createdAt","desc").get().catch(()=>({docs:[]}))
+      ]);
+      cBoqHeaders=bh.docs.map(d=>({id:d.id,...d.data()}));
+      cBoqItems=bi.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.active!==false);
+      cVarOrders=vo.docs.map(d=>({id:d.id,...d.data()}));
       if(canViewConstructionCosts(me)){
-        const cf=await O("c_project_financials").get().catch(()=>({docs:[]}));
+        const [cf,br,tn]=await Promise.all([
+          O("c_project_financials").get().catch(()=>({docs:[]})),
+          O("c_boq_rates").get().catch(()=>({docs:[]})),
+          O("c_tenders").orderBy("createdAt","desc").get().catch(()=>({docs:[]}))
+        ]);
         cProjectFin=Object.fromEntries((cf.docs||[]).map(d=>[d.id,d.data()]));
-      }else{cProjectFin={}}
+        cBoqRates=Object.fromEntries((br.docs||[]).map(d=>[d.id,d.data()]));
+        cTenders=tn.docs.map(d=>({id:d.id,...d.data()}));
+      }else{cProjectFin={};cBoqRates={};cTenders=[]}
     })());
     await Promise.all(P);
   }finally{isLoadingData=false}
@@ -736,11 +765,11 @@ function tabsFor(){
   const roleDefaultScreen=k=>{
     if(!me||me.super||me.role==="admin")return true;
     const r=me.role;
-    if(r==="contractor")return ["cProjects","help"].includes(k);
+    if(r==="contractor")return ["cProjects","cBoq","help"].includes(k);
     if(r==="builder_sales")return ["cProjects","parties","quotes","help"].includes(k);
-    if(r==="site_supv")return ["cProjects","items","whs","help"].includes(k);
-    if(r==="site_eng")return ["cProjects","items","whs","stock","challans","help"].includes(k);
-    if(r==="storekeeper")return ["cProjects","items","whs","stock","challans","purchases","help"].includes(k);
+    if(r==="site_supv")return ["cProjects","cBoq","items","whs","help"].includes(k);
+    if(r==="site_eng")return ["cProjects","cBoq","items","whs","stock","challans","help"].includes(k);
+    if(r==="storekeeper")return ["cProjects","cBoq","items","whs","stock","challans","purchases","help"].includes(k);
     if(k==="setup"||k==="compliance")return canEdit()||(k==="compliance"&&(isCA||r==="accountant"));
     return true;
   };
@@ -750,6 +779,8 @@ function tabsFor(){
   t.push({k:"purchases",l:"Purchase",on:purOn});
   const repOn=allow("reports","reports",canEdit()||isCA||(me&&me.role==="accountant"));
   t.push({k:"cProjects",l:"Projects & Sites",on:allow("cProjects","construction",true)});
+  t.push({k:"cBoq",l:"BOQ, Estimation & VOs",on:allow("cBoq","construction",true)});
+  t.push({k:"cTenders",l:"Tenders & Quotations",on:allow("cTenders","construction",canViewConstructionCosts(me))});
   t.push({k:"cCostCentre",l:"Project Cost Centres",on:allow("cCostCentre","construction",canViewConstructionCosts(me))});
   t.push({k:"cApprovals",l:"Maker-Checker Approvals",on:allow("cApprovals","construction",canAccessApprovals(me))});
   t.push({k:"dashboard",l:"Home Dashboard",on:true});
@@ -807,7 +838,7 @@ function draw(){
   syncDrafts();applyLook();
   const ts=tabsFor(),tMap=Object.fromEntries(ts.map(t=>[t.k,t]));
   if(!ts.some(t=>t.k===tab&&t.on))tab=(ts.find(t=>t.on)||{k:""}).k;
-  const views={cProjects:cProjectsView,cApprovals:cApprovalsView,cCostCentre:cCostCentreView,items:itemsView,compliance:complianceView,parties:partiesView,whs:whView,stock:stockView,products:productsView,quotes:quotesView,challans:challansView,ewayHub:ewayHubView,users:usersView,audit:auditView,access:accessReportView,setup:setupView,backup:backupView,bills:billsView,offers:offersView,purchases:purchasesView,dashboard:dashboardView,reports:reportsView,payRecv:payRecvView,bankRecon:bankReconView,expenses:expensesView,gstReports:gstReportsView,subscription:subscriptionView,saas:saasOwnerView,company:companyView,help:helpView,orgs:()=>releaseCard()+idpOriginsCard()+orgsView()};
+  const views={cProjects:cProjectsView,cBoq:cBoqView,cTenders:cTendersView,cApprovals:cApprovalsView,cCostCentre:cCostCentreView,items:itemsView,compliance:complianceView,parties:partiesView,whs:whView,stock:stockView,products:productsView,quotes:quotesView,challans:challansView,ewayHub:ewayHubView,users:usersView,audit:auditView,access:accessReportView,setup:setupView,backup:backupView,bills:billsView,offers:offersView,purchases:purchasesView,dashboard:dashboardView,reports:reportsView,payRecv:payRecvView,bankRecon:bankReconView,expenses:expensesView,gstReports:gstReportsView,subscription:subscriptionView,saas:saasOwnerView,company:companyView,help:helpView,orgs:()=>releaseCard()+idpOriginsCard()+orgsView()};
   let navHtml="",sideHtml="";
   if(!orgId){
     navHtml=`<nav>${ts.map(t=>`<button class="${tab===t.k?"on":""}" onclick="goTab('${t.k}')">${t.l}</button>`).join("")}</nav>`;
@@ -996,14 +1027,14 @@ function permEditorCard(){
   const p=u.perms||{};
   const defTab=k=>{
     if(k==="users"||k==="audit"||k==="company"||k==="backup")return false;
-    if(k==="cCostCentre")return canViewConstructionCosts(u);
+    if(k==="cCostCentre"||k==="cTenders")return canViewConstructionCosts(u);
     if(k==="cApprovals")return canAccessApprovals(u);
     if(k==="reports"||k==="setup")return ["manager","proj_mgr","accountant","purchase_mgr"].includes(u.role);
-    if(u.role==="contractor")return ["cProjects","help"].includes(k);
+    if(u.role==="contractor")return ["cProjects","cBoq","help"].includes(k);
     if(u.role==="builder_sales")return ["cProjects","parties","quotes","help"].includes(k);
-    if(u.role==="site_supv")return ["cProjects","items","whs","help"].includes(k);
-    if(u.role==="site_eng")return ["cProjects","items","whs","stock","challans","help"].includes(k);
-    if(u.role==="storekeeper")return ["cProjects","items","whs","stock","challans","purchases","help"].includes(k);
+    if(u.role==="site_supv")return ["cProjects","cBoq","items","whs","help"].includes(k);
+    if(u.role==="site_eng")return ["cProjects","cBoq","items","whs","stock","challans","help"].includes(k);
+    if(u.role==="storekeeper")return ["cProjects","cBoq","items","whs","stock","challans","purchases","help"].includes(k);
     return true;
   };
   const checked=(k,def)=>k in p?!!p[k]:def;
@@ -3432,7 +3463,8 @@ const BACKUP_ALL_COLLECTIONS=[
   "purchases","offers","counters","users","audit",
   "staging_vouchers","voucher_keys","vendor_sku_aliases","search_index","audit_logs",
   "expenses","subscription","subscription_history","subscription_payments","subscription_invoices","payment_requests","usage",
-  "c_projects","c_project_financials","c_sites","c_milestones","c_approvals"
+  "c_projects","c_project_financials","c_sites","c_milestones","c_approvals",
+  "c_boq_headers","c_boq_items","c_boq_rates","c_variation_orders","c_tenders"
 ];
 const BACKUP_ALL_SETTINGS=[
   "settings/company","settings/itemLabels","settings/compliance","settings/ewayConfig","settings/backupStatus","settings/bankRecon","settings/constructionApprovals"
@@ -5901,7 +5933,7 @@ window.saveStateThreshold=async()=>{
 const MENU_GROUPS=[
   {k:"masters",l:"Masters",items:[
     {tab:"items",l:"Items"},{tab:"products",l:"Products (Kits)"},{tab:"parties",l:"Parties"},
-    {tab:"cProjects",l:"Projects & Sites (Construction)"},{tab:"whs",l:"Warehouses"},{tab:"compliance",l:"Compliance (GST)"},{tab:"offers",l:"Offers & Discounts"}
+    {tab:"cProjects",l:"Projects & Sites (Construction)"},{tab:"cBoq",l:"BOQ, Estimation & VOs"},{tab:"cTenders",l:"Tenders & Quotations"},{tab:"whs",l:"Warehouses"},{tab:"compliance",l:"Compliance (GST)"},{tab:"offers",l:"Offers & Discounts"}
   ]},
   {k:"sales",l:"Sales & Dispatch",items:[
     {tab:"quotes",l:"Quotations"},{tab:"challans",l:"Delivery Challans"},{tab:"bills",l:"GST Bills & Notes"},
@@ -7336,6 +7368,8 @@ window.startDemoMode=()=>{
   challans=[{id:"dc1",no:"DC/26-27/0001",date:today(),party:"Shree Energy Projects",wh:"dw1",whName:"Main Godown",status:"dispatched",lines:[{kind:"item",ref:"SOL540",code:"SOL540",name:"Sunrise 540W Mono Panel",unit:"pcs",out:12,billed:12,returned:0}],log:[],createdBy:"Demo Owner"}];
   const demoC=buildDemoConstructionData(Date.now());
   cProjects=demoC.cProjects;cProjectFin=demoC.cProjectFin;cSites=demoC.cSites;cMilestones=demoC.cMilestones;cApprovals=demoC.cApprovals;cApprovalCfg=demoC.cApprovalCfg;
+  const demoB2=buildDemoBoqTenderData(Date.now());
+  cBoqHeaders=demoB2.cBoqHeaders;cBoqItems=demoB2.cBoqItems;cBoqRates=demoB2.cBoqRates;cVarOrders=demoB2.cVarOrders;cTenders=demoB2.cTenders;
   whs=[...whs,...demoC.siteWarehouses];
   expenses=[...expenses,...demoC.demoExpenses];
   orgSub=createTrialSubscription("DEMO_ORG","enterprise",Date.now(),14,[]);
@@ -9818,7 +9852,9 @@ function computeProjectCostSummary(project,fin,sources){
     const match=po.cProjectId===pid||(po.wh&&siteWhIds.has(po.wh));
     if(!match)return;
     (po.lines||[]).forEach(l=>{
-      const q=Number(l.received||l.ordered||0),r=Number(l.rate||0),g=Number(l.gst||0);
+      const hasRecv=l.received!==undefined&&l.received!==null&&l.received!=="";
+      const q=po.status==="received"?Number(hasRecv?l.received:(l.ordered||0)):Number(hasRecv?l.received:0);
+      const r=Number(l.rate||0),g=Number(l.gst||0);
       purchaseCost+=q*r*(1+g/100);
     });
   });
@@ -9840,21 +9876,52 @@ function computeProjectCostSummary(project,fin,sources){
       siteStockValue+=Number(row.avail)*(itemRateMap.get(row.item)||0);
     }
   });
+  let openPoCommitted=0;
+  (s.purchases||[]).forEach(po=>{
+    if(!po||po.status==="cancelled"||po.status==="received")return;
+    const match=po.cProjectId===pid||(po.wh&&siteWhIds.has(po.wh));
+    if(!match)return;
+    (po.lines||[]).forEach(l=>{
+      const rem=Math.max(0,(Number(l.ordered)||0)-(Number(l.received)||0));
+      openPoCommitted+=rem*(Number(l.rate)||0)*(1+(Number(l.gst)||0)/100);
+    });
+  });
+  let tenderCommitted=0;
+  (s.tenders||[]).forEach(tn=>{
+    if(tn&&tn.cProjectId===pid&&tn.status==="awarded")tenderCommitted+=Number(tn.awardedAmount)||0;
+  });
+  let voBudgetDelta=0,voContractDelta=0;
+  (s.varOrders||[]).forEach(vo=>{
+    if(vo&&vo.cProjectId===pid&&vo.status==="approved"){
+      voBudgetDelta+=Number(vo.netBudgetDelta)||0;
+      voContractDelta+=Number(vo.netContractDelta)||0;
+    }
+  });
   const actualCost=Math.round((purchaseCost+expenseCost)*100)/100;
+  const committedCost=Math.round((openPoCommitted+tenderCommitted)*100)/100;
   const budgetTotal=Number((fin&&fin.budgetTotal)||0);
   const contractValue=Number((fin&&fin.contractValue)||0);
+  const revisedBudgetTotal=Math.round((budgetTotal+voBudgetDelta)*100)/100;
+  const revisedContractValue=Math.round((contractValue+voContractDelta)*100)/100;
   const variance=Math.round((budgetTotal-actualCost)*100)/100;
-  const utilizationPct=budgetTotal>0?Math.round((actualCost/budgetTotal)*1000)/10:0;
-  const projectedMargin=Math.round((contractValue-Math.max(budgetTotal,actualCost))*100)/100;
+  const headroom=Math.round((revisedBudgetTotal-actualCost-committedCost)*100)/100;
+  const utilizationPct=revisedBudgetTotal>0?Math.round((actualCost/revisedBudgetTotal)*1000)/10:0;
+  const projectedMargin=Math.round((revisedContractValue-Math.max(revisedBudgetTotal,actualCost+committedCost))*100)/100;
   return {
     projectId:pid,
     costCentreCode:project.costCentreCode||("CC-"+project.code),
     siteCount:siteWhIds.size,
     contractValue,
     budgetTotal,
+    voBudgetDelta:Math.round(voBudgetDelta*100)/100,
+    voContractDelta:Math.round(voContractDelta*100)/100,
+    revisedBudgetTotal,
+    revisedContractValue,
     purchaseCost:Math.round(purchaseCost*100)/100,
     expenseCost:Math.round(expenseCost*100)/100,
+    committedCost,
     actualCost,
+    headroom,
     billedRevenue:Math.round(billedRevenue*100)/100,
     siteStockValue:Math.round(siteStockValue*100)/100,
     variance,
@@ -9929,7 +9996,7 @@ function cProjectsView(){
       <div class="row" style="margin:0 0 10px;justify-content:space-between">
         <div><h2 style="margin:0">${esc(activePrj.code)} — ${esc(activePrj.name)}</h2>
         <p class="mut" style="margin:4px 0 0">${esc(activePrj.projectType)} · ${esc(activePrj.location||"-")} · Cost Centre: <b>${esc(activePrj.costCentreCode)}</b></p></div>
-        <div class="row" style="margin:0"><span class="badge ${activePrj.status==="active"?"ok":"w"}">${esc(activePrj.status)}</span><button class="b s" onclick="cProjSel='';draw()">← All Projects</button></div>
+        <div class="row" style="margin:0"><span class="badge ${activePrj.status==="active"?"ok":"w"}">${esc(activePrj.status)}</span><button class="b s" onclick="openProjectBoq('${esc(activePrj.id)}')">BOQ &amp; VOs</button>${canFin?`<button class="b s" onclick="openProjectTenders('${esc(activePrj.id)}')">Tenders</button>`:""}<button class="b s" onclick="cProjSel='';draw()">← All Projects</button></div>
       </div>
       <div class="kpi-grid">
         <div><div class="mut">Overall Progress</div><div style="font-size:20px;font-weight:700">${prog.overallPct}%</div><div class="mut">${prog.completedCount}/${prog.totalCount} milestones done${prog.delayedCount?` · <span class="pay">${prog.delayedCount} delayed</span>`:""}</div></div>
@@ -10198,7 +10265,7 @@ function cCostCentreView(){
   if(!has("construction"))return `<div class="card"><h2>Construction Management Not Enabled</h2></div>`;
   if(!canViewConstructionCosts(me))return `<div class="card"><h2>Financial Access Restricted</h2><p class="mut">Your role (<b>${esc(ROLES[me.role]||me.role)}</b>) does not have access to Project Budgets, Contract Values, or Cost-Centre Financials.</p></div>`;
   const vis=visibleConstructionProjects(me,cProjects);
-  const rows=vis.map(p=>({p,s:computeProjectCostSummary(p,cProjectFin[p.id]||{},{purchases,expenses,bills,stock,items,sites:cSites,stockBalances})}));
+  const rows=vis.map(p=>({p,s:computeProjectCostSummary(p,cProjectFin[p.id]||{},{purchases,expenses,bills,stock,items,sites:cSites,stockBalances,tenders:cTenders,boqItems:cBoqItems,boqRates:cBoqRates,varOrders:cVarOrders})}));
   const totContract=rows.reduce((a,x)=>a+x.s.contractValue,0);
   const totBudget=rows.reduce((a,x)=>a+x.s.budgetTotal,0);
   const totActual=rows.reduce((a,x)=>a+x.s.actualCost,0);
@@ -10217,8 +10284,8 @@ function cCostCentreView(){
     </div>
   </div>
   <div class="card"><h2>Project-Wise Financial Performance (${rows.length})</h2>
-    <div class="tw"><table><tr><th>Cost Centre</th><th>Project</th><th>Sites</th><th>Contract Value</th><th>Budget</th><th>PO Cost</th><th>Site Expenses</th><th>Actual Cost</th><th>Variance</th><th>Budget Used</th><th>Site Stock</th></tr>
-    ${rows.map(({p,s})=>`<tr><td><b>${esc(s.costCentreCode)}</b></td><td><b>${esc(p.code)}</b><div class="mut">${esc(p.name)}</div></td><td>${s.siteCount}</td><td>₹${fmt(s.contractValue)}</td><td>₹${fmt(s.budgetTotal)}</td><td>₹${fmt(s.purchaseCost)}</td><td>₹${fmt(s.expenseCost)}</td><td class="pay"><b>₹${fmt(s.actualCost)}</b></td><td class="${s.variance>=0?"recv":"pay"}">₹${fmt(s.variance)}</td><td><span class="badge ${s.utilizationPct>100?"x":(s.utilizationPct>85?"w":"ok")}">${s.utilizationPct}%</span></td><td>₹${fmt(s.siteStockValue)}</td></tr>`).join("")||`<tr><td colspan="11">No construction projects available.</td></tr>`}
+    <div class="tw"><table><tr><th>Cost Centre</th><th>Project</th><th>Sites</th><th>Contract (incl. VO)</th><th>Revised Budget</th><th>Committed (Tenders/PO)</th><th>Actual Cost</th><th>Available Headroom</th><th>Used %</th><th>Site Stock</th></tr>
+    ${rows.map(({p,s})=>`<tr><td><b>${esc(s.costCentreCode)}</b></td><td><b>${esc(p.code)}</b><div class="mut">${esc(p.name)}</div></td><td>${s.siteCount}</td><td>₹${fmt(s.revisedContractValue)}</td><td>₹${fmt(s.revisedBudgetTotal)}</td><td>₹${fmt(s.committedCost)}</td><td class="pay"><b>₹${fmt(s.actualCost)}</b></td><td class="${s.headroom>=0?"recv":"pay"}">₹${fmt(s.headroom)}</td><td><span class="badge ${s.utilizationPct>100?"x":(s.utilizationPct>85?"w":"ok")}">${s.utilizationPct}%</span></td><td>₹${fmt(s.siteStockValue)}</td></tr>`).join("")||`<tr><td colspan="10">No construction projects available.</td></tr>`}
     </table></div>
   </div>`;
 }
@@ -10231,6 +10298,843 @@ window.exportCostCentreCsv=()=>{
     return [s.costCentreCode,p.code,p.name,s.siteCount,s.contractValue,s.budgetTotal,s.purchaseCost,s.expenseCost,s.actualCost,s.variance,s.utilizationPct,s.siteStockValue];
   });
   csvDownload(`BuildFlow_Project_Cost_Centres_${today()}.csv`,["Cost Centre","Project Code","Project Name","Sites","Contract Value","Budget","PO Cost","Site Expenses","Actual Cost","Variance","Budget Used %","Site Stock Value"],rows);
+};
+
+
+/*PURE_BF2-BEGIN*/
+/* ---------- BUILDFLOW-ERP BUILD 2 CORE: BOQ, ESTIMATION, TENDERS & VARIATION ORDERS (pure, tested in tests/test_build2_boq_vo.js) ---------- */
+const BOQ_CATEGORIES=["Earthwork & Excavation","PCC & RCC Concrete","Reinforcement Steel","Masonry & Plastering","Flooring & Tiling","Waterproofing","Doors, Windows & Glazing","Plumbing & Sanitary","Electrical & Fire Fighting","Painting & Finishing","External Development","Preliminaries & Overheads"];
+const BOQ_UNITS=["cum","sqm","rmt","MT","kg","nos","bags","LS","set","hours"];
+const VO_TYPES=["EXTRA_ITEM","QTY_REVISION","RATE_REVISION"];
+const TENDER_ROLES=["admin","proj_mgr","purchase_mgr","accountant","manager"];
+const BOQ_EDIT_ROLES=["admin","proj_mgr","purchase_mgr","manager"];
+
+function canEditBoq(u){
+  if(!u)return false;
+  if(u.super)return true;
+  return BOQ_EDIT_ROLES.includes(u.role);
+}
+function canManageTenders(u){
+  if(!u)return false;
+  if(u.super)return true;
+  return TENDER_ROLES.includes(u.role);
+}
+function round2(n){return Math.round((Number(n)||0)*100)/100}
+
+function buildBoqHeaderDoc(project,input,existingHeaders,actor,nowMs){
+  if(!project||!project.id)throw new Error("Select a valid construction project.");
+  const inp=input||{};
+  const prev=(existingHeaders||[]).filter(h=>h&&h.cProjectId===project.id);
+  const maxRev=prev.reduce((m,h)=>Math.max(m,Number(h.revNo)||0),0);
+  const revNo=maxRev+1;
+  const title=String(inp.title||`${project.code} BOQ Rev ${revNo}`).trim();
+  const parentBoqId=String(inp.parentBoqId||(prev[0]&&prev[0].id)||"").trim();
+  const ts=nowMs||Date.now();
+  return {
+    cProjectId:project.id,
+    projectCode:project.code,
+    revNo,
+    parentBoqId,
+    title,
+    notes:String(inp.notes||"").trim().slice(0,300),
+    status:"draft",
+    isActive:revNo===1,
+    approvedBy:"",
+    approvedAt:null,
+    createdAt:ts,
+    updatedAt:ts,
+    createdBy:String((actor&&actor.name)||"")
+  };
+}
+
+function normalizeBoqItemAndRate(input,projectId,boqId,actor,nowMs){
+  const inp=input||{};
+  if(!projectId)throw new Error("Project ID is required.");
+  if(!boqId)throw new Error("BOQ revision ID is required.");
+  const itemCode=String(inp.itemCode||"").trim().toUpperCase();
+  const description=String(inp.description||"").trim();
+  const unit=String(inp.unit||"cum").trim();
+  if(!itemCode||itemCode.length<2)throw new Error("BOQ Item Code must be at least 2 characters (e.g. BOQ-01).");
+  if(!description||description.length<3)throw new Error("BOQ item description must be at least 3 characters.");
+  const boqQty=Number(inp.boqQty);
+  if(!(boqQty>0))throw new Error("BOQ quantity must be greater than zero.");
+  const voQty=Number(inp.voQty)||0;
+  const totalAllowedQty=round2(Math.max(0,boqQty+voQty));
+
+  const materialRate=Math.max(0,Number(inp.materialRate)||0);
+  const labourRate=Math.max(0,Number(inp.labourRate)||0);
+  const equipmentRate=Math.max(0,Number(inp.equipmentRate)||0);
+  const overheadRate=Math.max(0,Number(inp.overheadRate)||0);
+  const costRate=round2(materialRate+labourRate+equipmentRate+overheadRate);
+  const sellRateInput=inp.sellRate!==undefined&&inp.sellRate!==""?Number(inp.sellRate):costRate;
+  const sellRate=round2(Math.max(0,sellRateInput));
+  const budgetAmount=round2(totalAllowedQty*costRate);
+  const contractAmount=round2(totalAllowedQty*sellRate);
+  const marginAmount=round2(contractAmount-budgetAmount);
+  const marginPct=contractAmount>0?Math.round((marginAmount/contractAmount)*1000)/10:0;
+  const ts=nowMs||Date.now();
+
+  // Operational BOQ document (no rates or margins — safe for Site Engineers, Supervisors, Storekeepers)
+  const itemDoc={
+    cProjectId:projectId,
+    boqId,
+    itemCode,
+    category:String(inp.category||BOQ_CATEGORIES[0]).trim(),
+    description,
+    unit,
+    boqQty:round2(boqQty),
+    voQty:round2(voQty),
+    totalAllowedQty,
+    executedQty:round2(Math.max(0,Number(inp.executedQty)||0)),
+    billedClientQty:round2(Math.max(0,Number(inp.billedClientQty)||0)),
+    isExtraItem:!!inp.isExtraItem,
+    voId:String(inp.voId||""),
+    active:true,
+    createdAt:ts,
+    updatedAt:ts,
+    createdBy:String((actor&&actor.name)||"")
+  };
+
+  // Document-level separated financial rate document (blocked by Firestore rules from restricted roles)
+  const rateDoc={
+    cProjectId:projectId,
+    boqId,
+    itemCode,
+    materialRate:round2(materialRate),
+    labourRate:round2(labourRate),
+    equipmentRate:round2(equipmentRate),
+    overheadRate:round2(overheadRate),
+    costRate,
+    sellRate,
+    budgetAmount,
+    contractAmount,
+    marginAmount,
+    marginPct,
+    updatedAt:ts,
+    updatedBy:String((actor&&actor.name)||"")
+  };
+
+  return {itemDoc,rateDoc};
+}
+
+function summarizeBoq(itemsList,ratesMap,varOrdersList){
+  const list=(itemsList||[]).filter(x=>x&&x.active!==false);
+  const rmap=ratesMap||{};
+  let totalMaterial=0,totalLabour=0,totalEquipment=0,totalOverhead=0,totalBudget=0,totalContract=0;
+  let extraItemCount=0,totalAllowedSum=0,totalExecutedSum=0;
+  list.forEach(it=>{
+    const qty=Number(it.totalAllowedQty ?? ((Number(it.boqQty)||0)+(Number(it.voQty)||0)));
+    totalAllowedSum+=qty;
+    totalExecutedSum+=Number(it.executedQty)||0;
+    if(it.isExtraItem)extraItemCount++;
+    const r=rmap[it.id];
+    if(r){
+      totalMaterial+=qty*(Number(r.materialRate)||0);
+      totalLabour+=qty*(Number(r.labourRate)||0);
+      totalEquipment+=qty*(Number(r.equipmentRate)||0);
+      totalOverhead+=qty*(Number(r.overheadRate)||0);
+      totalBudget+=qty*(Number(r.costRate)||0);
+      totalContract+=qty*(Number(r.sellRate)||0);
+    }
+  });
+  const approvedVos=(varOrdersList||[]).filter(v=>v&&v.status==="approved");
+  const pendingVos=(varOrdersList||[]).filter(v=>v&&v.status==="pending");
+  const marginAmount=round2(totalContract-totalBudget);
+  const marginPct=totalContract>0?Math.round((marginAmount/totalContract)*1000)/10:0;
+  return {
+    itemCount:list.length,
+    extraItemCount,
+    totalMaterial:round2(totalMaterial),
+    totalLabour:round2(totalLabour),
+    totalEquipment:round2(totalEquipment),
+    totalOverhead:round2(totalOverhead),
+    totalBudget:round2(totalBudget),
+    totalContract:round2(totalContract),
+    marginAmount,
+    marginPct,
+    approvedVoCount:approvedVos.length,
+    pendingVoCount:pendingVos.length,
+    approvedVoContractDelta:round2(approvedVos.reduce((a,v)=>a+(Number(v.netContractDelta)||0),0)),
+    approvedVoBudgetDelta:round2(approvedVos.reduce((a,v)=>a+(Number(v.netBudgetDelta)||0),0)),
+    executionPct:totalAllowedSum>0?Math.round((totalExecutedSum/totalAllowedSum)*1000)/10:0
+  };
+}
+
+function buildVariationOrderDoc(input,boqItemsList,boqRatesMap,maker,nowMs){
+  const inp=input||{};
+  if(!maker||!maker.uid)throw new Error("Authenticated maker is required.");
+  if(!inp.cProjectId||!inp.boqId)throw new Error("Project and BOQ revision are required.");
+  const type=VO_TYPES.includes(inp.type)?inp.type:"QTY_REVISION";
+  const title=String(inp.title||"").trim();
+  const reason=String(inp.reason||"").trim();
+  if(!title||title.length<3)throw new Error("Variation Order title must be at least 3 characters.");
+  if(!reason||reason.length<3)throw new Error("Variation justification / reason is mandatory.");
+
+  let line,netBudgetDelta=0,netContractDelta=0;
+  if(type==="EXTRA_ITEM"){
+    const built=normalizeBoqItemAndRate({
+      itemCode:inp.itemCode,category:inp.category,description:inp.description,unit:inp.unit,
+      boqQty:inp.deltaQty,materialRate:inp.materialRate,labourRate:inp.labourRate,
+      equipmentRate:inp.equipmentRate,overheadRate:inp.overheadRate,sellRate:inp.sellRate,isExtraItem:true
+    },inp.cProjectId,inp.boqId,maker,nowMs);
+    netBudgetDelta=built.rateDoc.budgetAmount;
+    netContractDelta=built.rateDoc.contractAmount;
+    line={
+      mode:"EXTRA_ITEM",
+      boqItemId:"",
+      itemCode:built.itemDoc.itemCode,
+      category:built.itemDoc.category,
+      description:built.itemDoc.description,
+      unit:built.itemDoc.unit,
+      deltaQty:built.itemDoc.boqQty,
+      materialRate:built.rateDoc.materialRate,
+      labourRate:built.rateDoc.labourRate,
+      equipmentRate:built.rateDoc.equipmentRate,
+      overheadRate:built.rateDoc.overheadRate,
+      costRate:built.rateDoc.costRate,
+      sellRate:built.rateDoc.sellRate,
+      budgetDelta:netBudgetDelta,
+      contractDelta:netContractDelta
+    };
+  }else if(type==="QTY_REVISION"){
+    const target=(boqItemsList||[]).find(x=>x.id===inp.boqItemId);
+    if(!target)throw new Error("Select an existing BOQ item for quantity revision.");
+    const deltaQty=Number(inp.deltaQty);
+    if(!deltaQty||deltaQty===0)throw new Error("Quantity revision delta cannot be zero.");
+    const nextAllowed=round2((Number(target.totalAllowedQty)||0)+deltaQty);
+    if(nextAllowed<Number(target.executedQty||0))throw new Error(`Revised allowed qty (${nextAllowed}) cannot be less than already executed qty (${target.executedQty||0}).`);
+    const rate=(boqRatesMap||{})[target.id]||{costRate:0,sellRate:0};
+    netBudgetDelta=round2(deltaQty*(Number(rate.costRate)||0));
+    netContractDelta=round2(deltaQty*(Number(rate.sellRate)||0));
+    line={
+      mode:"QTY_REVISION",
+      boqItemId:target.id,
+      itemCode:target.itemCode,
+      description:target.description,
+      unit:target.unit,
+      deltaQty:round2(deltaQty),
+      prevAllowedQty:Number(target.totalAllowedQty)||0,
+      nextAllowedQty:nextAllowed,
+      budgetDelta:netBudgetDelta,
+      contractDelta:netContractDelta
+    };
+  }else{
+    // RATE_REVISION
+    const target=(boqItemsList||[]).find(x=>x.id===inp.boqItemId);
+    if(!target)throw new Error("Select an existing BOQ item for rate revision.");
+    const prevRate=(boqRatesMap||{})[target.id]||{materialRate:0,labourRate:0,equipmentRate:0,overheadRate:0,costRate:0,sellRate:0};
+    const mR=Math.max(0,Number(inp.materialRate ?? prevRate.materialRate)||0);
+    const lR=Math.max(0,Number(inp.labourRate ?? prevRate.labourRate)||0);
+    const eR=Math.max(0,Number(inp.equipmentRate ?? prevRate.equipmentRate)||0);
+    const oR=Math.max(0,Number(inp.overheadRate ?? prevRate.overheadRate)||0);
+    const newCost=round2(mR+lR+eR+oR);
+    const newSell=round2(Math.max(0,Number(inp.sellRate!==undefined&&inp.sellRate!==""?inp.sellRate:newCost)));
+    const qty=Number(target.totalAllowedQty)||0;
+    netBudgetDelta=round2(qty*(newCost-(Number(prevRate.costRate)||0)));
+    netContractDelta=round2(qty*(newSell-(Number(prevRate.sellRate)||0)));
+    line={
+      mode:"RATE_REVISION",
+      boqItemId:target.id,
+      itemCode:target.itemCode,
+      description:target.description,
+      unit:target.unit,
+      qty,
+      prevCostRate:Number(prevRate.costRate)||0,
+      prevSellRate:Number(prevRate.sellRate)||0,
+      materialRate:round2(mR),
+      labourRate:round2(lR),
+      equipmentRate:round2(eR),
+      overheadRate:round2(oR),
+      costRate:newCost,
+      sellRate:newSell,
+      budgetDelta:netBudgetDelta,
+      contractDelta:netContractDelta
+    };
+  }
+
+  const ts=nowMs||Date.now();
+  return {
+    cProjectId:inp.cProjectId,
+    projectCode:String(inp.projectCode||""),
+    boqId:inp.boqId,
+    voNo:String(inp.voNo||("VO-"+String(ts).slice(-5))).trim().toUpperCase(),
+    type,
+    title,
+    reason,
+    line,
+    netBudgetDelta,
+    netContractDelta,
+    status:"pending",
+    makerUid:maker.uid,
+    makerName:String(maker.name||""),
+    makerRole:String(maker.role||""),
+    checkerUid:null,
+    checkerName:"",
+    checkerRole:"",
+    decisionReason:"",
+    decidedAt:null,
+    createdAt:ts
+  };
+}
+
+function evaluateVariationOrderDecision(vo,actor,decision,reason,cfg,nowMs){
+  if(!vo||typeof vo!=="object")throw new Error("Variation Order not found.");
+  if(vo.status!=="pending")throw new Error("Variation Order is already finalized ("+vo.status+").");
+  if(!actor||!actor.uid)throw new Error("Authenticated checker is required.");
+  const c={...DEFAULT_APPROVAL_CFG,...(cfg&&typeof cfg==="object"?cfg:{})};
+  if(c.enforceMakerChecker!==false&&vo.makerUid===actor.uid){
+    throw new Error("Maker-checker violation: maker cannot approve or reject their own Variation Order.");
+  }
+  const impactAmt=Math.max(Math.abs(Number(vo.netContractDelta)||0),Math.abs(Number(vo.netBudgetDelta)||0));
+  if(!canApproveAmount(actor,impactAmt,c)){
+    const t=requiredApprovalTier(impactAmt,c);
+    throw new Error(`Approval limit exceeded: ₹${impactAmt} impact requires ${t.label}.`);
+  }
+  if(decision!=="approved"&&decision!=="rejected")throw new Error("Decision must be approved or rejected.");
+  const cleanReason=String(reason||"").trim();
+  if(decision==="rejected"&&!cleanReason)throw new Error("A rejection reason is mandatory.");
+  return {
+    status:decision,
+    checkerUid:actor.uid,
+    checkerName:String(actor.name||""),
+    checkerRole:String(actor.role||""),
+    decisionReason:cleanReason||(decision==="approved"?"Approved":"Rejected"),
+    decidedAt:nowMs||Date.now()
+  };
+}
+
+function applyApprovedVoToBoq(vo,existingItem,existingRate,newItemId,actor,nowMs){
+  const ts=nowMs||Date.now();
+  const l=vo.line||{};
+  if(vo.type==="EXTRA_ITEM"){
+    const built=normalizeBoqItemAndRate({
+      itemCode:l.itemCode,category:l.category,description:l.description,unit:l.unit,
+      boqQty:l.deltaQty,voQty:0,materialRate:l.materialRate,labourRate:l.labourRate,
+      equipmentRate:l.equipmentRate,overheadRate:l.overheadRate,sellRate:l.sellRate,
+      isExtraItem:true,voId:vo.id||vo.voNo
+    },vo.cProjectId,vo.boqId,actor,ts);
+    return {action:"create",itemId:newItemId||("BOQI_"+ts.toString(36)),itemDoc:built.itemDoc,rateDoc:built.rateDoc};
+  }
+  if(!existingItem)throw new Error("Target BOQ item missing during VO application.");
+  if(vo.type==="QTY_REVISION"){
+    const nextVoQty=round2((Number(existingItem.voQty)||0)+(Number(l.deltaQty)||0));
+    const nextAllowed=round2((Number(existingItem.boqQty)||0)+nextVoQty);
+    const rate=existingRate||{costRate:0,sellRate:0};
+    const nextBudget=round2(nextAllowed*(Number(rate.costRate)||0));
+    const nextContract=round2(nextAllowed*(Number(rate.sellRate)||0));
+    const nextMargin=round2(nextContract-nextBudget);
+    return {
+      action:"update",
+      itemId:existingItem.id,
+      itemPatch:{voQty:nextVoQty,totalAllowedQty:nextAllowed,updatedAt:ts},
+      ratePatch:{budgetAmount:nextBudget,contractAmount:nextContract,marginAmount:nextMargin,marginPct:nextContract>0?Math.round((nextMargin/nextContract)*1000)/10:0,updatedAt:ts,updatedBy:String((actor&&actor.name)||"")}
+    };
+  }
+  // RATE_REVISION
+  const qty=Number(existingItem.totalAllowedQty)||0;
+  const nextBudget=round2(qty*(Number(l.costRate)||0));
+  const nextContract=round2(qty*(Number(l.sellRate)||0));
+  const nextMargin=round2(nextContract-nextBudget);
+  return {
+    action:"update",
+    itemId:existingItem.id,
+    itemPatch:{updatedAt:ts},
+    ratePatch:{
+      materialRate:l.materialRate,labourRate:l.labourRate,equipmentRate:l.equipmentRate,overheadRate:l.overheadRate,
+      costRate:l.costRate,sellRate:l.sellRate,
+      budgetAmount:nextBudget,contractAmount:nextContract,marginAmount:nextMargin,
+      marginPct:nextContract>0?Math.round((nextMargin/nextContract)*1000)/10:0,
+      updatedAt:ts,updatedBy:String((actor&&actor.name)||"")
+    }
+  };
+}
+
+function buildTenderDoc(project,input,actor,nowMs){
+  if(!project||!project.id)throw new Error("Select a construction project.");
+  const inp=input||{};
+  const packageName=String(inp.packageName||"").trim();
+  if(!packageName||packageName.length<3)throw new Error("Tender package name must be at least 3 characters.");
+  const est=Math.max(0,Number(inp.estimatedCost)||0);
+  if(!(est>0))throw new Error("Estimated package cost must be greater than zero.");
+  const ts=nowMs||Date.now();
+  return {
+    cProjectId:project.id,
+    projectCode:project.code,
+    packageCode:String(inp.packageCode||("TND-"+String(ts).slice(-4))).trim().toUpperCase(),
+    packageName,
+    scopeSummary:String(inp.scopeSummary||"").trim().slice(0,300),
+    estimatedCost:round2(est),
+    vendorQuotes:[],
+    status:"open",
+    awardedVendorName:"",
+    awardedAmount:0,
+    savingsVsEstimate:0,
+    workOrderRef:"",
+    createdAt:ts,
+    updatedAt:ts,
+    createdBy:String((actor&&actor.name)||"")
+  };
+}
+
+function addVendorQuoteToTender(tender,quoteInput){
+  if(!tender)throw new Error("Tender not found.");
+  if(tender.status==="awarded")throw new Error("Cannot add quotes to an already awarded tender.");
+  const q=quoteInput||{};
+  const vendorName=String(q.vendorName||"").trim();
+  const quotedAmount=Number(q.quotedAmount);
+  if(!vendorName||vendorName.length<2)throw new Error("Vendor / Contractor name is required.");
+  if(!(quotedAmount>0))throw new Error("Quoted amount must be greater than zero.");
+  const existing=Array.isArray(tender.vendorQuotes)?tender.vendorQuotes:[];
+  if(existing.some(x=>String(x.vendorName||"").trim().toLowerCase()===vendorName.toLowerCase())){
+    throw new Error("A quote from "+vendorName+" already exists in this tender.");
+  }
+  const entry={
+    vendorName,
+    quotedAmount:round2(quotedAmount),
+    deliveryDays:Math.max(0,Number(q.deliveryDays)||0),
+    paymentTerms:String(q.paymentTerms||"30 days").trim(),
+    notes:String(q.notes||"").trim().slice(0,200),
+    quotedAt:Date.now()
+  };
+  return [...existing,entry];
+}
+
+function rankTenderQuotes(tender){
+  const est=Number((tender&&tender.estimatedCost)||0);
+  const quotes=Array.isArray(tender&&tender.vendorQuotes)?[...tender.vendorQuotes]:[];
+  quotes.sort((a,b)=>(Number(a.quotedAmount)||0)-(Number(b.quotedAmount)||0));
+  return quotes.map((q,idx)=>{
+    const amt=Number(q.quotedAmount)||0;
+    const diff=round2(est-amt);
+    const diffPct=est>0?Math.round((diff/est)*1000)/10:0;
+    return {...q,rank:"L"+(idx+1),varianceVsEst:diff,variancePct:diffPct};
+  });
+}
+
+function awardTenderQuote(tender,vendorName,workOrderRef,actor,nowMs){
+  if(!tender)throw new Error("Tender not found.");
+  if(tender.status==="awarded")throw new Error("Tender is already awarded to "+tender.awardedVendorName+".");
+  const ranked=rankTenderQuotes(tender);
+  const hit=ranked.find(q=>q.vendorName===vendorName);
+  if(!hit)throw new Error("Selected vendor quote not found in this tender.");
+  const ts=nowMs||Date.now();
+  return {
+    status:"awarded",
+    awardedVendorName:hit.vendorName,
+    awardedAmount:hit.quotedAmount,
+    savingsVsEstimate:round2((Number(tender.estimatedCost)||0)-hit.quotedAmount),
+    workOrderRef:String(workOrderRef||("WO-"+tender.packageCode)).trim().toUpperCase(),
+    awardedAt:ts,
+    awardedBy:String((actor&&actor.name)||""),
+    updatedAt:ts
+  };
+}
+
+function buildDemoBoqTenderData(nowMs){
+  const t=nowMs||Date.now();
+  const cBoqHeaders=[
+    {id:"BOQ_DEMO_1",cProjectId:"CP_DEMO_1",projectCode:"PRJ-26-01",revNo:1,parentBoqId:"",title:"Emerald Heights — Approved Construction BOQ Rev 1",notes:"Baseline structural & finishing BOQ",status:"approved",isActive:true,approvedBy:"Demo Owner",approvedAt:t-86400000*50,createdAt:t-86400000*55,createdBy:"Demo Owner"}
+  ];
+  const rawItems=[
+    ["BOQI_1","BOQ-01","Earthwork & Excavation","Bulk Excavation in Hard Soil & Disposal","cum",1850,0,1850,1850,120,180,140,40,560],
+    ["BOQI_2","BOQ-02","PCC & RCC Concrete","M30 Grade Ready-Mix Concrete for Footings & Slabs","cum",1420,80,980,820,5200,950,650,400,8200],
+    ["BOQI_3","BOQ-03","Reinforcement Steel","Fe550D TMT Steel Supply, Cutting, Bending & Tying","MT",165,0,118,95,58500,8200,1800,3500,82000],
+    ["BOQI_4","BOQ-04","Masonry & Plastering","200mm AAC Block Masonry with Polymer Mortar","sqm",6400,0,1600,1100,620,260,40,80,1220],
+    ["BOQI_5","BOQ-05","Waterproofing","Crystalline Integral & Membrane Raft Waterproofing","sqm",2100,0,2100,1800,380,150,30,40,760],
+    ["BOQI_6","BOQ-06","Electrical & Fire Fighting","Concealed PVC Conduits, Wiring & Panel Package","LS",1,0,0.15,0,1850000,620000,130000,200000,3400000]
+  ];
+  const cBoqItems=[],cBoqRates={};
+  rawItems.forEach(([id,code,cat,desc,unit,qty,voq,execQ,billQ,mR,lR,eR,oR,sR])=>{
+    const totQ=round2(qty+voq);
+    const cR=round2(mR+lR+eR+oR);
+    const bAmt=round2(totQ*cR),cAmt=round2(totQ*sR),mAmt=round2(cAmt-bAmt);
+    cBoqItems.push({id,cProjectId:"CP_DEMO_1",boqId:"BOQ_DEMO_1",itemCode:code,category:cat,description:desc,unit,boqQty:qty,voQty:voq,totalAllowedQty:totQ,executedQty:execQ,billedClientQty:billQ,isExtraItem:false,voId:"",active:true,createdAt:t-86400000*52});
+    cBoqRates[id]={cProjectId:"CP_DEMO_1",boqId:"BOQ_DEMO_1",itemCode:code,materialRate:mR,labourRate:lR,equipmentRate:eR,overheadRate:oR,costRate:cR,sellRate:sR,budgetAmount:bAmt,contractAmount:cAmt,marginAmount:mAmt,marginPct:cAmt>0?Math.round((mAmt/cAmt)*1000)/10:0,updatedAt:t-86400000*50};
+  });
+  const cVarOrders=[
+    {id:"VO_DEMO_1",cProjectId:"CP_DEMO_1",projectCode:"PRJ-26-01",boqId:"BOQ_DEMO_1",voNo:"VO-26-001",type:"QTY_REVISION",title:"Additional M30 RCC for Deepened Raft Zone",reason:"Soil test confirmed deeper hard-strata pocket on North Wing.",line:{mode:"QTY_REVISION",boqItemId:"BOQI_2",itemCode:"BOQ-02",description:"M30 Grade Ready-Mix Concrete for Footings & Slabs",unit:"cum",deltaQty:80,prevAllowedQty:1420,nextAllowedQty:1500,budgetDelta:576000,contractDelta:656000},netBudgetDelta:576000,netContractDelta:656000,status:"approved",makerUid:"u_demo_pm",makerName:"Arjun Verma (PM)",makerRole:"proj_mgr",checkerUid:"demo-owner",checkerName:"Demo Owner",checkerRole:"admin",decisionReason:"Structural consultant approved",decidedAt:t-86400000*18,createdAt:t-86400000*20},
+    {id:"VO_DEMO_2",cProjectId:"CP_DEMO_1",projectCode:"PRJ-26-01",boqId:"BOQ_DEMO_1",voNo:"VO-26-002",type:"EXTRA_ITEM",title:"Extra Item — Acoustic DG Canopy Pad & Earthing Pit",reason:"Client requested dedicated acoustic DG foundation outside original scope.",line:{mode:"EXTRA_ITEM",boqItemId:"",itemCode:"BOQ-EX-01",category:"External Development",description:"Acoustic DG RCC Pad with Copper Earthing Pits",unit:"LS",deltaQty:1,materialRate:165000,labourRate:45000,equipmentRate:15000,overheadRate:20000,costRate:245000,sellRate:310000,budgetDelta:245000,contractDelta:310000},netBudgetDelta:245000,netContractDelta:310000,status:"pending",makerUid:"u_demo_pm",makerName:"Arjun Verma (PM)",makerRole:"proj_mgr",checkerUid:null,checkerName:"",checkerRole:"",decisionReason:"",decidedAt:null,createdAt:t-86400000*2}
+  ];
+  const cTenders=[
+    {id:"TND_DEMO_1",cProjectId:"CP_DEMO_1",projectCode:"PRJ-26-01",packageCode:"TND-MEP-01",packageName:"Plumbing, Fire Fighting & STP Subcontract Package",scopeSummary:"Complete Tower A internal plumbing, risers, hydrants & 40 KLD STP",estimatedCost:4200000,vendorQuotes:[
+      {vendorName:"Kaveri MEP Engineers",quotedAmount:3980000,deliveryDays:120,paymentTerms:"30 days RA bill",notes:"Includes testing & commissioning"},
+      {vendorName:"Deccan Hydro Systems",quotedAmount:4150000,deliveryDays:110,paymentTerms:"15% mob + 30 days",notes:"Faster schedule"},
+      {vendorName:"Apex Utility Works",quotedAmount:4390000,deliveryDays:135,paymentTerms:"30 days",notes:"Standard warranty"}
+    ],status:"open",awardedVendorName:"",awardedAmount:0,savingsVsEstimate:0,workOrderRef:"",createdAt:t-86400000*10,createdBy:"Demo Owner"},
+    {id:"TND_DEMO_2",cProjectId:"CP_DEMO_1",projectCode:"PRJ-26-01",packageCode:"TND-RMC-01",packageName:"M30 Ready-Mix Concrete Annual Supply Contract",scopeSummary:"1,500 cum M30 grade RMC delivered with boom pump",estimatedCost:7800000,vendorQuotes:[
+      {vendorName:"UltraBuild RMC Bengaluru",quotedAmount:7425000,deliveryDays:7,paymentTerms:"21 days credit",notes:"Plant 4 km from Sarjapur site"},
+      {vendorName:"MetroMix Concrete",quotedAmount:7680000,deliveryDays:10,paymentTerms:"30 days credit",notes:"Pump extra above 5th floor"}
+    ],status:"awarded",awardedVendorName:"UltraBuild RMC Bengaluru",awardedAmount:7425000,savingsVsEstimate:375000,workOrderRef:"WO-TND-RMC-01",awardedAt:t-86400000*40,awardedBy:"Demo Owner",createdAt:t-86400000*45,createdBy:"Demo Owner"}
+  ];
+  return {cBoqHeaders,cBoqItems,cBoqRates,cVarOrders,cTenders};
+}
+/*PURE_BF2-END*/
+
+/* ---------- BUILD 2 UI: BOQ, ESTIMATION, VARIATION ORDERS & TENDERS ---------- */
+window.openProjectBoq=pid=>{cBoqProjSel=pid;cBoqRevSel="";cBoqSub="items";goTab("cBoq")};
+window.openProjectTenders=pid=>{cTenderProjSel=pid;goTab("cTenders")};
+
+function cBoqView(){
+  if(!has("construction"))return `<div class="card"><h2>Construction Management Not Enabled</h2><p class="mut">Enable the <b>Construction Management</b> module to use BOQ &amp; Variation Orders.</p></div>`;
+  const vis=visibleConstructionProjects(me,cProjects);
+  if(!vis.length)return `<div class="card"><h2>BOQ, Estimation &amp; Variation Orders</h2><p class="mut">No construction projects assigned or created yet. Create a project first under Projects &amp; Sites.</p></div>`;
+  if(!cBoqProjSel||!vis.some(p=>p.id===cBoqProjSel))cBoqProjSel=vis[0].id;
+  const prj=vis.find(p=>p.id===cBoqProjSel);
+  const canFin=canViewConstructionCosts(me);
+  const canEdit=canEditBoq(me);
+
+  const pHeaders=(cBoqHeaders||[]).filter(h=>h.cProjectId===prj.id).sort((a,b)=>(b.revNo||0)-(a.revNo||0));
+  if(!cBoqRevSel||!pHeaders.some(h=>h.id===cBoqRevSel)){
+    const act=pHeaders.find(h=>h.isActive)||pHeaders[0];
+    cBoqRevSel=act?act.id:"";
+  }
+  const curBoq=pHeaders.find(h=>h.id===cBoqRevSel)||null;
+  const pItems=curBoq?(cBoqItems||[]).filter(i=>i.cProjectId===prj.id&&i.boqId===curBoq.id):[];
+  const pVos=(cVarOrders||[]).filter(v=>v.cProjectId===prj.id&&(!curBoq||v.boqId===curBoq.id));
+  const sum=summarizeBoq(pItems,canFin?cBoqRates:{},pVos);
+
+  const topBar=`<div class="card">
+    <div class="row" style="margin:0 0 8px;justify-content:space-between;align-items:center">
+      <div><h2 style="margin:0">BOQ, Cost Estimation &amp; Variation Orders</h2>
+      <p class="mut" style="margin:4px 0 0">Bill of Quantities separated into operational quantities (<code>c_boq_items</code>) and restricted cost/billing rates (<code>c_boq_rates</code>).</p></div>
+      <div class="row" style="margin:0;gap:6px">
+        <button class="b ${cBoqSub==="items"?"":"s"}" style="padding:6px 11px;min-height:36px" onclick="cBoqSub='items';draw()">BOQ Items (${pItems.length})</button>
+        <button class="b ${cBoqSub==="vos"?"":"s"}" style="padding:6px 11px;min-height:36px" onclick="cBoqSub='vos';draw()">Variation Orders (${pVos.length})</button>
+        ${canFin?`<button class="b s" style="padding:6px 11px;min-height:36px" onclick="exportBoqCsv('${esc(prj.id)}','${esc(curBoq?curBoq.id:"")}')">Export CSV</button>`:""}
+      </div>
+    </div>
+    <div class="g">
+      <div><label>Construction Project</label><select onchange="cBoqProjSel=this.value;cBoqRevSel='';draw()">${vis.map(p=>`<option value="${esc(p.id)}" ${p.id===prj.id?"selected":""}>${esc(p.code)} — ${esc(p.name)}</option>`).join("")}</select></div>
+      <div><label>BOQ Revision</label><select onchange="cBoqRevSel=this.value;draw()">${pHeaders.length?pHeaders.map(h=>`<option value="${esc(h.id)}" ${h.id===cBoqRevSel?"selected":""}>Rev ${h.revNo}: ${esc(h.title)} [${esc(h.status)}]</option>`).join(""):`<option value="">No BOQ Revision Yet</option>`}</select></div>
+      ${canEdit?`<div style="align-self:end"><button class="b s" onclick="createBoqRevision('${esc(prj.id)}')">+ New BOQ Revision</button>${curBoq&&curBoq.status==="draft"&&isAdmin()?` <button class="b" onclick="approveBoqHeader('${esc(curBoq.id)}')">Approve BOQ</button>`:""}</div>`:""}
+    </div>
+    ${!canFin?`<div class="msg" style="margin-top:8px">Role <b>${esc(ROLES[me.role]||me.role)}</b>: Quantity-only view active. Unit cost rates, L/M/E/O breakdowns, and contract margins are hidden by Firestore security rules.</div>`:""}
+    ${canFin&&curBoq?`<div class="kpi-grid" style="margin-top:10px">
+      <div><div class="mut">Estimated Cost (L+M+E+O)</div><div style="font-size:19px;font-weight:700">₹${fmt(sum.totalBudget)}</div><div class="mut">Mat ₹${fmt(sum.totalMaterial)} · Lab ₹${fmt(sum.totalLabour)} · Eq/OH ₹${fmt(sum.totalEquipment+sum.totalOverhead)}</div></div>
+      <div><div class="mut">BOQ Contract Value</div><div style="font-size:19px;font-weight:700">₹${fmt(sum.totalContract)}</div><div class="mut">Margin ₹${fmt(sum.marginAmount)} (${sum.marginPct}%)</div></div>
+      <div><div class="mut">Variation Orders</div><div style="font-size:19px;font-weight:700">${sum.approvedVoCount} Approved</div><div class="mut">${sum.pendingVoCount} pending · Approved Δ ₹${fmt(sum.approvedVoContractDelta)}</div></div>
+      <div><div class="mut">BOQ Execution</div><div style="font-size:19px;font-weight:700">${sum.executionPct}%</div><div class="mut">${sum.itemCount} line item(s) (${sum.extraItemCount} extra)</div></div>
+    </div>`:""}
+  </div>`;
+
+  if(!curBoq){
+    return topBar+`<div class="card"><div class="empty-st">No BOQ revision exists for <b>${esc(prj.code)}</b> yet. ${canEdit?"Tap <b>+ New BOQ Revision</b> above to initialize Rev 1.":"Ask your Project Manager to initialize the BOQ."}</div></div>`;
+  }
+
+  if(cBoqSub==="vos"){
+    const cfg={...DEFAULT_APPROVAL_CFG,...(cApprovalCfg||{})};
+    return topBar+(canEdit||canLogSiteProgress(me)?`<div class="card"><h2>Propose Variation Order (Extra Item / Qty / Rate Revision)</h2>
+      <p class="mut">Variation Orders enforce Maker-Checker approval (<b>Maker ≠ Checker</b>). Approving a VO automatically updates BOQ allowed quantities or adds the approved extra item.</p>
+      <div class="g">
+        <div><label>VO Type</label><select id="vo_type"><option value="QTY_REVISION">Quantity Revision (Existing BOQ Item)</option><option value="EXTRA_ITEM">Extra Item (New Scope)</option>${canFin?`<option value="RATE_REVISION">Rate Revision (Existing BOQ Item)</option>`:""}</select></div>
+        <div><label>VO Number</label><input id="vo_no" placeholder="e.g. VO-26-003"></div>
+        <div><label>Title *</label><input id="vo_title" placeholder="Short description of variation"></div>
+        <div><label>Justification / Consultant Ref *</label><input id="vo_reason" placeholder="Why is this variation required?"></div>
+        <div><label>Existing BOQ Item (for Qty / Rate Revision)</label><select id="vo_item"><option value="">-- Select for Qty/Rate Rev --</option>${pItems.map(i=>`<option value="${esc(i.id)}">${esc(i.itemCode)} — ${esc(String(i.description||"").slice(0,48))}</option>`).join("")}</select></div>
+        <div><label>Delta Qty (or Extra Item Qty)</label><input id="vo_qty" type="number" step="0.01" placeholder="e.g. 25 or -10"></div>
+      </div>
+      <div class="g" style="margin-top:8px">
+        <div><label>Extra Item Code (Extra Item only)</label><input id="vo_ecode" placeholder="e.g. BOQ-EX-02"></div>
+        <div><label>Extra Item Description</label><input id="vo_edesc" placeholder="Full specification"></div>
+        <div><label>Category</label><select id="vo_ecat">${BOQ_CATEGORIES.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join("")}</select></div>
+        <div><label>Unit</label><select id="vo_eunit">${BOQ_UNITS.map(u=>`<option value="${esc(u)}">${esc(u)}</option>`).join("")}</select></div>
+      </div>
+      ${canFin?`<div class="g" style="margin-top:8px">
+        <div><label>Material Rate (₹)</label><input id="vo_mr" type="number" min="0" step="0.01" value="0"></div>
+        <div><label>Labour Rate (₹)</label><input id="vo_lr" type="number" min="0" step="0.01" value="0"></div>
+        <div><label>Equipment Rate (₹)</label><input id="vo_er" type="number" min="0" step="0.01" value="0"></div>
+        <div><label>Overhead Rate (₹)</label><input id="vo_or" type="number" min="0" step="0.01" value="0"></div>
+        <div><label>Approved Sell / Contract Rate (₹)</label><input id="vo_sr" type="number" min="0" step="0.01" value="0"></div>
+      </div>`:""}
+      <div class="row sticky-acts"><button class="b" onclick="submitVariationOrder('${esc(prj.id)}','${esc(curBoq.id)}')">Submit Variation Order for Checker Approval</button></div>
+    </div>`:"")+
+    `<div class="card"><h2>Variation Orders Register (${pVos.length})</h2>
+      <div class="tw"><table><tr><th>VO No.</th><th>Type</th><th>Title &amp; Reason</th><th>Item &amp; Delta</th>${canFin?"<th>Budget Δ / Contract Δ</th>":""}<th>Maker</th><th>Status / Action</th></tr>
+      ${pVos.map(v=>{
+        const isSelf=v.makerUid===me.uid;
+        const impact=Math.max(Math.abs(Number(v.netContractDelta)||0),Math.abs(Number(v.netBudgetDelta)||0));
+        const canAct=v.status==="pending"&&!isSelf&&canApproveAmount(me,impact,cfg);
+        const l=v.line||{};
+        return `<tr><td><b>${esc(v.voNo)}</b></td><td><span class="badge">${esc(v.type)}</span></td><td style="white-space:normal"><b>${esc(v.title)}</b><div class="mut">${esc(v.reason)}</div></td><td><b>${esc(l.itemCode||"-")}</b><div class="mut">${l.deltaQty!==undefined?`Qty Δ: ${l.deltaQty} ${esc(l.unit||"")}`:`New Sell: ₹${fmt(l.sellRate||0)}`}</div></td>${canFin?`<td>Bud: ₹${fmt(v.netBudgetDelta||0)}<div class="mut">Con: <b>₹${fmt(v.netContractDelta||0)}</b></div></td>`:""}<td>${esc(v.makerName)}</td>
+        <td>${v.status==="pending"?(canAct?`<button class="b" style="padding:4px 9px;min-height:32px;font-size:12px" onclick="decideVariationOrder('${esc(v.id)}','approved')">Approve &amp; Apply</button> <button class="b d" style="padding:4px 9px;min-height:32px;font-size:12px" onclick="decideVariationOrder('${esc(v.id)}','rejected')">Reject</button>`:`<span class="badge w">${isSelf?"Awaiting another Checker":"Higher Tier Required"}</span>`):`<span class="badge ${v.status==="approved"?"ok":"x"}">${esc(v.status)}</span><div class="mut">by ${esc(v.checkerName||"-")}</div>`}</td></tr>`;
+      }).join("")||`<tr><td colspan="7"><div class="empty-st">No Variation Orders logged for this BOQ yet.</div></td></tr>`}
+      </table></div>
+    </div>`;
+  }
+
+  // Default subview: BOQ Line Items & L/M/E/O Estimation
+  return topBar+(canEdit&&canFin?`<div class="card"><h2>Add BOQ Line Item &amp; L/M/E/O Rate Analysis</h2>
+    <div class="g">
+      <div><label>Item Code *</label><input id="bi_code" placeholder="e.g. BOQ-07"></div>
+      <div><label>Category</label><select id="bi_cat">${BOQ_CATEGORIES.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join("")}</select></div>
+      <div><label>Unit</label><select id="bi_unit">${BOQ_UNITS.map(u=>`<option value="${esc(u)}">${esc(u)}</option>`).join("")}</select></div>
+      <div><label>BOQ Quantity *</label><input id="bi_qty" type="number" min="0.01" step="0.01" placeholder="e.g. 250"></div>
+      <div style="grid-column:1/-1"><label>Item Description *</label><input id="bi_desc" placeholder="Detailed BOQ specification"></div>
+    </div>
+    <div class="g" style="margin-top:8px">
+      <div><label>Material Rate (₹/unit)</label><input id="bi_mr" type="number" min="0" step="0.01" value="0"></div>
+      <div><label>Labour Rate (₹/unit)</label><input id="bi_lr" type="number" min="0" step="0.01" value="0"></div>
+      <div><label>Equipment Rate (₹/unit)</label><input id="bi_er" type="number" min="0" step="0.01" value="0"></div>
+      <div><label>Overhead Rate (₹/unit)</label><input id="bi_or" type="number" min="0" step="0.01" value="0"></div>
+      <div><label>Client / Contract Rate (₹/unit)</label><input id="bi_sr" type="number" min="0" step="0.01" value="0"></div>
+    </div>
+    <div class="row sticky-acts"><button class="b" onclick="saveBoqItem('${esc(prj.id)}','${esc(curBoq.id)}')">Add BOQ Item</button></div>
+  </div>`:"")+
+  `<div class="card"><h2>BOQ Schedule — ${esc(curBoq.title)} (${pItems.length} Items)</h2>
+    <div class="tw"><table>
+      <tr><th>Code</th><th>Category &amp; Description</th><th>Unit</th><th>Base Qty</th><th>VO Qty</th><th>Allowed Qty</th><th>Executed</th>${canFin?"<th>Cost Breakdown (M/L/E/O)</th><th>Sell Rate</th><th>Budget / Contract</th><th>Margin</th>":""}</tr>
+      ${pItems.map(it=>{
+        const r=canFin?(cBoqRates[it.id]||{}):null;
+        return `<tr><td><b>${esc(it.itemCode)}</b>${it.isExtraItem?` <span class="badge w">Extra</span>`:""}</td><td style="white-space:normal"><b>${esc(it.category)}</b><div class="mut">${esc(it.description)}</div></td><td>${esc(it.unit)}</td><td>${fmt(it.boqQty)}</td><td>${Number(it.voQty)?fmt(it.voQty):"-"}</td><td><b>${fmt(it.totalAllowedQty)}</b></td><td>${fmt(it.executedQty||0)}</td>${canFin?`<td><b>₹${fmt(r.costRate||0)}</b><div class="mut">M:${fmt(r.materialRate||0)} L:${fmt(r.labourRate||0)} E:${fmt(r.equipmentRate||0)} O:${fmt(r.overheadRate||0)}</div></td><td><b>₹${fmt(r.sellRate||0)}</b></td><td>Bud: ₹${fmt(r.budgetAmount||0)}<div class="mut">Con: <b>₹${fmt(r.contractAmount||0)}</b></div></td><td><span class="badge ${(r.marginPct||0)>=10?"ok":((r.marginPct||0)>=0?"w":"x")}">${r.marginPct||0}%</span></td>`:""}</tr>`;
+      }).join("")||`<tr><td colspan="${canFin?11:7}"><div class="empty-st">No line items in this BOQ revision yet.</div></td></tr>`}
+    </table></div>
+  </div>`;
+}
+
+window.createBoqRevision=async projectId=>{
+  if(!canEditBoq(me))return say("Only Admin, Project Manager, or Purchase Manager can create BOQ revisions.",true);
+  if(guardDemoWrite("creating BOQ revisions"))return;
+  const prj=cProjects.find(x=>x.id===projectId);if(!prj)return;
+  const title=prompt(`Title for new BOQ revision of ${prj.code}:`,`${prj.code} Construction BOQ Rev ${(cBoqHeaders.filter(h=>h.cProjectId===projectId).length)+1}`);
+  if(title===null)return;
+  try{
+    const doc=buildBoqHeaderDoc(prj,{title},cBoqHeaders,me,Date.now());
+    const ref=await O("c_boq_headers").add(doc);
+    await audit("Created","BOQ Revision",`${prj.code} Rev ${doc.revNo}`,doc.title);
+    await reloadCollections(["construction"]);
+    cBoqRevSel=ref.id;
+    say(`Created BOQ Rev ${doc.revNo}: ${doc.title}`);
+  }catch(e){err(e)}
+};
+
+window.approveBoqHeader=async boqId=>{
+  if(!isAdmin())return say("Only Organisation Admin can approve a baseline BOQ.",true);
+  if(guardDemoWrite("approving BOQ"))return;
+  const h=cBoqHeaders.find(x=>x.id===boqId);if(!h)return;
+  try{
+    const b=db.batch();
+    cBoqHeaders.filter(x=>x.cProjectId===h.cProjectId&&x.id!==boqId&&x.isActive).forEach(old=>{
+      b.update(D("c_boq_headers/"+old.id),{isActive:false,status:"superseded",updatedAt:Date.now()});
+    });
+    b.update(D("c_boq_headers/"+boqId),{status:"approved",isActive:true,approvedBy:me.name,approvedAt:Date.now(),updatedAt:Date.now()});
+    await b.commit();
+    await audit("Approved","BOQ Revision",`${h.projectCode} Rev ${h.revNo}`,h.title);
+    await reloadCollections(["construction"]);
+    say(`BOQ Rev ${h.revNo} approved and set active.`);
+  }catch(e){err(e)}
+};
+
+window.saveBoqItem=async(projectId,boqId)=>{
+  if(!canEditBoq(me)||!canViewConstructionCosts(me))return say("You do not have permission to add BOQ items and rates.",true);
+  if(guardDemoWrite("adding BOQ items"))return;
+  let built;
+  try{
+    built=normalizeBoqItemAndRate({
+      itemCode:gv("bi_code"),category:gv("bi_cat"),unit:gv("bi_unit"),boqQty:gv("bi_qty"),description:gv("bi_desc"),
+      materialRate:gv("bi_mr"),labourRate:gv("bi_lr"),equipmentRate:gv("bi_er"),overheadRate:gv("bi_or"),sellRate:gv("bi_sr")
+    },projectId,boqId,me,Date.now());
+  }catch(e){return say(e.message,true)}
+  if(cBoqItems.some(x=>x.boqId===boqId&&x.itemCode===built.itemDoc.itemCode))return say("BOQ item code "+built.itemDoc.itemCode+" already exists in this revision.",true);
+  try{
+    const lk=await withLock("saveBoqItem",async()=>{
+      const iref=O("c_boq_items").doc();
+      const b=db.batch();
+      b.set(iref,built.itemDoc);
+      b.set(D("c_boq_rates/"+iref.id),built.rateDoc);
+      await b.commit();
+      await audit("Created","BOQ Item",built.itemDoc.itemCode,`${built.itemDoc.description.slice(0,80)} (${built.itemDoc.boqQty} ${built.itemDoc.unit})`);
+      await reloadCollections(["construction"]);
+      say(`BOQ item ${built.itemDoc.itemCode} added.`);
+    });
+    if(lk.locked)return say("BOQ item save already in progress…",false);
+  }catch(e){err(e)}
+};
+
+window.submitVariationOrder=async(projectId,boqId)=>{
+  if(guardDemoWrite("submitting variation orders"))return;
+  const prj=cProjects.find(x=>x.id===projectId);
+  const pItems=cBoqItems.filter(x=>x.cProjectId===projectId&&x.boqId===boqId);
+  let doc;
+  try{
+    doc=buildVariationOrderDoc({
+      cProjectId:projectId,projectCode:prj?prj.code:"",boqId,
+      type:gv("vo_type"),voNo:gv("vo_no"),title:gv("vo_title"),reason:gv("vo_reason"),
+      boqItemId:gv("vo_item"),deltaQty:gv("vo_qty"),
+      itemCode:gv("vo_ecode"),description:gv("vo_edesc"),category:gv("vo_ecat"),unit:gv("vo_eunit"),
+      materialRate:gv("vo_mr"),labourRate:gv("vo_lr"),equipmentRate:gv("vo_er"),overheadRate:gv("vo_or"),sellRate:gv("vo_sr")
+    },pItems,cBoqRates,me,Date.now());
+  }catch(e){return say(e.message,true)}
+  try{
+    const lk=await withLock("submitVO",async()=>{
+      await O("c_variation_orders").add(doc);
+      await audit("Submitted","Variation Order",doc.voNo,`${doc.title} (${doc.type})`);
+      await reloadCollections(["construction"]);
+      say(`Variation Order ${doc.voNo} submitted for Maker-Checker approval.`);
+    });
+    if(lk.locked)return say("Variation Order submission already in progress…",false);
+  }catch(e){err(e)}
+};
+
+window.decideVariationOrder=async(voId,decision)=>{
+  const vo=cVarOrders.find(x=>x.id===voId);if(!vo)return;
+  const reason=decision==="rejected"?prompt("Enter rejection reason (mandatory):"):(prompt("Approval remark:")||"Approved");
+  if(decision==="rejected"&&!reason)return say("Rejection cancelled.",true);
+  let upd;
+  try{upd=evaluateVariationOrderDecision(vo,me,decision,reason,cApprovalCfg,Date.now())}catch(e){return say(e.message,true)}
+  const targetItem=vo.line&&vo.line.boqItemId?cBoqItems.find(x=>x.id===vo.line.boqItemId):null;
+  const targetRate=targetItem?cBoqRates[targetItem.id]:null;
+  if(demoMode){
+    Object.assign(vo,upd);
+    if(decision==="approved"){
+      const applied=applyApprovedVoToBoq(vo,targetItem,targetRate,"BOQI_EX_"+Date.now().toString(36),me,Date.now());
+      if(applied.action==="create"){cBoqItems.push({id:applied.itemId,...applied.itemDoc});cBoqRates[applied.itemId]=applied.rateDoc}
+      else{Object.assign(targetItem,applied.itemPatch);if(targetRate)Object.assign(targetRate,applied.ratePatch)}
+    }
+    draw();return say(`Demo Mode: Variation Order ${vo.voNo} ${decision}.`);
+  }
+  try{
+    const lk=await withLock("decideVO_"+voId,async()=>{
+      const b=db.batch();
+      b.update(D("c_variation_orders/"+voId),upd);
+      if(decision==="approved"){
+        const newRef=vo.type==="EXTRA_ITEM"?O("c_boq_items").doc():null;
+        const applied=applyApprovedVoToBoq(vo,targetItem,targetRate,newRef?newRef.id:null,me,Date.now());
+        if(applied.action==="create"){
+          b.set(newRef,applied.itemDoc);
+          b.set(D("c_boq_rates/"+newRef.id),applied.rateDoc);
+        }else{
+          b.update(D("c_boq_items/"+applied.itemId),applied.itemPatch);
+          if(applied.ratePatch)b.update(D("c_boq_rates/"+applied.itemId),applied.ratePatch);
+        }
+      }
+      await b.commit();
+      await audit(decision==="approved"?"Approved":"Rejected","Variation Order",vo.voNo,`${vo.title} · ${upd.decisionReason}`);
+      await reloadCollections(["construction"]);
+      say(`Variation Order ${vo.voNo} ${decision}${decision==="approved"?" and applied to BOQ":""}.`);
+    });
+    if(lk.locked)return say("VO decision already in progress…",false);
+  }catch(e){err(e)}
+};
+
+window.exportBoqCsv=(projectId,boqId)=>{
+  if(!canViewConstructionCosts(me))return say("Financial BOQ export restricted for your role.",true);
+  const prj=cProjects.find(x=>x.id===projectId)||{code:"PRJ"};
+  const rows=cBoqItems.filter(i=>i.cProjectId===projectId&&(!boqId||i.boqId===boqId)).map(it=>{
+    const r=cBoqRates[it.id]||{};
+    return [it.itemCode,it.category,it.description,it.unit,it.boqQty,it.voQty,it.totalAllowedQty,it.executedQty||0,r.materialRate||0,r.labourRate||0,r.equipmentRate||0,r.overheadRate||0,r.costRate||0,r.sellRate||0,r.budgetAmount||0,r.contractAmount||0,r.marginPct||0];
+  });
+  csvDownload(`BuildFlow_BOQ_${prj.code}_${today()}.csv`,["Code","Category","Description","Unit","Base Qty","VO Qty","Allowed Qty","Executed","Material Rate","Labour Rate","Equipment Rate","Overhead Rate","Cost Rate","Sell Rate","Budget Amount","Contract Amount","Margin %"],rows);
+};
+
+function cTendersView(){
+  if(!has("construction"))return `<div class="card"><h2>Construction Management Not Enabled</h2></div>`;
+  if(!canViewConstructionCosts(me))return `<div class="card"><h2>Access Restricted</h2><p class="mut">Tenders, vendor quotations, and subcontractor comparisons are hidden from role <b>${esc(ROLES[me.role]||me.role)}</b>.</p></div>`;
+  const vis=visibleConstructionProjects(me,cProjects);
+  if(!vis.length)return `<div class="card"><h2>Tenders &amp; Subcontractor Quotations</h2><p class="mut">Create a construction project first.</p></div>`;
+  if(!cTenderProjSel||!vis.some(p=>p.id===cTenderProjSel))cTenderProjSel=vis[0].id;
+  const prj=vis.find(p=>p.id===cTenderProjSel);
+  const list=(cTenders||[]).filter(t=>t.cProjectId===prj.id);
+  const totalEst=list.reduce((a,t)=>a+(Number(t.estimatedCost)||0),0);
+  const totalAwarded=list.filter(t=>t.status==="awarded").reduce((a,t)=>a+(Number(t.awardedAmount)||0),0);
+  const totalSavings=list.filter(t=>t.status==="awarded").reduce((a,t)=>a+(Number(t.savingsVsEstimate)||0),0);
+
+  return `<div class="card">
+    <div class="row" style="margin:0 0 8px;justify-content:space-between">
+      <div><h2 style="margin:0">Tender Comparison &amp; Subcontractor Quotations (${list.length})</h2>
+      <p class="mut" style="margin:4px 0 0">Compare vendor bids (auto-ranked L1, L2, L3) against BOQ estimates. Awarded tenders feed directly into Project Committed Expenditure.</p></div>
+      <select style="max-width:280px" onchange="cTenderProjSel=this.value;cTenderQuoteId='';draw()">${vis.map(p=>`<option value="${esc(p.id)}" ${p.id===prj.id?"selected":""}>${esc(p.code)} — ${esc(p.name)}</option>`).join("")}</select>
+    </div>
+    <div class="kpi-grid">
+      <div><div class="mut">Packages Floated</div><div style="font-size:20px;font-weight:700">${list.length}</div><div class="mut">Est. ₹${fmt(totalEst)}</div></div>
+      <div><div class="mut">Awarded (Committed)</div><div style="font-size:20px;font-weight:700">₹${fmt(totalAwarded)}</div><div class="mut">${list.filter(t=>t.status==="awarded").length} package(s) awarded</div></div>
+      <div><div class="mut">Savings vs Estimate</div><div class="${totalSavings>=0?"recv":"pay"}" style="font-size:20px;font-weight:700">₹${fmt(totalSavings)}</div></div>
+    </div>
+  </div>
+  ${canManageTenders(me)?`<div class="card"><h2>Create Tender / Quotation Package</h2>
+    <div class="g">
+      <div><label>Package Code</label><input id="tn_code" placeholder="e.g. TND-ELC-01"></div>
+      <div><label>Package Name *</label><input id="tn_name" placeholder="e.g. Electrical & Transformer Works"></div>
+      <div><label>Estimated Cost (₹) *</label><input id="tn_est" type="number" min="1" placeholder="e.g. 2500000"></div>
+      <div><label>Scope Summary</label><input id="tn_scope" placeholder="Key deliverables / BOQ reference"></div>
+    </div>
+    <div class="row"><button class="b" onclick="saveTenderPackage('${esc(prj.id)}')">Create Tender Package</button></div>
+  </div>`:""}
+  ${list.map(t=>{
+    const ranked=rankTenderQuotes(t);
+    const adding=cTenderQuoteId===t.id;
+    return `<div class="card" style="border-left:5px solid ${t.status==="awarded"?"var(--ok)":"var(--pri)"}">
+      <div class="row" style="margin:0 0 8px;justify-content:space-between">
+        <div><h3 style="margin:0">${esc(t.packageCode)} — ${esc(t.packageName)}</h3>
+        <p class="mut" style="margin:2px 0 0">${esc(t.scopeSummary||"-")} · Estimated Cost: <b>₹${fmt(t.estimatedCost)}</b></p></div>
+        <div class="row" style="margin:0;gap:6px">
+          <span class="badge ${t.status==="awarded"?"ok":"w"}">${t.status==="awarded"?`Awarded: ${esc(t.awardedVendorName)} (₹${fmt(t.awardedAmount)})`:"Open for Quotes"}</span>
+          ${t.status!=="awarded"&&canManageTenders(me)?`<button class="b s" style="padding:5px 10px;min-height:34px" onclick="cTenderQuoteId='${adding?"":esc(t.id)}';draw()">${adding?"Close Quote Form":"+ Add Vendor Quote"}</button>`:""}
+        </div>
+      </div>
+      ${adding?`<div style="padding:10px;border:1px solid var(--line);border-radius:8px;margin-bottom:8px;background:var(--bg)">
+        <div class="g">
+          <div><label>Vendor / Subcontractor *</label><input id="tq_vendor" placeholder="Vendor name"></div>
+          <div><label>Quoted Amount (₹) *</label><input id="tq_amt" type="number" min="1"></div>
+          <div><label>Completion / Delivery Days</label><input id="tq_days" type="number" min="0" value="30"></div>
+          <div><label>Payment Terms</label><input id="tq_terms" value="30 days RA bill"></div>
+          <div style="grid-column:1/-1"><label>Commercial / Technical Notes</label><input id="tq_notes" placeholder="Exclusions, warranty, pump charges, etc."></div>
+        </div>
+        <div class="row"><button class="b" onclick="saveTenderVendorQuote('${esc(t.id)}')">Save Quote</button></div>
+      </div>`:""}
+      <div class="tw"><table><tr><th>Rank</th><th>Vendor / Subcontractor</th><th>Quoted Amount (₹)</th><th>vs Estimate</th><th>Days</th><th>Payment Terms</th><th>Notes</th>${t.status!=="awarded"&&canManageTenders(me)?"<th>Award</th>":""}</tr>
+      ${ranked.map((q,qIdx)=>`<tr><td><span class="badge ${q.rank==="L1"?"ok":""}">${esc(q.rank)}</span></td><td><b>${esc(q.vendorName)}</b></td><td><b>₹${fmt(q.quotedAmount)}</b></td><td class="${q.varianceVsEst>=0?"recv":"pay"}">${q.varianceVsEst>=0?"Save":"Over"} ₹${fmt(Math.abs(q.varianceVsEst))} (${Math.abs(q.variancePct)}%)</td><td>${q.deliveryDays||"-"}</td><td>${esc(q.paymentTerms||"-")}</td><td style="white-space:normal">${esc(q.notes||"-")}</td>${t.status!=="awarded"&&canManageTenders(me)?`<td><button class="b s" style="padding:4px 9px;min-height:32px;font-size:12px" onclick="awardTender('${esc(t.id)}',${qIdx})">Award ${esc(q.rank)}</button></td>`:""}</tr>`).join("")||`<tr><td colspan="8">No vendor quotes added yet.</td></tr>`}
+      </table></div>
+      ${t.status==="awarded"?`<p class="mut" style="margin-top:6px">Work Order Ref: <b>${esc(t.workOrderRef)}</b> · Savings vs Estimate: <b class="${t.savingsVsEstimate>=0?"recv":"pay"}">₹${fmt(t.savingsVsEstimate)}</b> · Awarded by ${esc(t.awardedBy||"-")}</p>`:""}
+    </div>`;
+  }).join("")||`<div class="card"><div class="empty-st">No tender packages created for ${esc(prj.code)} yet.</div></div>`}`;
+}
+
+window.saveTenderPackage=async projectId=>{
+  if(!canManageTenders(me))return say("You do not have permission to create tenders.",true);
+  if(guardDemoWrite("creating tender packages"))return;
+  const prj=cProjects.find(x=>x.id===projectId);
+  let doc;
+  try{doc=buildTenderDoc(prj,{packageCode:gv("tn_code"),packageName:gv("tn_name"),estimatedCost:gv("tn_est"),scopeSummary:gv("tn_scope")},me,Date.now())}catch(e){return say(e.message,true)}
+  try{
+    await O("c_tenders").add(doc);
+    await audit("Created","Tender Package",doc.packageCode,`${doc.packageName} (Est ₹${fmt(doc.estimatedCost)})`);
+    await reloadCollections(["construction"]);
+    say(`Tender package ${doc.packageCode} created.`);
+  }catch(e){err(e)}
+};
+
+window.saveTenderVendorQuote=async tenderId=>{
+  if(!canManageTenders(me))return say("You do not have permission to add vendor quotes.",true);
+  const t=cTenders.find(x=>x.id===tenderId);if(!t)return;
+  let nextQuotes;
+  try{nextQuotes=addVendorQuoteToTender(t,{vendorName:gv("tq_vendor"),quotedAmount:gv("tq_amt"),deliveryDays:gv("tq_days"),paymentTerms:gv("tq_terms"),notes:gv("tq_notes")})}catch(e){return say(e.message,true)}
+  if(demoMode){t.vendorQuotes=nextQuotes;cTenderQuoteId="";draw();return say("Demo Mode: Vendor quote added and ranked.")}
+  try{
+    await D("c_tenders/"+tenderId).update({vendorQuotes:nextQuotes,updatedAt:Date.now()});
+    await audit("Added Quote","Tender Package",t.packageCode,`${gv("tq_vendor")} ₹${gv("tq_amt")}`);
+    cTenderQuoteId="";
+    await reloadCollections(["construction"]);
+    say("Vendor quote recorded and ranked.");
+  }catch(e){err(e)}
+};
+
+window.awardTender=async(tenderId,vendorOrIdx)=>{
+  if(!canManageTenders(me))return say("You do not have permission to award tenders.",true);
+  const t=cTenders.find(x=>x.id===tenderId);if(!t)return;
+  const ranked=rankTenderQuotes(t);
+  const vendorName=typeof vendorOrIdx==="number"?((ranked[vendorOrIdx]||{}).vendorName||""):String(vendorOrIdx||"");
+  if(!vendorName)return say("Selected vendor quote not found.",true);
+  const woRef=prompt(`Award "${t.packageName}" to ${vendorName}? Enter Work Order Ref:`,`WO-${t.packageCode}`);
+  if(woRef===null)return;
+  let upd;
+  try{upd=awardTenderQuote(t,vendorName,woRef,me,Date.now())}catch(e){return say(e.message,true)}
+  if(demoMode){Object.assign(t,upd);draw();return say(`Demo Mode: Awarded ${t.packageCode} to ${vendorName}.`)}
+  try{
+    await D("c_tenders/"+tenderId).update(upd);
+    await audit("Awarded","Tender Package",t.packageCode,`${vendorName} · ₹${fmt(upd.awardedAmount)} · ${upd.workOrderRef}`);
+    await reloadCollections(["construction"]);
+    say(`Tender ${t.packageCode} awarded to ${vendorName} (${upd.workOrderRef}).`);
+  }catch(e){err(e)}
 };
 
 </script></body></html>

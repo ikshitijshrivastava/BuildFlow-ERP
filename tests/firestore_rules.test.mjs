@@ -32,6 +32,15 @@ await testEnv.withSecurityRulesDisabled(async (ctx) => {
   await db.doc('orgs/orgA/c_projects/P2').set({ code: 'PRJ-02', name: 'Tower B', active: true });
   await db.doc('orgs/orgA/c_project_financials/P1').set({ projectId: 'P1', contractValue: 50000000, budgetTotal: 40000000 });
   await db.doc('orgs/orgB/c_projects/PB1').set({ code: 'PRJ-B1', name: 'Org B Project', active: true });
+  await db.doc('orgs/orgA/c_boq_headers/BOQ1').set({ cProjectId: 'P1', revNo: 1, title: 'Rev 1', status: 'approved' });
+  await db.doc('orgs/orgA/c_boq_items/BI1').set({ cProjectId: 'P1', boqId: 'BOQ1', itemCode: 'BOQ-01', boqQty: 100, totalAllowedQty: 100 });
+  await db.doc('orgs/orgA/c_boq_items/BI2').set({ cProjectId: 'P2', boqId: 'BOQ2', itemCode: 'BOQ-01', boqQty: 50, totalAllowedQty: 50 });
+  await db.doc('orgs/orgA/c_boq_rates/BI1').set({ cProjectId: 'P1', boqId: 'BOQ1', costRate: 5000, sellRate: 6200 });
+  await db.doc('orgs/orgA/c_tenders/T1').set({ cProjectId: 'P1', packageCode: 'TND-1', estimatedCost: 1000000, status: 'open' });
+  await db.doc('orgs/orgA/c_variation_orders/VO1').set({
+    cProjectId: 'P1', boqId: 'BOQ1', voNo: 'VO-1', type: 'QTY_REVISION', title: 'Extra Concrete',
+    status: 'pending', makerUid: 'u_pm', checkerUid: null
+  });
   await db.doc('orgs/orgA/c_approvals/app1').set({
     projectId: 'P1', title: 'Waterproofing VO', amount: 250000, status: 'pending',
     makerUid: 'u_pm', checkerUid: null
@@ -145,7 +154,41 @@ try {
     await assertFails(admin.doc('orgs/orgA/c_approvals/app1').delete());
   });
 
-  console.log(`\n${pass} Firebase Emulator Firestore security rules tests passed (Core + Build 1 Construction RBAC)!`);
+  await t('Build 2: site_eng/site_supv/contractor can read assigned c_boq_items, CANNOT read unassigned projects, and are DENIED c_boq_rates & c_tenders', async () => {
+    await assertSucceeds(eng.doc('orgs/orgA/c_boq_items/BI1').get());
+    await assertSucceeds(supv.doc('orgs/orgA/c_boq_items/BI1').get());
+    await assertSucceeds(cont.doc('orgs/orgA/c_boq_items/BI1').get());
+    await assertFails(eng.doc('orgs/orgA/c_boq_items/BI2').get());
+
+    // Direct queries to sensitive rate & tender documents MUST fail for restricted roles
+    await assertFails(eng.doc('orgs/orgA/c_boq_rates/BI1').get());
+    await assertFails(supv.doc('orgs/orgA/c_boq_rates/BI1').get());
+    await assertFails(cont.doc('orgs/orgA/c_boq_rates/BI1').get());
+    await assertFails(eng.doc('orgs/orgA/c_tenders/T1').get());
+    await assertFails(supv.doc('orgs/orgA/c_tenders/T1').get());
+    await assertFails(cont.doc('orgs/orgA/c_tenders/T1').get());
+
+    // Authorized financial roles succeed
+    await assertSucceeds(pm.doc('orgs/orgA/c_boq_rates/BI1').get());
+    await assertSucceeds(acc.doc('orgs/orgA/c_boq_rates/BI1').get());
+    await assertSucceeds(pm.doc('orgs/orgA/c_tenders/T1').get());
+    await assertSucceeds(acc.doc('orgs/orgA/c_tenders/T1').get());
+  });
+
+  await t('Build 2: c_variation_orders enforces maker != checker and locks after approval', async () => {
+    await assertFails(pm.doc('orgs/orgA/c_variation_orders/VO1').update({
+      status: 'approved', checkerUid: 'u_pm', checkerName: 'PM', checkerRole: 'proj_mgr', decisionReason: 'self', decidedAt: 2
+    }));
+    await assertSucceeds(acc.doc('orgs/orgA/c_variation_orders/VO1').update({
+      status: 'approved', checkerUid: 'u_acc', checkerName: 'Acc', checkerRole: 'accountant', decisionReason: 'verified', decidedAt: 2
+    }));
+    await assertFails(admin.doc('orgs/orgA/c_variation_orders/VO1').update({
+      status: 'rejected', checkerUid: 'u_admin', checkerName: 'Admin', checkerRole: 'admin', decisionReason: 'tamper', decidedAt: 3
+    }));
+    await assertFails(admin.doc('orgs/orgA/c_variation_orders/VO1').delete());
+  });
+
+  console.log(`\n${pass} Firebase Emulator Firestore security rules tests passed (Core + Build 1 + Build 2 BOQ/VO/Tenders)!`);
 } finally {
   await testEnv.cleanup();
 }

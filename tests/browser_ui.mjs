@@ -50,6 +50,8 @@ try {
 
   for (const [slug, tabCode] of [
     ['02b-construction-projects', "goTab('cProjects')"],
+    ['02e-construction-boq', "goTab('cBoq')"],
+    ['02f-construction-tenders', "goTab('cTenders')"],
     ['02c-construction-approvals', "goTab('cApprovals')"],
     ['02d-construction-cost-centres', "goTab('cCostCentre')"],
     ['03-inventory', "goTab('items')"],

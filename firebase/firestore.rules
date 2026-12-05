@@ -1,5 +1,5 @@
 rules_version = '2';
-// BuildFlow-ERP Rules — Version 4 (Build 1: Construction & Builders RBAC, Project Isolation & Maker-Checker)
+// BuildFlow-ERP Rules — Version 5 (Build 2: BOQ, Separated Cost Rates, Variation Orders Maker-Checker & Tenders)
 // Preserves all core rules + adds module-gated, project-scoped construction rules.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -343,6 +343,76 @@ service cloud.firestore {
         && request.resource.data.status in ['approved', 'rejected']
         && request.resource.data.checkerUid == uid()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'checkerUid', 'checkerName', 'checkerRole', 'decisionReason', 'decidedAt']);
+      allow delete: if false;
+    }
+
+
+    // ---------- BUILD 2: BOQ, ESTIMATION, VARIATION ORDERS & TENDERS ----------
+    match /orgs/{oid}/c_boq_headers/{boqId} {
+      allow read: if modOn(oid, 'construction') && cProjectAllowed(oid, resource.data.cProjectId);
+      allow create: if modOn(oid, 'construction')
+        && staff(oid, ['admin', 'proj_mgr', 'purchase_mgr', 'manager'])
+        && cProjectAllowed(oid, request.resource.data.cProjectId);
+      allow update: if modOn(oid, 'construction')
+        && staff(oid, ['admin', 'proj_mgr', 'manager'])
+        && cProjectAllowed(oid, resource.data.cProjectId);
+      allow delete: if false;
+    }
+
+    // Operational BOQ quantities (no unit costs or margins — readable by site roles on assigned projects)
+    match /orgs/{oid}/c_boq_items/{itemId} {
+      allow read: if modOn(oid, 'construction') && cProjectAllowed(oid, resource.data.cProjectId);
+      allow create: if modOn(oid, 'construction')
+        && staff(oid, ['admin', 'proj_mgr', 'purchase_mgr', 'accountant', 'manager'])
+        && cProjectAllowed(oid, request.resource.data.cProjectId);
+      allow update: if modOn(oid, 'construction')
+        && staff(oid, ['admin', 'proj_mgr', 'purchase_mgr', 'accountant', 'manager'])
+        && cProjectAllowed(oid, resource.data.cProjectId);
+      allow delete: if false;
+    }
+
+    // Separated BOQ unit cost & contract rates — STRICTLY DENIED to site_eng, site_supv, storekeeper, contractor & builder_sales
+    match /orgs/{oid}/c_boq_rates/{itemId} {
+      allow read: if modOn(oid, 'construction')
+        && cCanViewFinancials(oid)
+        && cProjectAllowed(oid, resource.data.cProjectId);
+      allow create, update: if modOn(oid, 'construction')
+        && staff(oid, ['admin', 'proj_mgr', 'purchase_mgr', 'accountant', 'manager'])
+        && cProjectAllowed(oid, request.resource.data.cProjectId);
+      allow delete: if false;
+    }
+
+    // Variation Orders (Extra Items, Qty/Rate Revisions) — strict Maker-Checker & post-decision immutability
+    match /orgs/{oid}/c_variation_orders/{voId} {
+      allow read: if modOn(oid, 'construction') && cProjectAllowed(oid, resource.data.cProjectId);
+      allow create: if modOn(oid, 'construction')
+        && staff(oid, ['admin', 'proj_mgr', 'site_eng', 'purchase_mgr', 'accountant', 'manager'])
+        && cProjectAllowed(oid, request.resource.data.cProjectId)
+        && request.resource.data.status == 'pending'
+        && request.resource.data.makerUid == uid()
+        && request.resource.data.checkerUid == null;
+      allow update: if modOn(oid, 'construction')
+        && staff(oid, ['admin', 'proj_mgr', 'accountant', 'manager'])
+        && cProjectAllowed(oid, resource.data.cProjectId)
+        && resource.data.status == 'pending'
+        && resource.data.makerUid != uid()
+        && request.resource.data.status in ['approved', 'rejected']
+        && request.resource.data.checkerUid == uid()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'checkerUid', 'checkerName', 'checkerRole', 'decisionReason', 'decidedAt']);
+      allow delete: if false;
+    }
+
+    // Tenders & Vendor Bid Comparisons — financially restricted
+    match /orgs/{oid}/c_tenders/{tenderId} {
+      allow read: if modOn(oid, 'construction')
+        && cCanViewFinancials(oid)
+        && cProjectAllowed(oid, resource.data.cProjectId);
+      allow create: if modOn(oid, 'construction')
+        && staff(oid, ['admin', 'proj_mgr', 'purchase_mgr', 'accountant', 'manager'])
+        && cProjectAllowed(oid, request.resource.data.cProjectId);
+      allow update: if modOn(oid, 'construction')
+        && staff(oid, ['admin', 'proj_mgr', 'purchase_mgr', 'accountant', 'manager'])
+        && cProjectAllowed(oid, resource.data.cProjectId);
       allow delete: if false;
     }
 

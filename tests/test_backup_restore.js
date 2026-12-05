@@ -6,8 +6,9 @@ let pass = 0;
 const t = async (name, fn) => { await fn(); pass++; console.log('ok  ' + name); };
 
 (async () => {
-  await t('backup inventory covers all 34 collections (including Build 1 construction) and 7 settings', async () => {
-    assert.strictEqual(BACKUP_ALL_COLLECTIONS.length, 34);
+  await t('backup inventory covers all 39 collections (including Build 1 & Build 2 BOQ/Tenders) and 7 settings', async () => {
+    assert.strictEqual(BACKUP_ALL_COLLECTIONS.length, 39);
+    assert.ok(BACKUP_ALL_COLLECTIONS.includes('c_boq_items') && BACKUP_ALL_COLLECTIONS.includes('c_boq_rates') && BACKUP_ALL_COLLECTIONS.includes('c_variation_orders') && BACKUP_ALL_COLLECTIONS.includes('c_tenders'));
     assert.strictEqual(BACKUP_ALL_SETTINGS.length, 7);
     assert.ok(BACKUP_ALL_COLLECTIONS.includes('expenses'));
     assert.ok(BACKUP_ALL_COLLECTIONS.includes('c_projects'));
