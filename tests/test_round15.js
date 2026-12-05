@@ -6,7 +6,7 @@ const tmp=()=>fs.mkdtempSync(path.join(os.tmpdir(),'sb-drive-'));
 
 t('file names contain no colons, so they work on Windows and FAT/exFAT drives',()=>{
   const n=backupName('sri','full',Date.UTC(2026,10,28,20,30,5,123));
-  assert.ok(!n.includes(':'));assert.match(n,/^stockbill-sri-full-2026-11-28T20-30-05-123Z\.json$/)});
+  assert.ok(!n.includes(':'));assert.match(n,/^buildflow-sri-full-2026-11-28T20-30-05-123Z\.json$/)});
 t('a folder on the drive is created for the organisation and proven writable',()=>{
   const dir=tmp(),s=localStore(dir,'sri');s.check();
   assert.ok(fs.existsSync(path.join(dir,'sri')));assert.deepEqual(fs.readdirSync(path.join(dir,'sri')),[])});

@@ -3,7 +3,7 @@ import fs from 'fs';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 
 const testEnv = await initializeTestEnvironment({
-  projectId: 'stockflow-test',
+  projectId: process.env.GCLOUD_PROJECT || 'buildflow-test',
   firestore: { rules: fs.readFileSync('firebase/firestore.rules', 'utf8') },
 });
 

@@ -37,7 +37,7 @@ async function notify(message){
   if(!process.env.NTFY_TOPIC)return;
   try{
     await fetch(`https://ntfy.sh/${process.env.NTFY_TOPIC}`,{method:'POST',
-      headers:{Title:'StockBill backup problem',Priority:'high'},body:message});
+      headers:{Title:'BuildFlow-ERP backup problem',Priority:'high'},body:message});
   }catch(e){log(`could not send alert: ${e.message}`)}
 }
 

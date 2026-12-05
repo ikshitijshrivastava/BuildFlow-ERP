@@ -63,8 +63,9 @@ function bkBuildManifest(orgId,kind,docs,opts){
   };
 }
 // A backup file. kind is "full" or "incremental"; createdAt is a number (ms).
+const BK_VALID_FORMATS=["buildflow-backup","stockbill-backup"];
 function bkFile(kind,orgId,docs,deleted,createdAt,meta){
-  const f={format:"stockbill-backup",version:1,kind,orgId,createdAt,docCount:Object.keys(docs).length,deleted:deleted||[],docs};
+  const f={format:"buildflow-backup",version:1,kind,orgId,createdAt,docCount:Object.keys(docs).length,deleted:deleted||[],docs};
   if(meta&&typeof meta==="object")f.manifest=meta;
   return f;
 }
@@ -72,7 +73,7 @@ function bkFile(kind,orgId,docs,deleted,createdAt,meta){
 function bkVerifyBackup(file,expectedSha256){
   const errors=[],warnings=[];
   if(!file||typeof file!=="object")return {ok:false,errors:["Backup file is not a valid JSON object."],warnings};
-  if(file.format!=="stockbill-backup"||file.version!==1)errors.push("Unsupported backup format or version.");
+  if(!BK_VALID_FORMATS.includes(file.format)||file.version!==1)errors.push("Unsupported backup format or version.");
   if(file.kind!=="full"&&file.kind!=="incremental")errors.push("Backup kind must be full or incremental.");
   if(!file.orgId)errors.push("Backup is missing orgId.");
   if(!file.docs||typeof file.docs!=="object")errors.push("Backup is missing docs map.");
@@ -101,10 +102,10 @@ function bkRestoreDiff(incomingDocs,existingDocs){
 }
 // Rebuilds the data: start from one full backup, then apply incremental backups in the order they were taken.
 function bkRestore(full,incrementals){
-  if(!full||full.format!=="stockbill-backup"||full.version!==1||full.kind!=="full")throw new Error("Start from a FULL backup file.");
+  if(!full||!BK_VALID_FORMATS.includes(full.format)||full.version!==1||full.kind!=="full")throw new Error("Start from a FULL backup file.");
   let docs={...full.docs},last=full.createdAt;
   (incrementals||[]).forEach((f,n)=>{
-    if(!f||f.format!=="stockbill-backup"||f.kind!=="incremental")throw new Error("Incremental file "+(n+1)+" is not an incremental backup.");
+    if(!f||!BK_VALID_FORMATS.includes(f.format)||f.kind!=="incremental")throw new Error("Incremental file "+(n+1)+" is not an incremental backup.");
     if(f.orgId!==full.orgId)throw new Error("Incremental file "+(n+1)+" belongs to another organisation.");
     if(!(f.createdAt>last))throw new Error("Incremental files must be in the order they were taken (file "+(n+1)+" is out of order).");
     Object.assign(docs,f.docs);

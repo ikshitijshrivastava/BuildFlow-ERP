@@ -375,7 +375,7 @@ export async function handle(request, env = {}, deps = {}) {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders(origin, env) });
   if (request.method === 'GET' && url.pathname === '/v1/health') {
     return json({
-      ok: true, service: 'stockbill-billing', version: '3.0',
+      ok: true, service: 'buildflow-billing', version: '3.0',
       mode: env.GATEWAY_MODE || 'manual', kvBound: Boolean(env.BILLING_KV),
       onlinePaymentsEnabled: env.ONLINE_PAYMENTS_ENABLED === 'true',
       adminAuthConfigured: Boolean(String(env.BILLING_ADMIN_TOKEN || '').trim()),

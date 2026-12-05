@@ -31,7 +31,7 @@ Photos are sent directly to the Worker and are not stored in Cloudflare. R2 stor
 No secret is stored: the Worker checks sign-ins with Google's public keys, and checks membership by asking Firestore with the user's own token, so the security rules decide.
 
 ## Adding a new organisation's address (owner, from the app)
-1. Sign in to StockBill as the platform owner, and open the **Organisations** tab.
+1. Sign in to BuildFlow-ERP as the platform owner, and open the **Organisations** tab.
 2. Find **Document reading: allowed app addresses**.
 3. Add the new address on its own line, for example `https://new-shop.pages.dev`. Use https:// and no slash at the end.
 4. Tap **Save addresses**. The reading service accepts the new address within five minutes. No redeploy is needed.
@@ -41,5 +41,5 @@ The list in `wrangler.toml` is only a backup for when the database can't be reac
 
 ## Checking the reader after each deployment (one step)
 Run from the repository folder, replacing the two addresses:
-`sh scripts/check-reader.sh https://stockflow.<your-name>.workers.dev https://shreesolar.pages.dev`
+`sh scripts/check-reader.sh https://buildflow-idp.<your-name>.workers.dev https://shreesolar.pages.dev`
 It reports three things: whether the reader is running, whether it reads the allowed-address list from the database, and whether the shop's address is allowed. Each line says PASS or FAIL, with the fix.

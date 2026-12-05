@@ -1,12 +1,12 @@
-# StockFlow-ERP — Easy FAQ & Operations Guide (For Non-Accountants)
+# BuildFlow-ERP — Easy FAQ & Operations Guide (For Non-Accountants)
 
-Welcome! You do **not** need an accounting degree to run **StockFlow-ERP**. This guide explains every everyday task and GST/business term in plain, simple English.
+Welcome! You do **not** need an accounting degree to run **BuildFlow-ERP**. This guide explains every everyday task and GST/business term in plain, simple English.
 
 ---
 
 ## 1. Plain-English Dictionary (Accounting Terms Made Simple)
 
-| Term in StockFlow-ERP | What It Means in Everyday Shop / Business Language |
+| Term in BuildFlow-ERP | What It Means in Everyday Shop / Business Language |
 | :--- | :--- |
 | **Warehouse** | Any physical place where you keep stock — your main shop, godown, shed, or project site. |
 | **Stock Ledger** | A permanent passbook of every item coming IN or going OUT. Like a bank passbook, old lines are never erased; mistakes are fixed with a reversing entry. |
@@ -23,14 +23,14 @@ Welcome! You do **not** need an accounting degree to run **StockFlow-ERP**. This
 | **Debit Note** | A GST document that **increases** a customer's bill (for example, if you accidentally billed a lower rate). |
 | **HSN / SAC Code** | A 4, 6, or 8-digit government code identifying the product type (required on GST bills and E-Way Bills). |
 | **COGS & Gross Margin** | **COGS** = what you originally paid to buy the items you sold. **Gross Profit** = Sales (without GST) minus COGS. |
-| **Weighted-Average Cost** | If you bought 10 panels at ₹100 and 10 panels at ₹200, your average cost is ₹150. StockFlow-ERP computes this automatically to value your remaining stock. |
+| **Weighted-Average Cost** | If you bought 10 panels at ₹100 and 10 panels at ₹200, your average cost is ₹150. BuildFlow-ERP computes this automatically to value your remaining stock. |
 | **Rule 55 Challan** | A special GST delivery challan used when one big project or kit is delivered in multiple trucks/batches. |
 
 ---
 
 ## 2. Getting Started & Daily Operations FAQ
 
-### Q1. I am opening StockFlow-ERP for the first time. Where do I start?
+### Q1. I am opening BuildFlow-ERP for the first time. Where do I start?
 Follow the **7-Step Onboarding Wizard** under **Setup & Admin → Initial Setup & Updates**:
 1. Enter your business name, GSTIN, address, 6-digit PIN code, and bank/UPI details (**Company & Plan**).
 2. Add at least one **Warehouse** (godown/store).
@@ -38,7 +38,7 @@ Follow the **7-Step Onboarding Wizard** under **Setup & Admin → Initial Setup 
 4. Enter your **Opening Stock** (or scan your first supplier purchase bill).
 5. You are ready to create Quotations, Challans, and GST Bills!
 
-### Q2. Can I use StockFlow-ERP on my Android phone and Lenovo tablet?
+### Q2. Can I use BuildFlow-ERP on my Android phone and Lenovo tablet?
 **Yes.**
 - On **phones**, a 5-button bottom bar (**Home, Inventory, Purchases, Sales, More**) lets you operate with one thumb, and wide tables automatically turn into clean stacked cards.
 - On **tablets & desktops**, you get a collapsible sidebar, 44px touch buttons, and frozen table headers.
@@ -62,7 +62,7 @@ Go to **Purchase & Stock → Purchase (Intelligent Upload)** and tap **Intellige
 Open **Purchase & Stock → Stock Ledger** and scroll to **Transfer stock between warehouses (atomic)**. Pick the **From warehouse**, **To warehouse**, **Item**, and **Quantity**, then tap **Transfer stock**. Both godowns update together in one safe step.
 
 ### Q7. Why did the app stop me from dispatching more stock than available?
-StockFlow-ERP uses **Atomic Stock Balances** to prevent two staff members from accidentally selling or dispatching the same stock twice. If your Platform Owner has enabled **Allow negative stock (with exception)**, you can override a short-stock warning by ticking the self-approval box and typing a reason.
+BuildFlow-ERP uses **Atomic Stock Balances** to prevent two staff members from accidentally selling or dispatching the same stock twice. If your Platform Owner has enabled **Allow negative stock (with exception)**, you can override a short-stock warning by ticking the self-approval box and typing a reason.
 
 ### Q8. How do I know when an item is running low?
 Edit any item under **Masters → Items** and fill in **Reorder level / min stock** (for example, `10`). Whenever total available stock drops to 10 or less, it appears automatically in the **Low Stock Alerts** box at the top of **Stock Ledger** and on your **Home Dashboard**.
@@ -88,7 +88,7 @@ Open **Reports & Audit → Business Reports → Payments & Receivables**. The **
 - If the customer **returned some items** or you gave a **discount after billing**, open the bill and tap **+ Credit Note** so your GST and customer ledger adjust legally.
 
 ### Q13. When do I need an E-Way Bill?
-Generally whenever goods worth **₹50,000 or more** (or your state's configured threshold) move by road. Enter the **Vehicle number** and **Distance (km)** on the bill or challan, download the **NIC JSON**, upload it to the official GST E-Way Bill portal, and paste the 12-digit E-Way Bill number back into StockFlow-ERP to track its expiry.
+Generally whenever goods worth **₹50,000 or more** (or your state's configured threshold) move by road. Enter the **Vehicle number** and **Distance (km)** on the bill or challan, download the **NIC JSON**, upload it to the official GST E-Way Bill portal, and paste the 12-digit E-Way Bill number back into BuildFlow-ERP to track its expiry.
 
 ---
 
@@ -110,5 +110,5 @@ Open **Reports & Audit → Business Reports → Business Summary & Stock** and v
 ### Q17. How do I keep my data backed up and verify it?
 Open **Setup & Admin → Backup** and tap **Download full backup now** (all 28 collections saved into one `.json` file with a SHA-256 fingerprint). To double-check any backup file on your tablet, select it under **Verify a Backup File (Read-Only Integrity Check)** and tap **Verify backup file**.
 
-### Q18. What happens if my StockFlow-ERP subscription expires?
+### Q18. What happens if my BuildFlow-ERP subscription expires?
 **Your business data is NEVER deleted.** After a 5-day grace period, the app switches to read-only mode so you can still view all records and download full backups anytime. Once you renew under **Setup & Admin → Subscription & Billing**, full access resumes immediately.

@@ -54,7 +54,7 @@ export async function handle(request, env, deps) {
   const cors = corsHeaders();
   const url = new URL(request.url);
   if (request.method === 'GET' && url.pathname === '/v1/health') {
-    return new Response(JSON.stringify({ ok: true, service: 'stockbill-idp', version: '14', originAllowed: true }), {
+    return new Response(JSON.stringify({ ok: true, service: 'buildflow-idp', version: '14', originAllowed: true }), {
       status: 200, headers: { ...cors, 'content-type': 'application/json', 'cache-control': 'no-store' },
     });
   }

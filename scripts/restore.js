@@ -1,4 +1,4 @@
-// Safe restore for a StockBill organisation. Always a DRY RUN unless --apply and --confirm-org=<id> are both passed.
+// Safe restore for a BuildFlow-ERP organisation. Always a DRY RUN unless --apply and --confirm-org=<id> are both passed.
 // Usage:
 //   node scripts/restore.js --org <sourceOrgId> --full <full.json> [--inc <file.json>]... [--target-org <destOrgId>] [--apply --confirm-org=<destOrgId>] [--allow-existing]
 const fs=require('fs');

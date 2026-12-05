@@ -1,5 +1,5 @@
 # Tablet-operable Backup Restore Workflow (run from GitHub Actions on Lenovo Tab P12 — no PC or CLI needed)
-name: StockFlow-ERP Restore (Safe Dry-Run / Recovery)
+name: BuildFlow-ERP Restore (Safe Dry-Run / Recovery)
 on:
   workflow_dispatch:
     inputs:

@@ -1,6 +1,6 @@
 > **Build 61:** See `BUILD61-RELEASE-REPORT.md` for verified hardening changes and launch operations. Automated online payments are disabled by default; use manual UTR verification.
 
-# StockBill (StockFlow)
+# BuildFlow-ERP
 
 Stock, challans, billing, purchases, reports and backups for small businesses.
 
@@ -30,11 +30,11 @@ See `HANDOVER.md`.
 - **Phase 4 Executive Dashboard, Segregated Reports & Tap Feedback:** See `RELEASE-21.md` (Build 48).
 - **Phase 5 (Final) Trading P&L, System Health & Offline Resilience:** See `RELEASE-22.md` (Build 49).
 - **Build 50 UI/UX Modernisation & Commercial SaaS Platform:** See `RELEASE-23.md`, `SUBSCRIPTION-SETUP-GUIDE.md`, and `PAYMENT-INTEGRATION-GUIDE.md`.
-- **Build 52 Remaining Commercial SaaS & UX Phases (`StockFlow-ERP`):** See `RELEASE-24.md`.
+- **Build 52 Remaining Commercial SaaS & UX Phases (`BuildFlow-ERP`):** See `RELEASE-24.md`.
 - **Non-Accountant User FAQ & Smart Help (Build 53):** See `USER-FAQ-GUIDE.md` and `RELEASE-25.md`.
-- **Build 54 Final Completion of Build 50 Roadmap (`StockFlow-ERP`):** See `RELEASE-26.md`.
-- **Build 55 Performance, UPI QR Invoices & Counter UX (`StockFlow-ERP`):** See `RELEASE-27.md`.
-- **Bank Statement Upload & Reconciliation V1 (`StockFlow-ERP`):** See `RELEASE-28.md`.
-- **Build 57 GSTR-2B ITC Reconciliation & 30-Day e-Invoice IRN Watchdog (`StockFlow-ERP`):** See `RELEASE-29.md`.
-- **Build 58 Unified Complete Build — All 4 Prompts (`StockFlow-ERP`):** See `RELEASE-30.md`.
+- **Build 54 Final Completion of Build 50 Roadmap (`BuildFlow-ERP`):** See `RELEASE-26.md`.
+- **Build 55 Performance, UPI QR Invoices & Counter UX (`BuildFlow-ERP`):** See `RELEASE-27.md`.
+- **Bank Statement Upload & Reconciliation V1 (`BuildFlow-ERP`):** See `RELEASE-28.md`.
+- **Build 57 GSTR-2B ITC Reconciliation & 30-Day e-Invoice IRN Watchdog (`BuildFlow-ERP`):** See `RELEASE-29.md`.
+- **Build 58 Unified Complete Build — All 4 Prompts (`BuildFlow-ERP`):** See `RELEASE-30.md`.
 - **Build 59 QA Hardening (Speed, Accuracy, Security & Concurrency):** See `RELEASE-31.md`.

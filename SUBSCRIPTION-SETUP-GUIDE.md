@@ -1,8 +1,8 @@
-# StockBill Commercial SaaS Subscription Setup Guide
+# BuildFlow-ERP Commercial SaaS Subscription Setup Guide
 
 ## 1. Plan Catalogue (`meta/plans`)
 Sign in as **Platform Owner** and open the **SaaS & Plans** tab:
-- Three default plans are pre-configured: **StockBill Essentials** (₹799/mo), **StockBill Professional** (₹1,999/mo), and **StockBill Enterprise** (₹4,999/mo).
+- Three default plans are pre-configured: **BuildFlow-ERP Essentials** (₹799/mo), **BuildFlow-ERP Professional** (₹1,999/mo), and **BuildFlow-ERP Enterprise** (₹4,999/mo).
 - Edit prices, user limits, warehouse limits, and monthly AI OCR quotas directly in the **Configurable Plan Catalogue** table and tap **Save**. Changes immediately update the public Pricing page.
 
 ## 2. Managing Customer Subscriptions & Trials

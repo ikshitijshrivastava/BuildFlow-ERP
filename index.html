@@ -2579,7 +2579,7 @@ async function diagnoseReader(url){
   try{
     const r=await fetch(url+"/v1/health",{cache:"no-store"});
     const j=await r.json();
-    if(j.service!=="stockbill-idp")return {reachable:true,allowed:false,outdated:true};
+    if(j.service!=="buildflow-idp"&&j.service!=="stockbill-idp")return {reachable:true,allowed:false,outdated:true};
     return {reachable:true,allowed:!!j.originAllowed};
   }catch(e){}
   try{
@@ -3520,8 +3520,9 @@ function bkBuildManifest(orgId,kind,docs,opts){
   };
 }
 // A backup file. kind is "full" or "incremental"; createdAt is a number (ms).
+const BK_VALID_FORMATS=["buildflow-backup","stockbill-backup"];
 function bkFile(kind,orgId,docs,deleted,createdAt,meta){
-  const f={format:"stockbill-backup",version:1,kind,orgId,createdAt,docCount:Object.keys(docs).length,deleted:deleted||[],docs};
+  const f={format:"buildflow-backup",version:1,kind,orgId,createdAt,docCount:Object.keys(docs).length,deleted:deleted||[],docs};
   if(meta&&typeof meta==="object")f.manifest=meta;
   return f;
 }
@@ -3529,7 +3530,7 @@ function bkFile(kind,orgId,docs,deleted,createdAt,meta){
 function bkVerifyBackup(file,expectedSha256){
   const errors=[],warnings=[];
   if(!file||typeof file!=="object")return {ok:false,errors:["Backup file is not a valid JSON object."],warnings};
-  if(file.format!=="stockbill-backup"||file.version!==1)errors.push("Unsupported backup format or version.");
+  if(!BK_VALID_FORMATS.includes(file.format)||file.version!==1)errors.push("Unsupported backup format or version.");
   if(file.kind!=="full"&&file.kind!=="incremental")errors.push("Backup kind must be full or incremental.");
   if(!file.orgId)errors.push("Backup is missing orgId.");
   if(!file.docs||typeof file.docs!=="object")errors.push("Backup is missing docs map.");
@@ -3558,10 +3559,10 @@ function bkRestoreDiff(incomingDocs,existingDocs){
 }
 // Rebuilds the data: start from one full backup, then apply incremental backups in the order they were taken.
 function bkRestore(full,incrementals){
-  if(!full||full.format!=="stockbill-backup"||full.version!==1||full.kind!=="full")throw new Error("Start from a FULL backup file.");
+  if(!full||!BK_VALID_FORMATS.includes(full.format)||full.version!==1||full.kind!=="full")throw new Error("Start from a FULL backup file.");
   let docs={...full.docs},last=full.createdAt;
   (incrementals||[]).forEach((f,n)=>{
-    if(!f||f.format!=="stockbill-backup"||f.kind!=="incremental")throw new Error("Incremental file "+(n+1)+" is not an incremental backup.");
+    if(!f||!BK_VALID_FORMATS.includes(f.format)||f.kind!=="incremental")throw new Error("Incremental file "+(n+1)+" is not an incremental backup.");
     if(f.orgId!==full.orgId)throw new Error("Incremental file "+(n+1)+" belongs to another organisation.");
     if(!(f.createdAt>last))throw new Error("Incremental files must be in the order they were taken (file "+(n+1)+" is out of order).");
     Object.assign(docs,f.docs);
@@ -3869,7 +3870,7 @@ window.backupRun=async (kind,dest="download")=>{
     const file=bkFile(want,orgId,outDocs,deleted,now,meta);
     const ver=bkVerifyBackup(file,shaHex);
     if(!ver.ok)throw new Error("Backup verification failed: "+ver.errors.join("; "));
-    await saveBackupFile(`stockbill-${orgId}-${want}-${new Date(now).toISOString().slice(0,10)}.json`,file,dest);
+    await saveBackupFile(`buildflow-${orgId}-${want}-${new Date(now).toISOString().slice(0,10)}.json`,file,dest);
     localStorage.setItem(key,JSON.stringify({at:now,kind:want,manifest,sha256:shaHex}));
     if(want==="full")localStorage.setItem("sb:bkfull:"+orgId,String(now));
     await D("settings/backupStatus").set({lastAt:now,lastKind:want,lastOk:true,docCount:file.docCount,sha256:shaHex,counts:meta.counts,skipped,lastError:""},{merge:true});
@@ -4674,7 +4675,7 @@ function idpOriginsCard(){
   <p class="mut">The reading service now accepts requests from any app address. Access is controlled by each user's sign-in and organisation membership, so this list is optional and can be left empty.</p>
   <label>Addresses (one per line)</label>
   <textarea id="idpOrigins" rows="5" style="width:100%">${esc(list.join("\n"))}</textarea>
-  <label style="margin-top:8px">Photo and PDF reading service address</label><input id="idpReader" value="${esc((idpMeta&&idpMeta.readerUrl)||"")}" placeholder="https://stockbill-idp.your-subdomain.workers.dev" style="width:100%">
+  <label style="margin-top:8px">Photo and PDF reading service address</label><input id="idpReader" value="${esc((idpMeta&&idpMeta.readerUrl)||"")}" placeholder="https://buildflow-idp.your-subdomain.workers.dev" style="width:100%">
   <div class="row" style="margin-top:8px"><button class="b" onclick="saveIdpOrigins()">Save addresses</button><button class="b s" onclick="testReaderConnection()">Test reader connection</button></div>
   <p class="mut" style="margin-top:14px">Reading model licence (once, owner only). Read the licence at github.com/meta-llama/llama-models (llama3_2/LICENSE). By accepting, you confirm the company is not domiciled in and does not have its principal place of business in the European Union. Then tap Accept.</p>
   <div class="row"><button class="b" onclick="acceptReaderLicence()">Accept reading model licence</button></div></div>`;
@@ -7349,7 +7350,7 @@ window.startDemoMode=()=>{
   demoMode=true;orgId="DEMO_ORG";
   org={id:"DEMO_ORG",name:"SunSpark Solar Demo Pvt Ltd",appName:"BuildFlow-ERP",active:true,allowUpdates:true,allowNewFeatures:true,
     modules:{warehouse:true,inventory:true,sales:true,billing:true,purchase:true,reports:true,users:true,construction:true,builder:true},cards:{}};
-  me={uid:"demo-owner",name:"Demo Owner",email:"demo@stockflow-erp.in",role:"admin",super:false};
+  me={uid:"demo-owner",name:"Demo Owner",email:"demo@buildflow-erp.in",role:"admin",super:false};
   company={name:"SunSpark Solar Demo Pvt Ltd",gstin:"22BSTPM3817R1ZY",pincode:"492001",place:"Raipur",addr:"Plot 14, Solar Park, Raipur, CG",phone:"9876543210",theme:"green"};
   whs=[{id:"dw1",name:"Main Godown",location:"Raipur"},{id:"dw2",name:"Site Yard",location:"Bhilai"}];
   items=[
@@ -7552,7 +7553,7 @@ function saasOwnerView(){
   </div>
   <div class="card"><h2>Payment Gateway Worker (Optional Online Checkout)</h2>
     <p class="mut">Leave blank to use zero-fee <b>Manual UTR Verification</b>. When you deploy <code>workers/billing</code> on Cloudflare Workers with Razorpay or Cashfree secrets, enter its URL here to enable online checkout buttons.</p>
-    <div class="fg-grid"><div class="fg-pair"><label>Billing Worker URL (https://stockbill-billing....workers.dev)</label><div class="fg-in"><input id="bw_url" value="${esc(billingWorkerUrl)}" placeholder="https://stockbill-billing.yourname.workers.dev"><button class="b s" onclick="saveBillingWorkerUrl()">Save URL</button></div></div></div>
+    <div class="fg-grid"><div class="fg-pair"><label>Billing Worker URL (https://buildflow-billing....workers.dev)</label><div class="fg-in"><input id="bw_url" value="${esc(billingWorkerUrl)}" placeholder="https://buildflow-billing.yourname.workers.dev"><button class="b s" onclick="saveBillingWorkerUrl()">Save URL</button></div></div></div>
   </div>
   ${trialLeadQueueCardHtml()}
   ${ownerLegalProfileCardHtml()}
@@ -9316,7 +9317,7 @@ function normalizeLegalProfile(raw){
   const r=raw&&typeof raw==="object"?raw:{};
   return {
     legalName:String(r.legalName||"BuildFlow-ERP Technologies").trim(),
-    supportEmail:String(r.supportEmail||"support@stockflow-erp.in").trim(),
+    supportEmail:String(r.supportEmail||"support@buildflow-erp.in").trim(),
     supportPhone:String(r.supportPhone||"+91-00000-00000").trim(),
     address:String(r.address||"Bengaluru, Karnataka, India").trim(),
     gstin:String(r.gstin||"").trim(),

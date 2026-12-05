@@ -10,7 +10,7 @@ import { planApproval, diffObjects } from '../src/approve.mjs';
 
 let pass = 0;
 const t = async (name, fn) => { await fn(); pass++; console.log('ok  ' + name); };
-const PROJECT = 'stockflow-d27fe';
+const PROJECT = 'buildflow-erp-2caa6';
 const NOW = Date.UTC(2026, 4, 10, 12, 0, 0);
 
 // ---------- sample data ----------
@@ -643,7 +643,7 @@ await t('the health check answers without sign-in and reports the reader version
   const b = await res.json();
   assert.equal(res.status, 200);
   assert.equal(b.ok, true);
-  assert.equal(b.service, 'stockbill-idp');
+  assert.equal(b.service, 'buildflow-idp');
   assert.equal(b.version, '14');
 });
 

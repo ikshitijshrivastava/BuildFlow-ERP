@@ -1,7 +1,7 @@
-// Scheduled backup for StockBill. Runs in GitHub Actions, or on any computer with Node.js 22.
+// Scheduled backup for BuildFlow-ERP. Runs in GitHub Actions, or on any computer with Node.js 22.
 // Destination (BACKUP_TARGET):
 //   drive  (default): a Google Drive folder per organisation (BACKUP_FOLDERS). Needs GDRIVE_SERVICE_ACCOUNT.
-//   local: any folder on a local or external drive (BACKUP_LOCAL_DIR), e.g. E:\StockBill or /media/usb/StockBill.
+//   local: any folder on a local or external drive (BACKUP_LOCAL_DIR), e.g. E:\BuildFlow-ERP or /media/usb/BuildFlow-ERP.
 // Full backup on Sundays and on the first run; incremental on other days. KIND=full|incremental forces one.
 // Nothing is written to the repository.
 const crypto=require('crypto');
@@ -78,7 +78,7 @@ async function collect(org){
 async function setStatus(org,status){await db.doc(`orgs/${org}/settings/backupStatus`).set(status,{merge:true})}
 async function notify(message){
   if(!env.NTFY_TOPIC)return;
-  await fetch(`https://ntfy.sh/${env.NTFY_TOPIC}`,{method:'POST',headers:{Title:'StockBill backup problem',Priority:'high'},body:message}).catch(()=>{});
+  await fetch(`https://ntfy.sh/${env.NTFY_TOPIC}`,{method:'POST',headers:{Title:'BuildFlow-ERP backup problem',Priority:'high'},body:message}).catch(()=>{});
 }
 async function runOrg(org){
   const store=await storeFor(org);

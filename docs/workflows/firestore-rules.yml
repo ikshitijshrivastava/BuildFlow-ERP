@@ -1,5 +1,5 @@
 # Real Firebase Emulator Security Rules Verification (Free GitHub Actions)
-name: StockFlow-ERP Firestore Security Rules Tests
+name: BuildFlow-ERP Firestore Security Rules Tests
 on:
   workflow_dispatch:
   push:
@@ -26,4 +26,4 @@ jobs:
           cat > firebase.json <<'EOF'
           { "firestore": { "rules": "firebase/firestore.rules" } }
           EOF
-          npx firebase emulators:exec --only firestore --project stockflow-test "node tests/firestore_rules.test.mjs"
+          npx firebase emulators:exec --only firestore --project buildflow-test "node tests/firestore_rules.test.mjs"

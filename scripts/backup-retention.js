@@ -2,7 +2,7 @@
 // A restore needs one full backup plus the incremental backups taken after it. Pruning therefore
 // never deletes anything from the oldest full backup that is kept onward, and it never touches
 // file names it does not recognise.
-const NAME=/^stockbill-(.+?)-(full|incremental)-(\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z)\.json$/;
+const NAME=/^(?:buildflow|stockbill)-(.+?)-(full|incremental)-(\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z)\.json$/;
 
 // Reads org, kind and time from a file name made by backupName() in backup-store.js.
 function parseBackupName(name){

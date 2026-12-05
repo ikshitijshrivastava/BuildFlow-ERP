@@ -1,4 +1,4 @@
-# StockBill Billing & Subscription Payment Worker (Cloudflare Workers Free Tier)
+# BuildFlow-ERP Billing & Subscription Payment Worker (Cloudflare Workers Free Tier)
 
 Handles secure server-side payment order creation, signed webhook verification (Razorpay & Cashfree), idempotent event processing, and manual payment verification without exposing any gateway secret in browser code.
 

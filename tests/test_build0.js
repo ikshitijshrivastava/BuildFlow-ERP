@@ -29,7 +29,13 @@ t('index.html and manifest are cleanly rebranded to BuildFlow-ERP', () => {
 });
 
 t('service worker cache bumped for BuildFlow-ERP', () => {
-  assert.ok(sw.includes('buildflow-v4'), 'Expected bumped buildflow-v4 cache');
+  assert.ok(sw.includes('buildflow-v5'), 'Expected bumped buildflow-v5 cache');
 });
 
-console.log(`\n${pass} Build 0 verification checks passed`);
+t('zero legacy StockFlow or StockBill user-facing brand strings remain in app shell & emails', () => {
+  assert.ok(!html.includes('stockflow-erp.in'), 'Old stockflow-erp.in email must not remain');
+  assert.ok(!html.includes('stockbill-billing'), 'Old stockbill-billing placeholder must not remain');
+  assert.ok(!sw.includes('StockBill'), 'Old StockBill comment must not remain in sw.js');
+});
+
+console.log(`\n${pass} Build 0 / Rebrand verification checks passed`);

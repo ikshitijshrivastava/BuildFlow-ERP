@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds and publishes one customer's copy of StockBill to Cloudflare Pages (free).
+# Builds and publishes one customer's copy of BuildFlow-ERP to Cloudflare Pages (free).
 # Run on a laptop, from the folder that contains index.html and build.js.
 #
 #   sh scripts/new-customer.sh "Sri Solar Traders" sri-solar

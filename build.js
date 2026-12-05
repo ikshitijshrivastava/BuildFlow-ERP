@@ -32,8 +32,8 @@ required.forEach(f => fs.copyFileSync(f, path.join('dist', f)));
   if (brand && fs.existsSync(src)) fs.copyFileSync(src, path.join('dist', f));
 });
 
-// Replace every visible "StockBill" in the app. A replacer function is used so "$" in the name is kept as typed.
-const html = fs.readFileSync('index.html', 'utf8').replace(/StockBill/g, () => name);
+// Replace every visible "BuildFlow-ERP" in the app. A replacer function is used so "$" in the name is kept as typed.
+const html = fs.readFileSync('index.html', 'utf8').replace(/BuildFlow-ERP/g, () => name);
 fs.writeFileSync(path.join('dist', 'index.html'), html);
 
 // Customer's installed-app name

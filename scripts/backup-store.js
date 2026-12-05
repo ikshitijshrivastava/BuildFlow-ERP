@@ -7,7 +7,7 @@ const path=require('path');
 // File name that is safe on Windows, Mac, Linux and exFAT/FAT32 drives (no colons).
 function backupName(org,kind,now){
   const stamp=new Date(now).toISOString().replace(/[:.]/g,'-');
-  return `stockbill-${org}-${kind}-${stamp}.json`;
+  return `buildflow-${org}-${kind}-${stamp}.json`;
 }
 
 function localStore(dir,org){
