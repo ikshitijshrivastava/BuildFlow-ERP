@@ -1,0 +1,127 @@
+name: Build 0 - Rebrand & Firebase Switch
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/build0-rebrand.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build0-rebrand-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Switch Firebase config & rebrand to BuildFlow-ERP
+        shell: bash
+        run: |
+          node - <<'EOF'
+          const fs = require('fs');
+
+          const NEW_CFG = {
+            apiKey: "AIzaSyArj7MVcKjtMRTE1NzHTVEFRHJKh8CaIdQ",
+            authDomain: "buildflow-erp-2caa6.firebaseapp.com",
+            projectId: "buildflow-erp-2caa6",
+            storageBucket: "buildflow-erp-2caa6.firebasestorage.app",
+            messagingSenderId: "886783046592",
+            appId: "1:886783046592:web:6e33fea6ab755222a2ce25"
+          };
+
+          let html = fs.readFileSync('index.html', 'utf8');
+
+          // 1. Locate Firebase config block safely (works regardless of key order or quotes)
+          const cfgRegex = /\{[^{}]*(?:apiKey[^{}]*authDomain|authDomain[^{}]*apiKey)[^{}]*\}/g;
+          let swapped = 0;
+
+          html = html.replace(cfgRegex, (block) => {
+            if (!/AIza|firebaseapp\.com/.test(block)) return block;
+            let updated = block;
+            for (const [k, v] of Object.entries(NEW_CFG)) {
+              const keyRx = new RegExp(`(["']?${k}["']?\\s*:\\s*)(["'])([^"']*)\\2`);
+              if (keyRx.test(updated)) {
+                updated = updated.replace(keyRx, `$1$2${v}$2`);
+              }
+            }
+            swapped++;
+            return updated;
+          });
+
+          if (swapped === 0 || !html.includes(NEW_CFG.projectId)) {
+            console.error('ERROR: Could not safely locate Firebase config block in index.html.');
+            html.split('\n').forEach((line, idx) => {
+              if (/firebaseConfig|apiKey|authDomain|initializeApp/i.test(line)) {
+                console.log(`Line ${idx + 1}: ${line.trim().slice(0, 140)}`);
+              }
+            });
+            process.exit(1);
+          }
+          console.log(`PASS: Updated ${swapped} Firebase config block(s) to ${NEW_CFG.projectId}.`);
+
+          // 2. Rebrand visible StockFlow-ERP strings -> BuildFlow-ERP
+          const count = (html.match(/StockFlow-ERP/g) || []).length;
+          html = html.replace(/StockFlow-ERP/g, 'BuildFlow-ERP');
+          console.log(`PASS: Rebranded ${count} occurrence(s) of StockFlow-ERP -> BuildFlow-ERP.`);
+          fs.writeFileSync('index.html', html, 'utf8');
+
+          // 3. Update PWA manifest
+          if (fs.existsSync('manifest.webmanifest')) {
+            const manifest = JSON.parse(fs.readFileSync('manifest.webmanifest', 'utf8'));
+            if (manifest.name) manifest.name = manifest.name.replace(/StockFlow-ERP|StockBill/gi, 'BuildFlow-ERP');
+            if (manifest.short_name) manifest.short_name = manifest.short_name.replace(/StockFlow-ERP|StockFlow|StockBill/gi, 'BuildFlow');
+            if (manifest.description) manifest.description = manifest.description.replace(/StockFlow-ERP|StockBill/gi, 'BuildFlow-ERP');
+            fs.writeFileSync('manifest.webmanifest', JSON.stringify(manifest, null, 2) + '\n', 'utf8');
+            console.log('PASS: Updated manifest.webmanifest.');
+          }
+
+          // 4. Bump Service Worker cache name so tablet browsers load the new app immediately
+          if (fs.existsSync('sw.js')) {
+            let sw = fs.readFileSync('sw.js', 'utf8');
+            const updatedSw = sw.replace(/(CACHE(?:_NAME)?\s*=\s*['"])([^'"]+)(['"])/, '$1buildflow-b0-$2$3');
+            fs.writeFileSync('sw.js', updatedSw, 'utf8');
+            console.log('PASS: Bumped Service Worker cache version in sw.js.');
+          }
+          EOF
+
+      - name: Build 0 Verification Gate (Config + Branding + Full Regression Tests)
+        shell: bash
+        run: |
+          set -euo pipefail
+          node - <<'EOF'
+          const fs = require('fs');
+          const html = fs.readFileSync('index.html', 'utf8');
+          if (!html.includes('buildflow-erp-2caa6')) throw new Error('Missing new Firebase projectId');
+          if (!html.includes('BuildFlow-ERP')) throw new Error('Missing BuildFlow-ERP branding');
+          const otherDomains = (html.match(/[a-z0-9-]+\.firebaseapp\.com/g) || [])
+            .filter(d => d !== 'buildflow-erp-2caa6.firebaseapp.com');
+          if (otherDomains.length > 0) {
+            throw new Error('Old Firebase authDomain still found: ' + otherDomains.join(', '));
+          }
+          console.log('PASS: Build 0 config & isolation checks passed.');
+          EOF
+          bash tests/run.sh
+
+      - name: Commit and push Build 0 (Triggers Cloudflare Auto-Deploy)
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "BuildFlow Release Bot"
+          git config user.email "release@buildflow-erp.local"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+          git commit -m "Build 0: Rebrand to BuildFlow-ERP and connect Firebase project buildflow-erp-2caa6"
+          git push
+          
