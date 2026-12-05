@@ -22,8 +22,8 @@ let pass=0;const t=async(n,f)=>{await f();pass++;console.log('ok  '+n)};
     assert.strictEqual(r.totalStorageMb,2548);
   });
   await t('buildNewPlanRecord validates name uniqueness and builds a clean configurable plan',async()=>{
-    const p=T.buildNewPlanRecord('StockFlow-ERP Starter',499,4990,['essentials','professional']);
-    assert.strictEqual(p.id,'stockflow_erp_starter');assert.strictEqual(p.monthlyPrice,499);
+    const p=T.buildNewPlanRecord('BuildFlow-ERP Starter',499,4990,['essentials','professional']);
+    assert.strictEqual(p.id,'buildflow_erp_starter');assert.strictEqual(p.monthlyPrice,499);
     assert.throws(()=>T.buildNewPlanRecord('Essentials',100,1000,['essentials']),/already exists/);
   });
   await t('withLock prevents concurrent duplicate form submissions and releases on completion',async()=>{

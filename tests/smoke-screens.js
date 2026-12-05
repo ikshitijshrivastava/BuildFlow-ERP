@@ -14,7 +14,7 @@ vm.runInContext(js,ctx,{filename:'app.js'});
 const run=(c)=>vm.runInContext(c,ctx);
 // Sample data covering all screens including Challans, Bills, Credit Notes, Purchases, Parties, Quotes, Expenses
 run(`
-orgId='o1';org={id:'o1',name:'Sri Solar',appName:'StockFlow-ERP',slug:'sri-solar',active:true,allowUpdates:true,allowNewFeatures:true,modules:{warehouse:true,inventory:true,sales:true,billing:true,purchase:true,reports:true}};
+orgId='o1';org={id:'o1',name:'Sri Solar',appName:'BuildFlow-ERP',slug:'sri-solar',active:true,allowUpdates:true,allowNewFeatures:true,modules:{warehouse:true,inventory:true,sales:true,billing:true,purchase:true,reports:true}};
 orgsList=[org];
 company={name:'Sri Solar Pvt Ltd',gstin:'29ABCDE1234F1Z5',upi:'srisolar@okicici',einvoiceMode:'gt10cr'};
 items=[{id:'ITM001',code:'ITM001',name:'Sunrise panel',name1:'Sunrise',name2:'-',name3:'-',name4:'-',name5:'-',name6:'-',name7:'-',name8:'-',unit:'pcs',hsn:'8541',gst:12,rate:9500}];

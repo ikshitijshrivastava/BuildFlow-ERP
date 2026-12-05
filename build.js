@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const name = (process.env.APP_NAME || 'StockBill').trim();
+const name = (process.env.APP_NAME || 'BuildFlow-ERP').trim();
 const brand = process.env.BRAND || '';
 
 // The name is placed into the page and the manifest, so refuse characters that would break them.

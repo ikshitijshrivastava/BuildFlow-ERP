@@ -42,7 +42,7 @@ try {
     await assertFails(unauth.doc('public_leads/l1').get());
     await assertSucceeds(unauth.doc('public_leads/l1').set({
       businessName: 'SunSpark Traders', contactName: 'Ravi', phone: '9876543210', email: 'r@s.in',
-      planId: 'professional', planName: 'StockFlow-ERP Professional', status: 'new', at: Date.now(),
+      planId: 'professional', planName: 'BuildFlow-ERP Professional', status: 'new', at: Date.now(),
     }));
     await assertFails(unauth.doc('public_leads/l_bad').set({ businessName: 'X', contactName: 'Y', status: 'approved', at: Date.now() }));
   });

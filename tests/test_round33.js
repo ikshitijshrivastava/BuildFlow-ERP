@@ -14,7 +14,7 @@ vm.runInContext(`me={name:'Asha',uid:'u1'};${helpers}\n${billing}\n${pure2}\n${p
 const T=ctx.T;
 let pass=0;const t=(n,f)=>{f();pass++;console.log('ok  '+n)};
 
-t('HELP_DOCS covers all 26 StockFlow-ERP topics with plain-English answers and sample questions',()=>{
+t('HELP_DOCS covers all 26 BuildFlow-ERP topics with plain-English answers and sample questions',()=>{
   assert.ok(T.HELP_DOCS.length>=26,'expected >=26 help topics, got '+T.HELP_DOCS.length);
   T.HELP_DOCS.forEach(h=>{
     assert.ok(h.plainAnswer&&h.plainAnswer.length>20,'missing plainAnswer on '+h.id);

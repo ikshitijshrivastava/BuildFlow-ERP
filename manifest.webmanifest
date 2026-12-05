@@ -1,6 +1,6 @@
 {
-  "name": "StockFlow-ERP",
-  "short_name": "StockFlow-ERP",
+  "name": "BuildFlow-ERP",
+  "short_name": "BuildFlow-ERP",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

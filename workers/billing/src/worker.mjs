@@ -1,4 +1,4 @@
-// StockFlow-ERP SaaS Billing & Payment Verification Worker (Cloudflare Workers Free Tier, v3.0)
+// BuildFlow-ERP SaaS Billing & Payment Verification Worker (Cloudflare Workers Free Tier, v3.0)
 // FAIL-CLOSED SECURITY:
 // - Automated Razorpay/Cashfree routes return 503 ONLINE_PAYMENTS_DISABLED unless ONLINE_PAYMENTS_ENABLED === 'true'.
 // - Real Google JWKS RS256 Firebase ID token verification + Firestore org membership & admin role check (NO fake JWT acceptance).
@@ -10,9 +10,9 @@ let jwksCache = null, jwksFetchedAt = 0;
 const processedEvents = new Set();
 
 export const SERVER_PLANS = {
-  essentials: { id: 'essentials', name: 'StockFlow-ERP Essentials', monthlyPrice: 799, annualPrice: 7990, available: true },
-  professional: { id: 'professional', name: 'StockFlow-ERP Professional', monthlyPrice: 1999, annualPrice: 19990, available: true },
-  enterprise: { id: 'enterprise', name: 'StockFlow-ERP Enterprise', monthlyPrice: 4999, annualPrice: 49990, available: true },
+  essentials: { id: 'essentials', name: 'BuildFlow-ERP Essentials', monthlyPrice: 799, annualPrice: 7990, available: true },
+  professional: { id: 'professional', name: 'BuildFlow-ERP Professional', monthlyPrice: 1999, annualPrice: 19990, available: true },
+  enterprise: { id: 'enterprise', name: 'BuildFlow-ERP Enterprise', monthlyPrice: 4999, annualPrice: 49990, available: true },
 };
 
 export const SERVER_ADDONS = {
@@ -308,7 +308,7 @@ export async function persistVerifiedPaymentToFirestore(env, payment, deps = {})
   const custSt = String(payment.customerGstin || '').slice(0, 2);
   const interState = Boolean(supSt && custSt && supSt !== custSt);
   const subDoc = {
-    orgId: oid, planId: payment.planId || 'professional', planName: payment.planName || 'StockFlow-ERP Plan',
+    orgId: oid, planId: payment.planId || 'professional', planName: payment.planName || 'BuildFlow-ERP Plan',
     status: 'active', billingCycle: payment.billingCycle || 'monthly', currentPeriodEnd: validUntil, graceDays: 5, updatedAt: now, updatedBy: 'billing-worker',
   };
   const results = await Promise.all([

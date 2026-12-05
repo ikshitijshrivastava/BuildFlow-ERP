@@ -91,7 +91,7 @@ await t('persistVerifiedPaymentToFirestore verifies HTTP status, preserves remai
   const mockFetch = async () => ({ ok: true, status: 200, json: async () => ({}) });
   const res = await persistVerifiedPaymentToFirestore(
     { PROJECT_ID: 'demo-proj', FIREBASE_SA_EMAIL: 'sa@demo.iam', FIREBASE_SA_PRIVATE_KEY: 'dummy' },
-    { orgId: 'ORG1', planId: 'professional', planName: 'StockFlow-ERP Professional', billingCycle: 'monthly', existingPeriodEnd: futureEnd, supplierGstin: '29AAAAA0000A1Z5', customerGstin: '27BBBBB1111B1Z5', amountPaise: 235882, paymentId: 'pay_99', gateway: 'razorpay' },
+    { orgId: 'ORG1', planId: 'professional', planName: 'BuildFlow-ERP Professional', billingCycle: 'monthly', existingPeriodEnd: futureEnd, supplierGstin: '29AAAAA0000A1Z5', customerGstin: '27BBBBB1111B1Z5', amountPaise: 235882, paymentId: 'pay_99', gateway: 'razorpay' },
     { fetchImpl: mockFetch, accessToken: 'tok_test' }
   );
   assert.equal(res.persisted, true);

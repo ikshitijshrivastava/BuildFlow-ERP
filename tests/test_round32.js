@@ -14,7 +14,7 @@ const T=ctx.T;
 let pass=0;const t=(n,f)=>{f();pass++;console.log('ok  '+n)};
 
 t('buildSubscriptionInvoice splits 18% GST cleanly into taxable, CGST 9%, SGST 9% and FY invoice number',()=>{
-  const inv=T.buildSubscriptionInvoice('ORG1','Shree Solar','StockFlow-ERP Professional','monthly',2358.82,'UTR999','2026-12-04',12);
+  const inv=T.buildSubscriptionInvoice('ORG1','Shree Solar','BuildFlow-ERP Professional','monthly',2358.82,'UTR999','2026-12-04',12);
   assert.strictEqual(inv.no,'SUB-INV/26-27/0012');
   assert.strictEqual(inv.total,2358.82);
   assert.strictEqual(inv.subtotal,1999);

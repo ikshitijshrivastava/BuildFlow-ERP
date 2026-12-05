@@ -45,6 +45,7 @@ node tests/test_round38.js
 node tests/test_round39.js
 node tests/test_round40.js
 node tests/smoke-screens.js
+node tests/test_build0.js
 rm -f app.js
 echo "ALL CHECKS PASSED"
 node tests/test_backup_schedule.js

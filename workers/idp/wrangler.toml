@@ -1,4 +1,4 @@
-name = "stockflow"
+name = "buildflow-idp"
 main = "src/worker.mjs"
 compatibility_date = "2026-01-01"
 
@@ -8,7 +8,7 @@ compatibility_date = "2026-01-01"
 binding = "AI"
 
 [vars]
-PROJECT_ID = "stockflow-d27fe"
+PROJECT_ID = "buildflow-erp-2caa6"
 # Browser origins allowed to call the Worker (your Cloudflare Pages addresses), comma separated
 ALLOWED_ORIGINS = "https://sri-solar.pages.dev"
 # Public web key of the app (not a secret). Lets the reader read the allowed-address list.
