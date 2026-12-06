@@ -112,3 +112,73 @@ Open **Setup & Admin → Backup** and tap **Download full backup now** (all 28 c
 
 ### Q18. What happens if my BuildFlow-ERP subscription expires?
 **Your business data is NEVER deleted.** After a 5-day grace period, the app switches to read-only mode so you can still view all records and download full backups anytime. Once you renew under **Setup & Admin → Subscription & Billing**, full access resumes immediately.
+
+
+---
+
+## 3. First-Time Setup: Registering as Platform Owner & Creating Your First Organisation
+
+Follow these steps once on a fresh **BuildFlow-ERP** Firebase project (`buildflow-erp-2caa6`, 100% free Spark plan — no credit card required):
+
+1. **Confirm Firebase Console Setup:**
+   - **Authentication → Sign-in method:** Enable **Email/Password**.
+   - **Authentication → Settings → Authorized domains:** Add `buildflow-erp.pages.dev`.
+   - **Firestore Database → Rules:** Publish the latest `firebase/firestore.rules` (Version 10).
+2. **Register as Platform Owner (One-Time Bootstrap):**
+   - Open `https://buildflow-erp.pages.dev` in Chrome (Incognito recommended on first visit to bypass old cache).
+   - Because the database is empty, you will see **"Your name (first-time setup only)"** and the button **`Create platform owner`**.
+   - Enter your Name, your Owner Email, and a strong Password (min 6 chars), then tap **`Create platform owner`**.
+   - You are logged straight into the **Platform Console** (`Organisations`, `SaaS & Plans`, `Access report`, `Help`).
+3. **Create Your First Organisation (Company) for Live Use:**
+   - On the **Organisations** tab, under **New organisation (customer)**, enter:
+     - **Organisation name** (e.g. your construction company name)
+     - **Web page name** (e.g. `BuildFlow-ERP`)
+     - **Admin name** and **Admin email** *(use a **different email** from your Platform Owner email, because each Firebase Auth email can belong to either Platform Owner or one Organisation)*
+   - Under **Modules purchased**, tick:
+     - **Construction Management** *(automatically enables Warehouse, Inventory, Purchase, Sales & Billing)*
+     - **Builder & Real Estate** *(tick if you are a property developer selling flats/units/plots)*
+     - **Reports & dashboards** and **User management**
+   - Tap **`Create organisation`**.
+4. **Activate & Start Using Your Organisation:**
+   - Firebase automatically emails a **Password Reset link** to the Admin email (check Spam/Promotions if not in Inbox). The Org Admin clicks that link to set their password and log in directly.
+   - As Platform Owner, you can also tap **`Open / Enter`** on your organisation card anytime to configure Company Details, create Projects & Sites, and invite your team (returning to Platform Console via **`← Platform`**).
+
+---
+
+## 4. Construction & Builders Plain-English Dictionary
+
+| Term in BuildFlow-ERP | What It Means on Site & in Accounts |
+| :--- | :--- |
+| **BOQ (Bill of Quantities)** | Complete itemized list of construction works with allowed quantities, unit costs (Material/Labour/Equipment/Overhead), and client billing rates. |
+| **Variation Order (VO)** | Maker-Checker approved scope change for Extra Items, Quantity Revisions, or Rate Revisions after the baseline BOQ is locked. |
+| **Auto-Linked Site Warehouse** | Every Construction Site automatically creates a native `[SITE]` Warehouse inside BuildFlow-ERP's single stock ledger (zero duplicate inventory). |
+| **DPR (Daily Progress Report)** | Daily log of site activity, executed qty, labour count, weather, and `<80 KB` photo / Google Drive link. Supports **Unsynced Local Drafts** when signal drops. |
+| **MB (Measurement Book) & IS 1200** | Civil measurement record (`Nos × L × B × H`) with negative deductions for door/window openings. Approved MBs sync to BOQ and feed RA Bills. |
+| **RA Bill (Running-Account Bill)** | Interim bill generated strictly from Approved, Unbilled MB entries. Client RA posts to **GST Bills**; Contractor RA posts to **Expenses**; billed MBs lock permanently. |
+| **Mobilisation Advance** | Upfront advance paid/received to mobilize site work, automatically recovered as a % of each RA Bill up to the remaining advance balance. |
+| **Retention Money & Cap** | Security % held back from RA Bills (capped at contract limit) and released after defect-liability period. |
+| **TDS (Sec 194C / 194J / 206AA)** | Configurable income tax deduction on contractor bills (1% / 2% / 10% / 20% / Exempt) — **must be validated by your Chartered Accountant** before filing. |
+| **Maker-Checker Control** | Database-enforced segregation of duties: the user who submits a record (`Maker`) can never approve or certify their own record (`Checker`). |
+| **NCR & Snag Register** | **NCR** = failed Quality Checklist requiring verified corrective action by a different engineer. **Snag** = flat/site defect marked `Rectified` by contractor and `Closed` by Site Eng/PM. |
+| **Carpet vs. Saleable Area** | Carpet area is usable interior space; Saleable area includes walls & common areas and drives unit pricing and proportional construction cost allocation. |
+
+---
+
+## 5. Construction & Builder Operations FAQ (Builds 1–7)
+
+### Q5. Who can see sensitive project budgets, BOQ cost rates, and Work Order rates?
+Only **Organisation Admin, Project Manager, Purchase Manager, Accountant, Manager, and CA**. BuildFlow-ERP stores operational records (`c_projects`, `c_boq_items`, `c_work_orders`) separately from financial documents (`c_project_financials`, `c_boq_rates`, `c_work_order_rates`, `c_ra_bills`, `c_equipment_costs`) so **Site Engineers, Site Supervisors, Storekeepers, Contractors, and Builder Sales Executives** are blocked at the Firestore database level from reading sensitive costs.
+
+### Q6. How do I stop a Site Engineer or Contractor from seeing other projects?
+Go to **Setup & Admin → User Management**, tap **Permissions** next to that user, tick only the projects they should access under **Assigned Construction Projects**, and tap **Save permissions**.
+
+### Q7. How does BuildFlow-ERP prevent duplicate RA billing or double-booking of a flat?
+- **RA Billing:** Certifying an RA Bill runs an atomic Firestore transaction that verifies every selected MB entry is `approved` and unbilled, posts to GST Bills or Expenses, and stamps `clientRaBillId` / `contractorRaBillId` (Firestore rules forbid overwriting it).
+- **Builder Unit Booking:** Booking a flat runs an atomic transaction that checks `status == 'AVAILABLE'` and `bookingId == null`, locking the unit immediately so two sales executives cannot sell the same flat.
+
+### Q8. How do I handle site photos and drawings without upgrading to a paid Firebase plan?
+- Attach quick site photos (DPR, MB, Snags) via the photo button — BuildFlow-ERP compresses them automatically under **80 KB** right in your browser.
+- For high-resolution architectural/structural GFC drawings and HD photos, upload them to free **Google Drive** (15 GB) and paste the share link into the **Drawing Register** or DPR/MB link box.
+
+### Q9. Where do I download all 10 Construction & Builder reports?
+Open **Reports & Audit → Construction & Builder Reports**, pick either **All Accessible Projects (Consolidated)** or a single project, choose any of the 10 report tabs, and tap **Export CSV** or **Print / Save PDF**.

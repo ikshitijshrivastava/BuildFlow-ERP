@@ -20,6 +20,11 @@ const grab = (a, b) => {
 };
 
 const helpers = grab('const rnd=n=>', 'const canCreateCh=');
+const billing = grab('const money=n=>', 'const billBadge=');
+const pure2 = grab('/*PURE2-BEGIN*/', '/*PURE2-END*/');
+const pure11 = grab('/*PURE11-BEGIN*/', '/*PURE11-END*/');
+const pure13 = grab('/*PURE13-BEGIN*/', '/*PURE13-END*/');
+const pure18 = grab('/*PURE18-BEGIN*/', '/*PURE18-END*/');
 const pure25 = grab('/*PURE25-BEGIN*/', '/*PURE25-END*/');
 const bf1 = grab('/*PURE_BF1-BEGIN*/', '/*PURE_BF1-END*/');
 const bf2 = grab('/*PURE_BF2-BEGIN*/', '/*PURE_BF2-END*/');
@@ -31,11 +36,11 @@ const bf7 = grab('/*PURE_BF7-BEGIN*/', '/*PURE_BF7-END*/');
 
 const ctx = {};
 vm.createContext(ctx);
-vm.runInContext(`${helpers}\n${pure25}\n${bf1}\n${bf2}\n${bf3}\n${bf4}\n${bf5}\n${bf6}\n${bf7}\nglobalThis.T={
+vm.runInContext(`me={name:'Asha',uid:'u1'};${helpers}\n${billing}\n${pure2}\n${pure11}\n${pure13}\n${pure18}\n${pure25}\n${bf1}\n${bf2}\n${bf3}\n${bf4}\n${bf5}\n${bf6}\n${bf7}\nglobalThis.T={
   buildTowerDoc,buildUnitDoc,buildEnquiryDoc,generatePaymentSchedule,buildBookingAndUnitUpdate,
   applyBuilderCollectionToBooking,computeBuilderUnitProfitability,buildConstructionReportsPack,
   buildDemoConstructionData,buildDemoBoqTenderData,buildDemoSiteMaterialData,buildDemoDprMbData,
-  buildDemoContractorRaData,buildDemoEquipQualityData,buildDemoBuilderData
+  buildDemoContractorRaData,buildDemoEquipQualityData,buildDemoBuilderData,HELP_DOCS,searchHelpDocs,answerHelpQuestion
 };`, ctx);
 const T = ctx.T;
 
@@ -164,4 +169,20 @@ t('Build 7 UI, Backup Coverage (63 collections), Legacy Backup Restore, Firestor
   assert.deepEqual(bLib.bkRestore(legacyFull, []), { 'items/I1': { code: 'I1' } });
 });
 
-console.log(`\n${pass} Build 7 Builder submodule, 10 consolidated reports & backup compatibility tests passed`);
+t('Build 7.1 Help & Guide covers all 37 topics (Core + Construction + Builder + Owner Setup) and resolves Construction Q&A cleanly', () => {
+  const faq = fs.readFileSync('USER-FAQ-GUIDE.md', 'utf8');
+  assert.ok(T.HELP_DOCS.length >= 37, 'expected >=37 help topics, got ' + T.HELP_DOCS.length);
+  T.HELP_DOCS.forEach(h => {
+    assert.ok(h.plainAnswer && h.plainAnswer.length > 20, 'missing plainAnswer on ' + h.id);
+    assert.ok(Array.isArray(h.questions) && h.questions.length >= 1, 'missing questions on ' + h.id);
+    assert.ok(Array.isArray(h.steps) && h.steps.length >= 2, 'missing steps on ' + h.id);
+  });
+  assert.strictEqual(T.answerHelpQuestion('How do I register as Platform Owner on a fresh BuildFlow-ERP install?').topic.id, 'bf_owner_org_setup');
+  assert.strictEqual(T.answerHelpQuestion('How do I create a Client RA Bill or Contractor RA Bill from Measurement Book?').topic.id, 'bf_ra_billing');
+  assert.strictEqual(T.answerHelpQuestion('How do I reconcile actual material wastage against BOQ theoretical consumption?').topic.id, 'bf_site_materials');
+  assert.strictEqual(T.answerHelpQuestion('How do I book a unit and track milestone customer collections without double-booking?').topic.id, 'bf_builder_units');
+  assert.strictEqual(T.answerHelpQuestion('How do I raise and approve a Variation Order or Extra Item?').topic.id, 'bf_boq_vo_tenders');
+  assert.ok(faq.includes('Registering as Platform Owner') && faq.includes('Variation Order (VO)') && faq.includes('RA Bill (Running-Account Bill)'));
+});
+
+console.log(`\n${pass} Build 7.1 Builder submodule, 10 consolidated reports, Help & Guide & backup compatibility tests passed`);

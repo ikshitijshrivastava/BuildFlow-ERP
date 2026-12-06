@@ -4237,7 +4237,35 @@ const HELP_SYNONYMS={
   employee:["user","users","role","permission"],
   offline:["internet","network","wifi","cached"],
   dr:["debit","receivable","party","statement"],
-  cr:["credit","payable","party","statement"]
+  cr:["credit","payable","party","statement"],
+  boq:["quantity","quantities","estimation","variation","tender"],
+  variation:["vo","extra","boq","revision"],
+  vo:["variation","extra","boq","revision"],
+  tender:["bid","l1","quotation","subcontractor","award"],
+  requisition:["material","site","issue","indent"],
+  wastage:["reconciliation","norm","damage","shortage","consumption"],
+  reconciliation:["wastage","material","boq","closing","shortage"],
+  dpr:["progress","daily","site","supervisor","draft"],
+  mb:["measurement","book","deduction","is1200","boq"],
+  measurement:["mb","book","dimensions","executed"],
+  contractor:["subcontractor","workorder","wo","labour","tds"],
+  labour:["attendance","wage","wages","muster","overtime"],
+  ra:["running","account","retention","mobilisation","tds","measurement"],
+  retention:["ra","security","deposit","cap","release"],
+  mobilisation:["advance","recovery","ra"],
+  tds:["194c","194j","deduction","contractor","pan"],
+  equipment:["machinery","crane","pump","hire","maintenance","fuel"],
+  crane:["equipment","machinery","hire","utilisation"],
+  quality:["qc","ncr","checklist","inspection","snag"],
+  ncr:["quality","nonconformance","checklist","corrective"],
+  snag:["defect","punch","rectified","handover","quality"],
+  safety:["incident","hazard","nearmiss","capa"],
+  drawing:["drawings","gfc","revision","superseded","architect"],
+  builder:["tower","unit","flat","booking","possession","rera"],
+  flat:["unit","builder","booking","tower","carpet"],
+  unit:["flat","builder","tower","booking","profitability"],
+  booking:["unit","flat","milestone","collection","builder"],
+  owner:["platform","register","bootstrap","organisation","setup"]
 };
 
 function helpQueryTokens(query){
@@ -4409,9 +4437,75 @@ const HELP_DOCS=[
   {id:"backups",cat:"Backups & Safety",title:"Complete backups, integrity verification & disaster recovery",tab:"backup",
     keywords:"backup restore full incremental download drive json verify sha256 recovery lost data",
     questions:["How do I take a backup of my business data?","How do I check if my backup file is valid and not corrupted?","How are automatic backups taken?"],
-    plainAnswer:"Every backup saves all 28 business collections into one safe JSON file with a tamper-proof SHA-256 fingerprint. You can verify any backup file right on your tablet without touching live data.",
+    plainAnswer:"Every backup saves all 63 business, construction, and builder collections (plus 7 settings docs) into one safe JSON file with a tamper-proof SHA-256 fingerprint. Older backups remain fully restorable.",
     summary:"Download full or incremental backups, verify SHA-256 integrity on your tablet, and rely on automatic daily scheduled backups.",
-    steps:["Open Setup & Admin -> Backup and tap 'Download full backup now' (or 'Download changes since last backup').","Scroll to 'Verify a Backup File (Read-Only Integrity Check)', select any downloaded .json file, and tap Verify backup file.","Automatic backups also run on schedule via GitHub Actions and whenever an admin opens the app after 24 hours."]}
+    steps:["Open Setup & Admin -> Backup and tap 'Download full backup now' (or 'Download changes since last backup').","Scroll to 'Verify a Backup File (Read-Only Integrity Check)', select any downloaded .json file, and tap Verify backup file.","Automatic backups also run on schedule via GitHub Actions and whenever an admin opens the app after 24 hours."]},
+  {id:"bf_owner_org_setup",cat:"Getting Started",title:"Register as Platform Owner & Create Your First Organisation",tab:"orgs",
+    keywords:"platform owner register first time setup create organisation company admin invite email password construction builder switch modules",
+    questions:["How do I register as Platform Owner on a fresh BuildFlow-ERP install?","How do I create my first organisation and enable Construction and Builder modules?","How does an organisation admin set their password?"],
+    plainAnswer:"The very first person who signs up on a fresh BuildFlow-ERP database becomes the Platform Owner. From the Platform Console, you create organisations (companies), switch on Construction Management and Builder modules, and either enter the org directly or let the Org Admin sign in via their password-reset email.",
+    summary:"One-time Platform Owner bootstrap and organisation provisioning with Construction & Builder entitlements.",
+    steps:["Open your live BuildFlow-ERP site on a fresh database (ensure Email/Password Auth, Authorized Domain, and Firestore Rules are published in Firebase Console).","On the Sign In screen, enter Your Name, your Email, and a strong Password, then tap 'Create platform owner' (this button appears only once on a fresh install).","In the Platform Console (Organisations tab), fill in Organisation Name, Admin Name, and Admin Email (use a different email from your Platform Owner email).","Under 'Modules purchased', tick Construction Management (auto-enables Warehouse, Inventory, Purchase & Billing) and optionally Builder & Real Estate, then tap 'Create organisation'.","The Org Admin receives a Firebase password-reset email to set their own password and sign in. As Platform Owner, you can also tap 'Open / Enter' on any organisation card to configure it immediately."]},
+  {id:"bf_projects_sites",cat:"Construction ERP",title:"Construction Projects, Sites, Milestones & Auto-Linked Site Warehouses",tab:"cProjects",
+    keywords:"construction project site cost centre milestone progress delayed warehouse linked single ledger",
+    questions:["How do I create a construction project and site warehouse?","Why does each construction site create a warehouse automatically?","How are project progress and delayed milestones calculated?"],
+    plainAnswer:"Every Construction Project acts as a central cost centre (CC-CODE). Whenever you add a Construction Site to a project, BuildFlow-ERP automatically creates a linked Site Warehouse inside the single main stock ledger—so you never manage two separate inventories.",
+    summary:"Manage multi-site projects, weighted milestones, and unified site warehouses from one workspace.",
+    steps:["Open Masters -> Projects & Sites (Construction) and fill in Project Code, Name, Type, Client, Architect, Consultant, and Contract/Budget values.","Open the project workspace and add each site under 'Construction Sites & Auto-Linked Site Warehouses'—a native [SITE] warehouse is created atomically.","Add project phases and milestones with weightage % and planned end dates; tap '+25% / Complete' to update progress and spot overdue milestones automatically.","Use the top workspace shortcut buttons to jump straight to BOQ, Site Materials, DPR & MB, Contractors, RA Billing, Equipment, QC/Snags, Builder Units, or Reports."]},
+  {id:"bf_roles_approvals",cat:"Construction ERP",title:"9 Construction Roles, Project-Scoped Access & Maker-Checker Approvals",tab:"cApprovals",
+    keywords:"roles permissions project scoped assigned projects maker checker approval tier limit financial masking hidden costs",
+    questions:["What are the 9 construction roles and who can see budgets or rates?","How do I restrict a Site Engineer or Supervisor to one project?","How do Maker-Checker approvals and Tier 1/2/3 limits work?"],
+    plainAnswer:"BuildFlow-ERP separates operational site records from sensitive money documents at the database level. Site Engineers, Supervisors, Storekeepers, Contractors, and Builder Sales see only their assigned projects and can NEVER view project budgets, BOQ cost rates, or Work Order rates—even through browser tools.",
+    summary:"Configure project-scoped RBAC per user and enforce Maker != Checker approvals with monetary tiers.",
+    steps:["Open Setup & Admin -> User Management, invite staff, and assign one of the 9 roles (Admin, Project Manager, Site Engineer, Site Supervisor, Storekeeper, Purchase Manager, Accountant, Contractor, Builder Sales).","Tap 'Permissions' next to any user and tick their 'Assigned Construction Projects' checkboxes to isolate them to specific projects.","Open Reports & Audit -> Maker-Checker Approvals to configure Tier 1 (PM/Admin), Tier 2 (Accountant/Admin), and Tier 3 (Admin-only) approval thresholds.","Every Variation Order, Material Requisition, MB approval, Labour Wage Run, NCR closure, and RA Bill enforces Maker != Checker in both UI and Firestore rules."]},
+  {id:"bf_boq_vo_tenders",cat:"Construction ERP",title:"BOQ Cost Estimation (M/L/E/O), Variation Orders & Tender L1 Comparison",tab:"cBoq",
+    keywords:"boq bill of quantities estimation material labour equipment overhead rate variation order vo extra item tender l1 bid comparison committed",
+    questions:["How do I set up a BOQ with Material, Labour, Equipment and Overhead rates?","How do I raise and approve a Variation Order or Extra Item?","How do I compare subcontractor tender bids and award L1?"],
+    plainAnswer:"Your BOQ lists every construction item and allowed quantity, while hiding unit M/L/E/O costs and margins in a protected collection. Scope changes go through Maker-Checker Variation Orders, and Tenders auto-rank vendor quotes L1, L2, L3 against your estimate.",
+    summary:"Multi-revision BOQs, Extra Item / Qty / Rate Variation Orders, and L1 tender comparison feeding Committed Cost.",
+    steps:["Open Masters -> BOQ, Estimation & VOs, pick a project, tap '+ New BOQ Revision', and add BOQ items with M/L/E/O unit cost rates and Client sell rates.","For scope changes, open the 'Variation Orders' tab, choose Qty Revision, Extra Item, or Rate Revision, and submit. Another authorized Checker approves to atomically update the BOQ.","Open Masters -> Tenders & Quotations to float subcontract packages, enter vendor bids (auto-ranked L1/L2/L3 vs. estimate), and click Award to record the Work Order reference.","Open Reports & Audit -> Project Cost Centres to compare Revised Budget (incl. approved VOs), Committed Cost (awarded tenders + open POs), Actual Cost, and Available Headroom."]},
+  {id:"bf_site_materials",cat:"Construction ERP",title:"Site Material Requisitions, Inter-Site Transfers & BOQ Wastage Reconciliation",tab:"cMaterials",
+    keywords:"site material requisition indent issue inter site transfer return wastage damage shortage boq norm reconciliation closing stock",
+    questions:["How do site staff request cement or steel from the main godown?","How do I transfer material between two construction sites or record wastage?","How do I reconcile actual material wastage against BOQ theoretical consumption?"],
+    plainAnswer:"Site staff raise a Material Requisition, a manager approves it (Maker != Checker), and issuing it moves stock atomically inside the single Stock Ledger. Material Reconciliation compares actual consumed stock against BOQ norms to flag excess wastage and physical shortages.",
+    summary:"Single-ledger site requisitions, atomic inter-site transfers, wastage write-offs, and BOQ consumption norms.",
+    steps:["Open Purchase & Stock -> Site Materials & Requisitions, choose Project and Site, and submit a Material Requisition from a source godown.","A Project Manager or Purchase Manager approves the quantity; the Storekeeper taps 'Issue & Transfer Stock' to post atomic out/in ledger entries with duplicate-issue protection.","Use the 'Site Issue / Transfer / Wastage' tab to post daily BOQ consumption, inter-site transfers, returns to godown, or mandatory-reason wastage/damage write-offs.","Open the 'BOQ Reconciliation' tab, define BOQ Material Norms (e.g. 8.2 bags cement per cum RCC) with wastage tolerance %, enter Physical Closing Stock, and save an immutable reconciliation snapshot."]},
+  {id:"bf_dpr_mb",cat:"Construction ERP",title:"Daily Progress Reports (DPR), Local Drafts & Digital Measurement Book (MB)",tab:"cProgress",
+    keywords:"dpr daily progress report local draft weak signal photo thumbnail mb measurement book dimensions length breadth height is1200 deduction boq overrun",
+    questions:["How do supervisors log a Daily Progress Report when site internet is weak?","How does the Digital Measurement Book calculate Nos x L x B x H and deductions?","Why did Measurement Book block my entry as a BOQ overrun?"],
+    plainAnswer:"Supervisors log daily progress (or save an Unsynced Local Draft when site signal drops and sync online later). Site Engineers record civil measurements (Nos x L x B x H and IS 1200 cutout deductions), and PM approval atomically updates BOQ executed quantities while blocking overruns.",
+    summary:"Mobile-first DPR with local drafts, <80 KB photo thumbnails / Drive links, and Maker-Checker Digital MB.",
+    steps:["Open Masters -> DPR & Measurement Book and fill in Date, Stage, BOQ item, Qty Done, Labour Count, and optional <80 KB photo thumbnail or Google Drive link.","If internet signal is weak on site, tap 'Save Unsynced Local Draft'; once back online, tap 'Sync Online' to write it to Firestore.","Switch to the 'Measurement Book' tab, enter Nos x L x B x H (or Direct Qty Override), tick 'Deduction Entry' for IS 1200 door/window openings, and submit.","A different Checker (Project Manager/Admin) approves the MB, atomically updating BOQ executed quantity and marking it ready for RA Billing. If executed qty exceeds BOQ allowed qty, raise and approve a Variation Order first."]},
+  {id:"bf_contractors_labour",cat:"Construction ERP",title:"Contractors, Subcontractor Work Orders & Site Labour Wage Runs",tab:"cContractors",
+    keywords:"contractor subcontractor work order wo labour attendance muster roll wage run overtime pan tds",
+    questions:["How do I add a subcontractor and issue a Work Order?","How do I record daily site labour attendance and pay weekly wages?","Where do approved labour wages appear in accounting?"],
+    plainAnswer:"Contractors live inside your single Party Master (just tick 'Construction Contractor' and add PAN & TDS category). Daily labour attendance is verified by a Site Engineer, and approved Wage Runs post automatically into Expenses & Cash Book under the project cost centre.",
+    summary:"Unified contractor master, rate-protected Work Orders, verified labour attendance, and atomic wage expense posting.",
+    steps:["Open Masters -> Parties, add your contractor as a Supplier, tick 'Construction Contractor / Subcontractor', and set PAN, Trade, and configurable TDS category.","Open Purchase & Stock -> Contractors, WOs & Labour and issue a Work Order linked to a BOQ item with agreed qty, rate (hidden from site roles), retention %, mobilisation %, GST %, and TDS %.","Under 'Labour Attendance', supervisors log daily headcount and overtime hours; a Site Engineer verifies entries to lock them for payment.","Under 'Wage Runs', generate a wage run from verified unpaid attendance; Maker-Checker approval atomically posts the net payout into Expenses & Cash Book and prevents duplicate payment."]},
+  {id:"bf_ra_billing",cat:"Construction ERP",title:"Client & Contractor RA Billing, Retention, Mobilisation Advances & TDS",tab:"cRaBills",
+    keywords:"ra bill running account client contractor certified measurement retention cap mobilisation advance recovery tds 194c 194j sac 9954 duplicate billing",
+    questions:["How do I create a Client RA Bill or Contractor RA Bill from Measurement Book?","How are retention cap, mobilisation advance recovery, GST and TDS calculated?","How does BuildFlow-ERP prevent billing the same measurement twice?"],
+    plainAnswer:"RA Bills are built strictly from Approved, Unbilled Measurement Book entries. Certifying a Client RA Bill posts directly into GST Bills (Receivables), certifying a Contractor RA Bill posts into Expenses, and every billed measurement is permanently locked against duplicate billing.",
+    summary:"Cumulative measurement-based RA billing integrated with core GST Bills, Expenses, Advances, and Retention Ledgers.",
+    steps:["First record any Mobilisation Advances under Sales & Dispatch -> Client & Contractor RA Bills -> 'Advances & Retention'.","Choose 'Client RA Bills' or 'Contractor RA Bills', verify GST % (SAC 9954), Retention %, Mobilisation Recovery %, and configurable TDS section, then tick the unbilled Approved MB entries.","Tap 'Create RA Bill Draft'—BuildFlow-ERP computes cumulative gross, caps advance recovery at remaining balance, caps retention at the contract retention cap, and applies GST & TDS.","A different Checker taps 'Certify & Post' to atomically lock the MB entries (preventing duplicate billing), update Advances/Retention ledgers, and post into GST Bills or Expenses. Always have a Chartered Accountant review GST/TDS rates before statutory filing."]},
+  {id:"bf_equipment_quality",cat:"Construction ERP",title:"Equipment Utilisation, Quality Checklists/NCR, Snags, Safety & Drawings",tab:"cQuality",
+    keywords:"equipment machinery crane pump hire cost utilisation maintenance quality checklist ncr snag defect safety incident capa drawing revision gfc superseded",
+    questions:["How do I track machinery hours and equipment hire costs?","How do Quality Checklists raise and close an NCR?","How do contractors rectify snags and how do Drawing revisions work?"],
+    plainAnswer:"Track owned and hired machinery hours, fuel, and hire bills (posting directly to Expenses), run preset QA checklists with Maker-Checker NCR closure, assign snags for contractor rectification and engineer sign-off, log safety CAPA, and auto-supersede older GFC drawings.",
+    summary:"Site machinery management plus complete QA/QC, Snag, Safety, and Revision-Controlled Drawing registers.",
+    steps:["Open Purchase & Stock -> Equipment & Machinery to allocate owned/hired machines, log daily work/idle hours (24h cap) and diesel, and post hire/maintenance bills to Expenses.","Open Masters -> Quality, Snags, Safety & Drawings -> 'QC & NCRs', pick a preset template (RCC Slab, AAC Masonry, Waterproofing, MEP), and record PASS/FAIL checks; any FAIL auto-raises an NCR requiring a different verifier to close.","Under 'Snag Register', log flat/grid defects with <80 KB photos; Contractors can mark snags 'Rectified' but only Site Engineers/PMs/Admins can 'Verify & Close'.","Under 'Safety', log near-misses/incidents and close with mandatory Root Cause & CAPA. Under 'Drawings', uploading a new revision with the same Drawing No. automatically marks older revisions 'Superseded'."]},
+  {id:"bf_builder_units",cat:"Builder & Real Estate",title:"Builder Submodule: Towers, Units, Bookings, Payment Schedules & Profitability",tab:"bBuilder",
+    keywords:"builder developer real estate tower block floor unit flat 2bhk 3bhk enquiry booking agreement milestone payment schedule collection possession carpet saleable profitability",
+    questions:["How do I switch on the Builder module and add towers and flats?","How do I book a unit and track milestone customer collections without double-booking?","Can Builder Sales Executives see construction cost per sq.ft?"],
+    plainAnswer:"The Builder module is separately switchable for property developers. Add towers and flats, track buyer enquiries, lock units atomically on booking (preventing double-booking), waterfall customer collections across milestone schedules, and view per-unit profitability (hidden from sales staff).",
+    summary:"End-to-end developer inventory, CRM enquiries, atomic bookings, milestone collections, and unit profitability.",
+    steps:["Ask your Platform Owner to enable the 'Builder & Real Estate' module for the organisation (requires Construction Management + Billing).","Open Sales & Dispatch -> Builder: Units & Bookings -> 'Towers & Units' to add towers/blocks (with RERA no. and max floors) and individual units with carpet/saleable area and base price.","Track leads under 'Enquiries', then open 'Bookings & Collections' to book an available unit—an atomic Firestore transaction locks the unit and generates a 100% milestone payment schedule.","Open any booking to record immutable customer collection receipts (waterfall automatically across milestones) and update possession status. Admins/Accountants/PMs can inspect proportional sq.ft construction cost and margin under 'Unit Profitability'."]},
+  {id:"bf_construction_reports",cat:"Construction ERP",title:"All 10 Consolidated & Project-Wise Construction Reports (CSV & PDF)",tab:"cReports",
+    keywords:"construction reports consolidated budget actual boq executed material wastage delayed milestones contractor outstanding client ra labour equipment profitability cash flow site stock csv pdf print",
+    questions:["Where do I find all 10 construction and builder reports?","Can I view consolidated reports across all projects and export CSV or PDF?","Are financial reports hidden from site supervisors and contractors?"],
+    plainAnswer:"Open Reports & Audit -> Construction & Builder Reports to access all 10 reports for a single project or consolidated across all your accessible projects, with 1-tap CSV download and Print/Save PDF.",
+    summary:"Role-gated 10-report analytics hub covering cost, BOQ, wastage, progress, RA bills, labour/equipment, cash flow, stock, and builder units.",
+    steps:["Open Reports & Audit -> Construction & Builder Reports.","Use the Scope dropdown to switch between 'All Accessible Projects (Consolidated)' and any single project.","Switch across the 10 tabs: (1) Budget vs Actual, (2) BOQ vs Executed, (3) Material Wastage, (4) Progress & Delays, (5) Contractor Bills, (6) Client RA & Receivables, (7) Labour & Equipment, (8) Profit & Cash Flow, (9) Site Stock, and (10) Builder Units.","Tap 'Export CSV' for Excel analysis or 'Print / Save PDF' for management review. Financial tabs and stock valuations are automatically hidden from restricted site and sales roles."]}
 ];
 
 function searchHelpDocs(query,cat){
@@ -4572,12 +4666,13 @@ window.setHelpQuery=v=>{helpQuery=v;draw()};
 window.setHelpCat=c=>{helpCat=c;draw()};
 window.jumpHelpTopic=id=>{helpCat="";helpQuery="";draw();setTimeout(()=>{const el=document.getElementById("help_"+id);if(el&&el.scrollIntoView)el.scrollIntoView({behavior:"smooth",block:"start"})},20)};
 const HELP_SAMPLE_QUESTIONS=[
-  "How do I make my first GST bill?",
-  "What is CGST, SGST, IGST and ITC in simple words?",
+  "How do I register as Platform Owner on a fresh BuildFlow-ERP install?",
+  "How do I create a Client RA Bill or Contractor RA Bill from Measurement Book?",
+  "How do I reconcile actual material wastage against BOQ theoretical consumption?",
+  "How do I book a unit and track milestone customer collections without double-booking?",
+  "How do I raise and approve a Variation Order or Extra Item?",
   "How do I shift stock from one godown to another?",
-  "Customer has not paid — how to send WhatsApp reminder?",
-  "What is a Credit Note vs Debit Note?",
-  "How do I scan a supplier PDF or photo bill?",
+  "What is CGST, SGST, IGST and ITC in simple words?",
   "How do I verify my backup file?"
 ];
 
@@ -4591,7 +4686,19 @@ const PLAIN_ACCOUNTING_GLOSSARY=[
   ["Credit Note vs Debit Note","Credit Note reduces a customer's bill (returns/extra discount). Debit Note increases a bill (undercharged rate)."],
   ["Delivery Challan vs Tax Invoice","Challan dispatches physical stock out of warehouse. Tax Invoice is the GST money bill."],
   ["COGS & Gross Margin","COGS is your purchase cost of items sold. Gross Profit = Sales (ex-GST) minus COGS."],
-  ["HSN / SAC Code","4, 6, or 8-digit government product/service code required on GST bills and E-Way Bills."]
+  ["HSN / SAC Code","4, 6, or 8-digit government product/service code required on GST bills and E-Way Bills."],
+  ["BOQ (Bill of Quantities)","Itemized list of all construction work (excavation, M30 concrete, steel, masonry) with allowed quantities, unit costs (M/L/E/O), and client sell rates."],
+  ["Variation Order (VO)","Formal Maker-Checker change order required to add an Extra Item, increase/decrease BOQ quantity, or revise rates after baseline BOQ approval."],
+  ["Site Warehouse","A real BuildFlow-ERP warehouse automatically linked to a construction site so site receipts, consumption, transfers, and wastage stay in one single stock ledger."],
+  ["DPR (Daily Progress Report)","Daily site log of work executed, labour headcount, weather, and photos. Can be saved as an Unsynced Local Draft when site signal drops."],
+  ["MB (Measurement Book) & IS 1200","Official civil measurement sheet (Nos × L × B × H) with negative deductions for window/door cutouts. Approved MBs sync to BOQ and feed RA Bills."],
+  ["RA Bill (Running-Account Bill)","Stage-wise interim bill generated strictly from Approved, Unbilled MB entries. Tracks cumulative gross, recoveries, retention, GST (SAC 9954), and TDS."],
+  ["Mobilisation Advance","Upfront advance given to start site work, recovered gradually as a % of each RA Bill until the advance balance reaches zero."],
+  ["Retention Money & Cap","Small % (e.g. 5%) held back from RA Bills as defect-liability security, capped at the contract retention limit and released after handover."],
+  ["TDS (Sec 194C / 194J)","Income tax deducted at source from contractor/technical bills (configurable 1%/2%/10%/20%; must be validated by your Chartered Accountant)."],
+  ["Maker-Checker Control","Security rule enforced in Firestore ensuring the person who creates a transaction (Maker) can NEVER approve or certify their own record (Checker)."],
+  ["NCR & Snag Register","NCR flags failed QA/QC inspections requiring verified corrective action. Snags track flat/site defects from contractor rectification to engineer closure."],
+  ["Carpet Area vs. Saleable Area","Carpet area is the usable floor area inside a flat's walls; Saleable (Super Built-up) area adds walls and common areas and is used for pricing and unit cost allocation."]
 ];
 
 function helpView(){
@@ -4604,12 +4711,12 @@ function helpView(){
       <button type="button" class="b s" onclick="window.print()">Print / Save FAQ PDF</button>
     </div>
     <p class="mut">Ask any question in plain everyday English (typos and full sentences work!)—no accounting background needed.</p>
-    <div class="g"><div><label>Ask a question or search any topic</label><input id="help_q" type="search" value="${esc(helpQuery)}" placeholder="e.g. How do I transfer stock between godowns? or What is ITC?" oninput="helpQuery=this.value;renderHelpResults()"></div></div>
+    <div class="g"><div><label>Ask a question or search any topic</label><input id="help_q" type="search" value="${esc(helpQuery)}" placeholder="e.g. How do I create an RA bill from MB? or How do I register as platform owner?" oninput="helpQuery=this.value;renderHelpResults()"></div></div>
     <div class="row" style="margin-top:8px;gap:6px"><span class="mut" style="font-size:12px">Try asking:</span>${HELP_SAMPLE_QUESTIONS.map(q=>`<button type="button" class="qpill" onclick="askHelpSample('${esc(q)}')">${esc(q)}</button>`).join("")}</div>
     <div style="margin-top:10px">${cats.map(c=>`<button type="button" class="help-cat ${helpCat===c?"on":""}" onclick="setHelpCat('${esc(c)}')">${c?esc(c):"All topics ("+HELP_DOCS.length+")"}</button>`).join("")}</div>
   </div>
   <div id="help_list">${renderHelpCards(res)}</div>
-  <div class="card"><h2>Plain-English Business &amp; GST Dictionary (For Non-Accountants)</h2>
+  <div class="card"><h2>Plain-English Business &amp; GST Dictionary (Plus Construction &amp; Builder Terms)</h2>
     <p class="mut">Everyday meanings for common billing and GST terms used in BuildFlow-ERP.</p>
     <div class="tw"><table><tr><th>Term</th><th>What it means in plain English</th></tr>
     ${PLAIN_ACCOUNTING_GLOSSARY.map(([k,v])=>`<tr><td><b>${esc(k)}</b></td><td style="white-space:normal">${esc(v)}</td></tr>`).join("")}</table></div>
