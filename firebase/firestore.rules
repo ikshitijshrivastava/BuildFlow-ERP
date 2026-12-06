@@ -1,5 +1,5 @@
 rules_version = '2';
-// BuildFlow-ERP Rules — Version 10 (Build 7 Final: Switchable Builder Submodule, Anti-Double-Booking & Full Construction ERP)
+// BuildFlow-ERP Rules — Version 11 (Build 7.2 Commercial Stabilisation: Cross-Collection Role Alignment & Server-Side Field Validation)
 // Preserves all core rules + adds module-gated, project-scoped construction rules.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -257,7 +257,7 @@ service cloud.firestore {
 
     match /orgs/{oid}/bills/{id} {
       allow read: if readable(oid) && modOn(oid, 'billing');
-      allow create: if staff(oid, ['admin', 'manager', 'billdesk', 'accountant']) && modOn(oid, 'billing')
+      allow create: if staff(oid, ['admin', 'manager', 'billdesk', 'accountant', 'proj_mgr']) && modOn(oid, 'billing')
         && (request.resource.data.exception == null || approverOk(oid, request.resource.data.exception));
       allow update: if (staff(oid, ['admin', 'manager', 'accountant']) && modOn(oid, 'billing'))
         || (staff(oid, ['billdesk']) && modOn(oid, 'billing')
@@ -273,7 +273,7 @@ service cloud.firestore {
 
     match /orgs/{oid}/expenses/{id} {
       allow read: if readable(oid) && (modOn(oid, 'reports') || modOn(oid, 'billing') || modOn(oid, 'purchase') || modOn(oid, 'construction'));
-      allow create: if staff(oid, ['admin', 'manager', 'billdesk', 'accountant', 'proj_mgr'])
+      allow create: if staff(oid, ['admin', 'manager', 'billdesk', 'accountant', 'proj_mgr', 'purchase_mgr'])
         && (modOn(oid, 'reports') || modOn(oid, 'billing') || modOn(oid, 'purchase') || modOn(oid, 'construction'))
         && request.resource.data.amount is number
         && request.resource.data.amount > 0;
@@ -287,9 +287,12 @@ service cloud.firestore {
     // ---------- BUILD 1: CONSTRUCTION MANAGEMENT COLLECTIONS ----------
     match /orgs/{oid}/c_projects/{projectId} {
       allow read: if modOn(oid, 'construction') && cProjectAllowed(oid, projectId);
-      allow create: if modOn(oid, 'construction') && staff(oid, ['admin', 'proj_mgr', 'manager']);
+      allow create: if modOn(oid, 'construction') && staff(oid, ['admin', 'proj_mgr', 'manager'])
+        && request.resource.data.code is string && request.resource.data.code.size() >= 2
+        && request.resource.data.name is string && request.resource.data.name.size() >= 3;
       allow update: if modOn(oid, 'construction') && staff(oid, ['admin', 'proj_mgr', 'manager'])
-        && cProjectAllowed(oid, projectId);
+        && cProjectAllowed(oid, projectId)
+        && request.resource.data.code == resource.data.code;
       allow delete: if false;
     }
 
@@ -438,6 +441,7 @@ service cloud.firestore {
             && resource.data.makerUid != uid()
             && staff(oid, ['admin', 'proj_mgr', 'purchase_mgr', 'manager'])
             && request.resource.data.status in ['approved', 'rejected']
+            && (request.resource.data.status == 'rejected' || (request.resource.data.approvedQty is number && request.resource.data.approvedQty > 0 && request.resource.data.approvedQty <= resource.data.reqQty))
             && request.resource.data.checkerUid == uid()
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'approvedQty', 'checkerUid', 'checkerName', 'checkerRole', 'decisionReason', 'decidedAt', 'updatedAt'])
           )
@@ -641,7 +645,9 @@ service cloud.firestore {
         && cProjectAllowed(oid, request.resource.data.cProjectId)
         && request.resource.data.status == 'draft'
         && request.resource.data.makerUid == uid()
-        && request.resource.data.checkerUid == null;
+        && request.resource.data.checkerUid == null
+        && request.resource.data.currGross is number && request.resource.data.currGross > 0
+        && request.resource.data.get('netPayable', 0) is number && request.resource.data.get('netPayable', 0) >= 0;
       allow update: if modOn(oid, 'construction')
         && staff(oid, ['admin', 'proj_mgr', 'accountant', 'manager'])
         && cProjectAllowed(oid, resource.data.cProjectId)
@@ -657,9 +663,16 @@ service cloud.firestore {
       allow read: if modOn(oid, 'construction')
         && cCanViewFinancials(oid)
         && cProjectAllowed(oid, resource.data.cProjectId);
-      allow create, update: if modOn(oid, 'construction')
+      allow create: if modOn(oid, 'construction')
         && staff(oid, ['admin', 'proj_mgr', 'accountant', 'manager'])
-        && cProjectAllowed(oid, request.resource.data.cProjectId);
+        && cProjectAllowed(oid, request.resource.data.cProjectId)
+        && request.resource.data.sanctionedAmount is number && request.resource.data.sanctionedAmount > 0;
+      allow update: if modOn(oid, 'construction')
+        && staff(oid, ['admin', 'proj_mgr', 'accountant', 'manager'])
+        && cProjectAllowed(oid, resource.data.cProjectId)
+        && request.resource.data.cProjectId == resource.data.cProjectId
+        && request.resource.data.sanctionedAmount == resource.data.sanctionedAmount
+        && request.resource.data.balanceAmount is number && request.resource.data.balanceAmount >= 0;
       allow delete: if false;
     }
 
@@ -667,9 +680,16 @@ service cloud.firestore {
       allow read: if modOn(oid, 'construction')
         && cCanViewFinancials(oid)
         && cProjectAllowed(oid, resource.data.cProjectId);
-      allow create, update: if modOn(oid, 'construction')
+      allow create: if modOn(oid, 'construction')
         && staff(oid, ['admin', 'proj_mgr', 'accountant', 'manager'])
-        && cProjectAllowed(oid, request.resource.data.cProjectId);
+        && cProjectAllowed(oid, request.resource.data.cProjectId)
+        && request.resource.data.amountHeld is number && request.resource.data.amountHeld > 0;
+      allow update: if modOn(oid, 'construction')
+        && staff(oid, ['admin', 'proj_mgr', 'accountant', 'manager'])
+        && cProjectAllowed(oid, resource.data.cProjectId)
+        && request.resource.data.cProjectId == resource.data.cProjectId
+        && request.resource.data.amountHeld == resource.data.amountHeld
+        && request.resource.data.balanceHeld is number && request.resource.data.balanceHeld >= 0;
       allow delete: if false;
     }
 
@@ -688,7 +708,10 @@ service cloud.firestore {
       allow create: if modOn(oid, 'construction')
         && staff(oid, ['admin', 'proj_mgr', 'site_eng', 'site_supv', 'storekeeper', 'manager'])
         && cProjectAllowed(oid, request.resource.data.cProjectId)
-        && request.resource.data.makerUid == uid();
+        && request.resource.data.makerUid == uid()
+        && request.resource.data.get('hoursUsed', 0) >= 0
+        && request.resource.data.get('idleHours', 0) >= 0
+        && (request.resource.data.get('hoursUsed', 0) + request.resource.data.get('idleHours', 0)) <= 24;
       allow update, delete: if false;
     }
 
@@ -835,7 +858,11 @@ service cloud.firestore {
         && request.resource.data.saleValue > 0;
       allow update: if modOn(oid, 'builder')
         && staff(oid, ['admin', 'proj_mgr', 'accountant', 'builder_sales', 'manager'])
-        && cProjectAllowed(oid, resource.data.cProjectId);
+        && cProjectAllowed(oid, resource.data.cProjectId)
+        && request.resource.data.cProjectId == resource.data.cProjectId
+        && request.resource.data.unitId == resource.data.unitId
+        && request.resource.data.saleValue == resource.data.saleValue
+        && request.resource.data.get('outstandingAmount', 0) >= 0;
       allow delete: if false;
     }
 
@@ -845,7 +872,7 @@ service cloud.firestore {
         && staffRead(oid, ['admin', 'proj_mgr', 'accountant', 'builder_sales', 'manager', 'ca'])
         && cProjectAllowed(oid, resource.data.cProjectId);
       allow create: if modOn(oid, 'builder')
-        && staff(oid, ['admin', 'accountant', 'builder_sales', 'manager'])
+        && staff(oid, ['admin', 'proj_mgr', 'accountant', 'builder_sales', 'manager'])
         && cProjectAllowed(oid, request.resource.data.cProjectId)
         && request.resource.data.amount is number
         && request.resource.data.amount > 0

@@ -38,3 +38,10 @@ See `HANDOVER.md`.
 - **Build 57 GSTR-2B ITC Reconciliation & 30-Day e-Invoice IRN Watchdog (`BuildFlow-ERP`):** See `RELEASE-29.md`.
 - **Build 58 Unified Complete Build — All 4 Prompts (`BuildFlow-ERP`):** See `RELEASE-30.md`.
 - **Build 59 QA Hardening (Speed, Accuracy, Security & Concurrency):** See `RELEASE-31.md`.
+
+
+## BuildFlow-ERP Construction & Builders Suite (Builds 1–7.2)
+
+- **Build 7.2 Commercial Stabilisation & QA Release:** See `BUILD7.2-RELEASE-REPORT.md`.
+- **Complete User Guide & Plain-English FAQ:** See `USER-FAQ-GUIDE.md`.
+- **Zero-Card Free Stack:** GitHub Free + GitHub Actions, Firebase Spark Plan (`buildflow-erp-2caa6`), Cloudflare Pages auto-deploy from `main`.

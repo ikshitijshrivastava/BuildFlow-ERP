@@ -411,7 +411,47 @@ try {
     await assertFails(admin.doc('orgs/orgA/b_collections/C1').delete());
   });
 
-  console.log(`\n${pass} Firebase Emulator Firestore security rules tests passed (Core + Build 1-7 Complete BuildFlow-ERP)!`);
+  await t('Build 7.2: cross-collection role alignment (proj_mgr Client RA bill & booking advance, purchase_mgr equipment expense) and server-side validation rules', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await db.doc('userOrg/u_pur').set({ orgId: 'orgA' });
+      await db.doc('orgs/orgA/users/u_pur').set({ name: 'Purchase Mgr', role: 'purchase_mgr', active: true, assignedProjects: ['P1'] });
+      await db.doc('orgs/orgA/c_material_requisitions/MR_VAL').set({
+        cProjectId: 'P1', cSiteId: 'S1', itemId: 'CEM', reqQty: 50, approvedQty: 0, status: 'pending',
+        makerUid: 'u_supv', checkerUid: null, issueTxKey: null
+      });
+      await db.doc('orgs/orgA/c_advances/ADV_VAL').set({
+        cProjectId: 'P1', partyType: 'CLIENT', sanctionedAmount: 500000, recoveredAmount: 0, balanceAmount: 500000, status: 'active'
+      });
+      await db.doc('orgs/orgA/b_bookings/BK_VAL').set({
+        cProjectId: 'P1', unitId: 'U1', saleValue: 10000000, totalCollected: 1000000, outstandingAmount: 9000000, status: 'booked'
+      });
+    });
+    const pur = testEnv.authenticatedContext('u_pur').firestore();
+
+    // Fix #1: proj_mgr can post GST bill when certifying Client RA Bill
+    await assertSucceeds(pm.doc('orgs/orgA/bills/BILL_RA_PM').set({ no: 'INV-0099', total: 118000, exception: null }));
+    // Fix #2: purchase_mgr can post equipment hire expense
+    await assertSucceeds(pur.doc('orgs/orgA/expenses/EXP_EQ_PUR').set({ amount: 45000, category: 'Equipment Hire & Fuel', cancelled: false }));
+    // Fix #3: proj_mgr can record booking advance collection
+    await assertSucceeds(pm.doc('orgs/orgA/b_collections/COL_PM').set({ cProjectId: 'P1', bookingId: 'BK_VAL', amount: 500000, createdUid: 'u_pm' }));
+
+    // Server-side validation: approvedQty > reqQty (80 > 50) MUST fail!
+    await assertFails(pm.doc('orgs/orgA/c_material_requisitions/MR_VAL').update({
+      status: 'approved', approvedQty: 80, checkerUid: 'u_pm', checkerName: 'PM', checkerRole: 'proj_mgr', decisionReason: 'over', decidedAt: 2, updatedAt: 2
+    }));
+    // Server-side validation: equipment log hoursUsed + idleHours > 24 MUST fail!
+    await assertFails(supv.doc('orgs/orgA/c_equipment_logs/EQL_BAD').set({
+      cProjectId: 'P1', equipmentId: 'EQ1', hoursUsed: 18, idleHours: 10, makerUid: 'u_supv'
+    }));
+    // Server-side validation: tampering with c_advances.sanctionedAmount or b_bookings.saleValue MUST fail!
+    await assertFails(acc.doc('orgs/orgA/c_advances/ADV_VAL').update({ sanctionedAmount: 9999999, balanceAmount: 9999999 }));
+    await assertFails(sales.doc('orgs/orgA/b_bookings/BK_VAL').update({ saleValue: 1, outstandingAmount: 0 }));
+    // Valid collection update on b_bookings succeeds
+    await assertSucceeds(sales.doc('orgs/orgA/b_bookings/BK_VAL').update({ totalCollected: 1500000, outstandingAmount: 8500000 }));
+  });
+
+  console.log(`\n${pass} Firebase Emulator Firestore security rules tests passed (Core + Build 1-7.2 Complete Hardened BuildFlow-ERP)!`);
 } finally {
   await testEnv.cleanup();
 }

@@ -301,6 +301,17 @@ th,td{vertical-align:top}
   .sticky-acts{bottom:calc(58px + env(safe-area-inset-bottom,0px))}
   main{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 }
+
+/* Build 7.2: Lenovo Tab P12 (800x1280 & 1280x800) & Mobile Site Ergonomics */
+.act-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr));gap:10px;margin-top:8px}
+.act-tile{border:1px solid var(--line);border-radius:10px;padding:11px 12px;background:var(--bg);cursor:pointer;display:flex;flex-direction:column;gap:4px;min-height:66px;transition:border-color .15s}
+.act-tile:hover{border-color:var(--pri)}
+.act-tile.urgent{border-left:4px solid var(--bad)}
+.act-tile.warn{border-left:4px solid var(--pay)}
+.act-tile.ok{border-left:4px solid var(--ok)}
+@media (max-width:1024px){
+  .card .row .b,.card .row .b.s,.card .row .b.d{min-height:44px}
+}
 </style></head><body>
 <div id="act-bar"></div><div id="act-ind"><span class="dot"></span><span id="act-txt">Working…</span></div><div id="app"></div>
 
@@ -478,7 +489,11 @@ async function boot(u){
 async function loginView(m,bad){
   document.title="BuildFlow-ERP";
   let first=false;
-  try{first=!(await db.doc("meta/platform").get()).exists&&!(await db.doc("meta/setup").get()).exists}catch(e){}
+  try{
+    const sSnap=await db.doc("meta/setup").get();
+    if(!sSnap.exists){first=true}
+    else{try{first=!(await db.doc("meta/platform").get()).exists}catch(_){first=false}}
+  }catch(e){first=false}
   if(!plansCatalogue.length){
     try{const pl=await db.doc("meta/plans").get();plansCatalogue=(pl.exists&&Array.isArray(pl.data().plans)&&pl.data().plans.length)?pl.data().plans:DEFAULT_PLANS;if(pl.exists&&pl.data().billingWorkerUrl)billingWorkerUrl=pl.data().billingWorkerUrl;if(pl.exists&&pl.data().legalProfile)legalProfile=pl.data().legalProfile}catch(e){plansCatalogue=DEFAULT_PLANS}
   }
@@ -3896,7 +3911,7 @@ window.checkAndRefreshApp=async()=>{
 };
 function setupView(){
   const counts=[["Warehouses",whs.length],["Items",items.length],["Parties",parties.length],["Compliance",complianceRules.length],["Stock lines",stock.length],["Products",products.length],["Purchases",purchases.length]];
-  return `${onboardingWizardCard()}${systemHealthCard()}
+  return constructionOnboardingAndSparkCard()+`${onboardingWizardCard()}${systemHealthCard()}
   <div class="card"><h2>Initial setup status</h2><div class="row" style="gap:20px">${counts.map(([l,n])=>`<div><div class="mut">${l}</div><div style="font-size:22px;font-weight:700">${n}</div></div>`).join("")}</div></div>
   <div class="card"><h2>1. Bulk Upload Warehouses</h2><p class="mut">Columns: <b>warehouse name, location</b>. Existing warehouse names are skipped.</p>
   <div class="row"><button class="b s" onclick="csvDownload('warehouses_template.csv',['warehouse name','location'],[['Main godown','Raipur'],['Solar shed','Bhanpuri']])">Download template</button><input type="file" id="wfile" accept=".xlsx,.xls,.csv" style="max-width:260px"><button class="b" onclick="upWarehouses()">Upload warehouses</button></div></div>
@@ -4869,6 +4884,7 @@ const APP_RULES_VERSION=3;
 const newKey=()=>(typeof crypto!=="undefined"&&crypto.randomUUID)?crypto.randomUUID():(Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,12));
 const randomPassword=()=>{const a=new Uint32Array(4);crypto.getRandomValues(a);return Array.from(a,x=>x.toString(36)).join("")+"Aa1!"};
 const APP_BUILD="16.5";   // change this with every release, and publish the same value from App updates
+const BF_RELEASE="7.2";
 function updateBanner(){
   const rm=rulesMeta||{},owner=!!(me&&me.super);
   let html="";
@@ -7066,7 +7082,7 @@ function dashboardView(){
   // ROLE: WAREHOUSE KEEPER — Zero financial P&L or sensitive billing totals exposed
   if(role==="keeper"){
     const totalStockQty=rnd(Object.values(balances()).reduce((a,o)=>a+Math.max(0,avail(o)),0));
-    return `<div class="card"><h2>Warehouse Keeper Workspace</h2>
+    return constructionRoleDashboardHtml()+`<div class="card"><h2>Warehouse Keeper Workspace</h2>
       <p class="mut">Focused operational view for stock receipts, dispatches, returns, and warehouse transfers.</p>
       <div class="kpi-grid">
         <div class="kpi-tap" onclick="goTab('stock')"><div class="mut">Total Units in Stock</div><div style="font-size:22px;font-weight:700">${totalStockQty}</div></div>
@@ -7092,7 +7108,7 @@ function dashboardView(){
     const recvTotal=money(d.recv.reduce((a,r)=>a+r.balance,0));
     const ag=receivablesAgingRows(bills,parties,now);
     const overdueCnt=ag.rows.filter(r=>r.overdue).length;
-    return `<div class="card"><h2>Billing &amp; Collections Workspace</h2>
+    return constructionRoleDashboardHtml()+`<div class="card"><h2>Billing &amp; Collections Workspace</h2>
       <p class="mut">Pending invoices, payment collection, challan-to-bill conversion, and customer follow-ups.</p>
       <div class="kpi-grid">
         <div class="kpi-tap" onclick="goTab('bills')"><div class="mut">Unpaid / Partial Bills</div><div class="pay" style="font-size:22px;font-weight:700">${unpaidBills.length}</div></div>
@@ -7116,7 +7132,7 @@ function dashboardView(){
   // ROLE: MANAGER — Warehouse activity, dispatches, PO receipts, stock discrepancies, approval queue
   if(role==="manager"){
     const toVerify=challans.filter(c=>c.status==="dispatched");
-    return `<div class="card"><h2>Operations Manager Dashboard</h2>
+    return constructionRoleDashboardHtml()+`<div class="card"><h2>Operations Manager Dashboard</h2>
       <p class="mut">Warehouse activity, pending dispatches, purchase receipts, stock health, and verification queue.</p>
       <div class="kpi-grid">
         <div class="kpi-tap" onclick="goTab('challans')"><div class="mut">Dispatches Awaiting Verification</div><div class="pay" style="font-size:22px;font-weight:700">${toVerify.length}</div></div>
@@ -7171,7 +7187,7 @@ function dashboardView(){
     !health.ok?`<button class="b s" onclick="goTab('setup')" style="border-color:var(--pay);color:var(--pay)">System Health: ${health.score}/100</button>`:""
   ].filter(Boolean);
 
-  return `<div class="card"><h2>Executive Owner Dashboard</h2>
+  return constructionRoleDashboardHtml()+`<div class="card"><h2>Executive Owner Dashboard</h2>
     <p class="mut">Tap any KPI card or quick action below — highlights immediately and jumps directly to the screen.</p>
     <div class="kpi-grid">
       <div class="kpi-tap" onclick="goTab('reports')"><div class="mut">This Month Sales (${esc(curM.ym)})</div><div class="recv" style="font-size:21px;font-weight:700">₹${fmt(curM.sales)}</div></div>
@@ -7302,10 +7318,17 @@ function dataQualityDiagnostics(co,itemList,partyList,ledgerBalMap,cloudBalances
 
 /* ---------- PHASE 5 RUNTIME: OFFLINE BANNER, PARTY STATEMENT EXPORT/WA, P&L EXPORT & SYSTEM HEALTH ---------- */
 function offlineBanner(){
+  let out="";
   if(typeof navigator!=="undefined"&&navigator.onLine===false){
-    return `<div class="msg e noprint" style="white-space:normal"><b>You are currently offline:</b> Viewing cached data. Saving new bills, challans, or stock entries requires an internet connection.</div>`;
+    out+=`<div class="msg e noprint" style="white-space:normal"><b>You are currently offline:</b> Viewing cached data. Stock, billing, MB approval, and booking writes require internet. You may still save <b>Unsynced Local DPR Drafts</b> on site.</div>`;
   }
-  return "";
+  if(orgId&&has("construction")&&typeof loadLocalDprDrafts==="function"){
+    const drafts=loadLocalDprDrafts();
+    if(drafts.length){
+      out+=`<div class="msg noprint" style="background:var(--warnbg);color:var(--warnink);border-color:var(--pay);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span><b>${drafts.length} Unsynced Local DPR Draft(s)</b> saved on this device — not yet in Firestore.</span><button type="button" class="b s" style="padding:4px 10px;min-height:32px;font-size:12px" onclick="cProgSub='dpr';goTab('cProgress')">Review &amp; Sync Online →</button></div>`;
+    }
+  }
+  return out;
 }
 if(typeof window!=="undefined"&&typeof window.addEventListener==="function"){
   window.addEventListener("online",()=>{if(me)draw()});
@@ -7497,7 +7520,7 @@ function quickStripHtml(){
   if(!orgId||!me)return "";
   const favs=getFavTabs(),isFav=favs.includes(tab);
   let rec=[];try{rec=JSON.parse(localStorage.getItem("sb:recent")||"[]")}catch(_){rec=[]}
-  const labelOf=k=>({dashboard:"Home",items:"Items",stock:"Stock",challans:"Challans",bills:"Bills",quotes:"Quotes",purchases:"Purchases",parties:"Parties",reports:"Business Reports",gstReports:"GST Reports",payRecv:"Receivables",ewayHub:"E-Way/EPC",subscription:"Subscription",setup:"Setup"}[k]||k);
+  const labelOf=k=>({dashboard:"Home",cProjects:"Projects & Sites",cBoq:"BOQ & VOs",cTenders:"Tenders",cMaterials:"Site Materials",cProgress:"DPR & MB",cContractors:"Contractors",cRaBills:"RA Billing",cEquipment:"Equipment",cQuality:"QC & Snags",bBuilder:"Builder Units",cReports:"Reports (10)",cApprovals:"Approvals",cCostCentre:"Cost Centres",items:"Items",stock:"Stock",challans:"Challans",bills:"Bills",quotes:"Quotes",purchases:"Purchases",parties:"Parties",reports:"Business Reports",gstReports:"GST Reports",payRecv:"Receivables",ewayHub:"E-Way/EPC",subscription:"Subscription",setup:"Setup",help:"Help"}[k]||k);
   return `<div class="qstrip noprint">
     <button class="qpill ${isFav?"fav":""}" onclick="toggleFavTab()" title="Pin or unpin current screen">${isFav?"★ Pinned":"☆ Pin screen"}</button>
     ${favs.map(k=>`<button class="qpill fav" onclick="goTab('${esc(k)}')">★ ${esc(labelOf(k))}</button>`).join("")}
@@ -7954,15 +7977,17 @@ function currentOrgEntitlements(){
 
 function supportAccessCard(){
   const ent=orgId?currentOrgEntitlements():{planName:"Platform"};
-  const ctx=`Org: ${(org&&org.name)||orgId||"Public"} (${orgId||"-"}) · Plan: ${ent.planName} · User: ${(me&&me.name)||"-"} (${(me&&me.role)||"-"}) · Build: ${APP_BUILD}`;
+  const modsOn=org&&org.modules?Object.keys(org.modules).filter(k=>org.modules[k]).join(","):"none";
+  const ctx=`Org: ${(org&&org.name)||orgId||"Public"} (${orgId||"-"}) · Plan: ${ent.planName} · User: ${(me&&me.name)||"-"} (${(me&&me.role)||"-"}) · BuildFlow: v${BF_RELEASE} (Core ${APP_BUILD}) · Screen: ${tab||"-"} · Modules: ${modsOn} · Online: ${typeof navigator==="undefined"||navigator.onLine!==false?"Yes":"No"}`;
   const waMsg=encodeURIComponent(`Hello BuildFlow-ERP Support,\n${ctx}\nIssue / Query: `);
   const mailSub=encodeURIComponent(`BuildFlow-ERP Support Request (${orgId||"General"})`);
-  const mailBody=encodeURIComponent(`${ctx}\n\nPlease describe your query below:\n`);
-  return `<div class="card" style="border-left:5px solid var(--pri)"><h2>Customer Support &amp; Priority Helpdesk</h2>
-    <p class="mut">Need help with GST compliance, bulk imports, or your subscription? Contact support with your account details pre-filled.</p>
+  const mailBody=encodeURIComponent(`${ctx}\n\nPlease describe your query or paste screenshot details below:\n`);
+  return `<div class="card" style="border-left:5px solid var(--pri)"><h2>Customer Support &amp; Error Reporting</h2>
+    <p class="mut">Need help with construction workflows, GST/TDS settings, backups, or permissions? Your workspace diagnostics are pre-filled automatically.</p>
     <div class="row">
       <a class="b" style="text-decoration:none" href="https://wa.me/?text=${waMsg}" target="_blank" rel="noopener">WhatsApp Support</a>
       <a class="b s" style="text-decoration:none" href="mailto:?subject=${mailSub}&body=${mailBody}">Email Support Ticket</a>
+      <button type="button" class="b s" onclick="copySupportDiagnostics()">Copy Diagnostic Snapshot</button>
     </div>
   </div>`;
 }
@@ -9109,7 +9134,7 @@ function sidebarVersionBox(){
   const hasNew=eligible&&!!(rm.build&&rm.build!==APP_BUILD);
   return `<div class="sb-ver noprint">
     <div style="font-weight:700;color:var(--ink);margin-bottom:3px">App Version &amp; Update</div>
-    <div class="mut">Build <b>61</b> · Core <b>v${esc(APP_BUILD)}</b>${eligible&&rm.build?` · Latest: <b>v${esc(rm.build)}</b>`:""}</div>
+    <div class="mut">BuildFlow <b>v${esc(BF_RELEASE)}</b> · Core <b>v${esc(APP_BUILD)}</b>${eligible&&rm.build?` · Latest: <b>v${esc(rm.build)}</b>`:""}</div>
     ${hasNew?`<div style="color:var(--pay);font-weight:600;margin-top:3px">Update available!</div>`:""}
     <button type="button" class="b s" style="width:100%;margin-top:6px;padding:6px 8px;min-height:36px;font-size:12px" onclick="checkAndRefreshApp()">Check &amp; refresh</button>
   </div>`;
@@ -11251,20 +11276,33 @@ window.decideVariationOrder=async(voId,decision)=>{
   }
   try{
     const lk=await withLock("decideVO_"+voId,async()=>{
-      const b=db.batch();
-      b.update(D("c_variation_orders/"+voId),upd);
-      if(decision==="approved"){
-        const newRef=vo.type==="EXTRA_ITEM"?O("c_boq_items").doc():null;
-        const applied=applyApprovedVoToBoq(vo,targetItem,targetRate,newRef?newRef.id:null,me,Date.now());
-        if(applied.action==="create"){
-          b.set(newRef,applied.itemDoc);
-          b.set(D("c_boq_rates/"+newRef.id),applied.rateDoc);
-        }else{
-          b.update(D("c_boq_items/"+applied.itemId),applied.itemPatch);
-          if(applied.ratePatch)b.update(D("c_boq_rates/"+applied.itemId),applied.ratePatch);
+      await db.runTransaction(async t=>{
+        const vRef=D("c_variation_orders/"+voId);
+        const vSnap=await t.get(vRef);
+        if(!vSnap.exists)throw new Error("Variation Order no longer exists.");
+        const curVo={id:voId,...vSnap.data()};
+        const txUpd=evaluateVariationOrderDecision(curVo,me,decision,reason,cApprovalCfg,Date.now());
+        let curItem=null,curRate=null,iRef=null,rRef=null;
+        if(decision==="approved"&&curVo.type!=="EXTRA_ITEM"&&curVo.line&&curVo.line.boqItemId){
+          iRef=D("c_boq_items/"+curVo.line.boqItemId);
+          rRef=D("c_boq_rates/"+curVo.line.boqItemId);
+          const [iS,rS]=await Promise.all([t.get(iRef),t.get(rRef)]);
+          curItem=iS.exists?{id:curVo.line.boqItemId,...iS.data()}:null;
+          curRate=rS.exists?rS.data():null;
         }
-      }
-      await b.commit();
+        t.update(vRef,txUpd);
+        if(decision==="approved"){
+          const newRef=curVo.type==="EXTRA_ITEM"?O("c_boq_items").doc():null;
+          const applied=applyApprovedVoToBoq(curVo,curItem,curRate,newRef?newRef.id:null,me,Date.now());
+          if(applied.action==="create"){
+            t.set(newRef,applied.itemDoc);
+            t.set(D("c_boq_rates/"+newRef.id),applied.rateDoc);
+          }else{
+            t.update(iRef,applied.itemPatch);
+            if(applied.ratePatch&&rRef&&curRate)t.update(rRef,applied.ratePatch);
+          }
+        }
+      });
       await audit(decision==="approved"?"Approved":"Rejected","Variation Order",vo.voNo,`${vo.title} · ${upd.decisionReason}`);
       await reloadCollections(["construction"]);
       say(`Variation Order ${vo.voNo} ${decision}${decision==="approved"?" and applied to BOQ":""}.`);
@@ -13618,7 +13656,7 @@ window.saveConstructionAdvance=async projectId=>{
   if(!canViewConstructionCosts(me))return say("Financial permission required.",true);
   const prj=cProjects.find(x=>x.id===projectId),party=parties.find(x=>x.id===gv("adv_party"))||null,wo=cWorkOrders.find(x=>x.id===gv("adv_wo"))||null;
   let doc;
-  try{doc=buildAdvanceDoc({partyType:gv("adv_side"),advanceType:gv("adv_type"),sanctionedAmount:gv("adv_amt"),ref:gv("adv_ref")},prj,party,wo,me,Date.now())}catch(e){return say(e.message,true)}
+  try{const side=gv("adv_side");doc=buildAdvanceDoc({partyType:side,partyName:side==="CLIENT"&&!party?(prj.clientName||prj.name+" Client"):"",advanceType:gv("adv_type"),sanctionedAmount:gv("adv_amt"),ref:gv("adv_ref")},prj,party,wo,me,Date.now())}catch(e){return say(e.message,true)}
   if(demoMode){cAdvances.unshift({id:"ADV_"+Date.now(),...doc});draw();return say(`Demo Mode: Advance ${doc.ref} recorded.`)}
   try{
     await O("c_advances").add(doc);
@@ -13733,6 +13771,12 @@ window.certifyRaBill=async raId=>{
     }
     if(ra.retentionHeld>0)cRetentions.unshift({id:"RET_"+ts,cProjectId:ra.cProjectId,partyType:ra.billType,partyId:ra.partyId,partyName:ra.partyName,raBillId:raId,raNo:ra.raNo,amountHeld:ra.retentionHeld,releasedAmount:0,balanceHeld:ra.retentionHeld,releaseDueDate:"",status:"held",createdAt:ts});
     if(ra.mobAdvanceRecovery>0&&ra.advanceId){const a=cAdvances.find(x=>x.id===ra.advanceId);if(a){a.recoveredAmount=round2((a.recoveredAmount||0)+ra.mobAdvanceRecovery);a.balanceAmount=round2(Math.max(0,a.sanctionedAmount-a.recoveredAmount));if(a.balanceAmount<=0.01)a.status="recovered"}}
+    if(!isCont){
+      (ra.lines||[]).forEach(l=>{const bi=cBoqItems.find(x=>x.id===l.boqItemId);if(bi)bi.billedClientQty=round2((Number(bi.billedClientQty)||0)+(Number(l.qty)||0))});
+    }else if(ra.workOrderId){
+      const wo=cWorkOrders.find(x=>x.id===ra.workOrderId);
+      if(wo){const addQ=(ra.lines||[]).reduce((a,l)=>a+(Number(l.qty)||0),0);wo.completedQty=round2((Number(wo.completedQty)||0)+addQ)}
+    }
     Object.assign(ra,{status:"certified",linkedCoreDocId:coreNo,linkedCoreDocNo:coreNo,checkerUid:me.uid,checkerName:me.name,checkerRole:me.role,certifiedAt:ts,updatedAt:ts});
     draw();return say(`Demo Mode: ${ra.raNo} certified, MB entries locked, and posted to ${isCont?"Expenses":"GST Bills ("+coreNo+")"}.`);
   }
@@ -13759,6 +13803,10 @@ window.certifyRaBill=async raId=>{
         const ks=isCont?null:await t.get(kref);
         const advRef=rd.advanceId&&rd.mobAdvanceRecovery>0?D("c_advances/"+rd.advanceId):null;
         const advSnap=advRef?await t.get(advRef):null;
+        const boqLineRefs=!isCont?(rd.lines||[]).filter(l=>l.boqItemId).map(l=>({ref:D("c_boq_items/"+l.boqItemId),qty:Number(l.qty)||0})):[];
+        const boqLineSnaps=boqLineRefs.length?await Promise.all(boqLineRefs.map(x=>t.get(x.ref))):[];
+        const woRef=isCont&&rd.workOrderId?D("c_work_orders/"+rd.workOrderId):null;
+        const woSnap=woRef?await t.get(woRef):null;
 
         let linkedCoreDocId="";
         if(isCont){
@@ -13797,6 +13845,19 @@ window.certifyRaBill=async raId=>{
           const nextStatus=(nextClient&&nextCont)?"locked":"approved";
           t.update(mbRefs[idx],{status:nextStatus,clientRaBillId:nextClient||null,contractorRaBillId:nextCont||null,updatedAt:ts});
         });
+
+        // Sync BOQ billedClientQty (Client RA) or Work Order completedQty (Contractor RA)
+        if(!isCont){
+          boqLineSnaps.forEach((s,idx)=>{
+            if(!s.exists)return;
+            const prevB=Number(s.data().billedClientQty)||0;
+            t.update(boqLineRefs[idx].ref,{billedClientQty:round2(prevB+boqLineRefs[idx].qty),updatedAt:ts});
+          });
+        }else if(woRef&&woSnap&&woSnap.exists){
+          const prevC=Number(woSnap.data().completedQty)||0;
+          const addQ=(rd.lines||[]).reduce((a,l)=>a+(Number(l.qty)||0),0);
+          t.update(woRef,{completedQty:round2(prevC+addQ),updatedAt:ts});
+        }
 
         // Update Mobilisation Advance recovery
         if(advRef&&advSnap&&advSnap.exists){
@@ -14685,7 +14746,7 @@ window.saveDrawingRevision=async projectId=>{
 /* ---------- BUILDFLOW-ERP BUILD 7 CORE: SWITCHABLE BUILDER SUBMODULE & 10 CONSOLIDATED CONSTRUCTION REPORTS (pure, tested in tests/test_build7_builder_reports.js) ---------- */
 const BUILDER_ACCESS_ROLES=["admin","proj_mgr","accountant","builder_sales","manager","ca"];
 const BUILDER_SALES_ROLES=["admin","proj_mgr","builder_sales","manager"];
-const BUILDER_COLLECTION_ROLES=["admin","accountant","builder_sales","manager"];
+const BUILDER_COLLECTION_ROLES=["admin","proj_mgr","accountant","builder_sales","manager"];
 const BUILDER_UNIT_TYPES=["1 BHK","2 BHK","3 BHK","4 BHK","Penthouse","Duplex Villa","Commercial Shop","Office Suite","Plot"];
 const BUILDER_UNIT_STATUSES=["AVAILABLE","BLOCKED","BOOKED","AGREEMENT","POSSESSION"];
 const ENQUIRY_STATUSES=["new","site_visit","negotiation","converted","lost"];
@@ -15535,6 +15596,360 @@ window.exportConstructionReportCsv=kind=>{
   };
   const entry=map[kind];if(!entry)return;
   csvDownload(`BuildFlow_Report_${kind}_${today()}.csv`,entry[0],entry[1]);
+};
+
+
+/*PURE_BF72-BEGIN*/
+/* ---------- BUILDFLOW-ERP BUILD 7.2 CORE: UNIVERSAL PENDING-WORK INBOX, MANAGEMENT INTELLIGENCE, SPARK USAGE MONITOR & GUIDED ONBOARDING (pure, tested in tests/test_build72_e2e_lifecycle.js) ---------- */
+const SPARK_FREE_LIMITS={
+  storageGb:1,
+  storageMb:1024,
+  dailyReads:50000,
+  dailyWrites:20000,
+  dailyDeletes:20000,
+  monthlyEgressGb:10,
+  authMau:50000,
+  dailyResetEmails:150,
+  maxPhotoThumbKb:80
+};
+
+function buildPendingWorkSummary(user,projectsList,data,opts){
+  const o=opts||{};
+  if(!user)return {items:[],totalCount:0,urgentCount:0};
+  const visProjs=visibleConstructionProjects(user,projectsList);
+  const visIds=new Set(visProjs.map(p=>p.id));
+  const canFin=canViewConstructionCosts(user);
+  const builderOn=!!o.builderOn;
+  const uid=user.uid||"";
+  const list=[];
+  const push=(id,label,count,tab,sub,severity,desc)=>{
+    if(!(count>0))return;
+    list.push({id,label,count,tab,sub:sub||"",severity:severity||"warn",desc:desc||""});
+  };
+
+  // Maker-Checker Approvals awaiting another checker
+  if(canAccessApprovals(user)){
+    const apps=(data.cApprovals||[]).filter(a=>a&&a.status==="pending"&&visIds.has(a.projectId)&&a.makerUid!==uid);
+    push("approvals","Maker-Checker Approvals",apps.length,"cApprovals","","urgent","Financial / scope approvals awaiting Checker decision");
+  }
+  // Variation Orders awaiting checker
+  if(canFin){
+    const vos=(data.cVarOrders||[]).filter(v=>v&&v.status==="pending"&&visIds.has(v.cProjectId)&&v.makerUid!==uid);
+    push("vos","Pending Variation Orders",vos.length,"cBoq","vos","warn","BOQ Extra Items / Qty / Rate revisions");
+  }
+  // Material Requisitions pending approval
+  if(canApproveMatReq(user)){
+    const mrP=(data.cMatReqs||[]).filter(r=>r&&r.status==="pending"&&visIds.has(r.cProjectId)&&r.makerUid!==uid);
+    push("mr_approve","Material Requisitions to Approve",mrP.length,"cMaterials","reqs","warn","Site material indents awaiting approval");
+  }
+  // Approved Material Requisitions ready to issue
+  if(canPostSiteStock(user)){
+    const mrI=(data.cMatReqs||[]).filter(r=>r&&r.status==="approved"&&visIds.has(r.cProjectId));
+    push("mr_issue","Approved Materials Ready to Issue",mrI.length,"cMaterials","reqs","ok","Approved requisitions awaiting atomic site transfer");
+  }
+  // Unsynced Local DPR Drafts on this device
+  const localDraftCount=Math.max(0,Number(o.localDprDraftCount)||0);
+  if(localDraftCount>0){
+    push("dpr_local","Unsynced Local DPR Drafts",localDraftCount,"cProgress","dpr","urgent","Saved offline on this device — sync when online");
+  }
+  // DPRs awaiting verification
+  if(canVerifyDpr(user)){
+    const dprs=(data.cDprEntries||[]).filter(d=>d&&d.status==="submitted"&&visIds.has(d.cProjectId)&&d.makerUid!==uid);
+    push("dpr_verify","DPRs Awaiting Verification",dprs.length,"cProgress","dpr","warn","Daily site progress entries to verify");
+  }
+  // Measurement Book entries awaiting verification/approval
+  if(canApproveMb(user)||canVerifyDpr(user)){
+    const mbs=(data.cMbEntries||[]).filter(m=>m&&(m.status==="submitted"||m.status==="verified")&&visIds.has(m.cProjectId)&&m.makerUid!==uid);
+    push("mb_approve","Measurement Book to Approve",mbs.length,"cProgress","mb","urgent","Verify dimensions & sync BOQ executed quantities");
+  }
+  // Draft Client & Contractor RA Bills awaiting certification
+  if(canCertifyRaBill(user)&&canFin){
+    const ras=(data.cRaBills||[]).filter(b=>b&&b.status==="draft"&&visIds.has(b.cProjectId)&&b.makerUid!==uid);
+    push("ra_certify","RA Bills Ready to Certify",ras.length,"cRaBills","client","urgent","Certify & lock MB entries into GST Bills / Expenses");
+  }
+  // Pending Labour Wage Runs
+  if(canCertifyRaBill(user)&&canFin){
+    const wgs=(data.cLabourWages||[]).filter(w=>w&&w.status==="pending"&&visIds.has(w.cProjectId)&&w.makerUid!==uid);
+    push("wage_approve","Labour Wage Runs to Approve",wgs.length,"cContractors","wages","warn","Approve & post weekly wages to Expenses");
+  }
+  // Open Quality NCRs
+  if(canInspectQuality(user)){
+    const ncrs=(data.cQualChecks||[]).filter(q=>q&&q.status==="open_ncr"&&visIds.has(q.cProjectId));
+    push("open_ncr","Open Quality NCRs",ncrs.length,"cQuality","qc","urgent","Failed quality checks requiring corrective closure");
+  }
+  // Open / Rectified Snags
+  const snags=(data.cSnags||[]).filter(s=>s&&s.status!=="closed"&&visIds.has(s.cProjectId));
+  if(user.role==="contractor"){
+    const openOnly=snags.filter(s=>s.status==="open");
+    push("snags_fix","Open Snags to Rectify",openOnly.length,"cQuality","snags","warn","Defects assigned for site rectification");
+  }else if(canLogSnags(user)||canInspectQuality(user)){
+    push("snags_open","Open / Rectified Snags",snags.length,"cQuality","snags","warn","Site defects awaiting rectification or QA closure");
+  }
+  // Open Safety Incidents
+  if(canLogSafety(user)||canInspectQuality(user)){
+    const saf=(data.cSafetyInc||[]).filter(i=>i&&i.status==="open"&&visIds.has(i.cProjectId));
+    push("safety_open","Open Safety Incidents",saf.length,"cQuality","safety","urgent","Safety events requiring Root Cause & CAPA closure");
+  }
+  // Builder Follow-ups
+  if(builderOn&&canAccessBuilder(user)){
+    const enqs=(data.bEnquiries||[]).filter(e=>e&&["new","site_visit","negotiation"].includes(e.status)&&visIds.has(e.cProjectId));
+    push("builder_enq","Active Buyer Enquiries",enqs.length,"bBuilder","enquiries","ok","Leads in pipeline for follow-up or unit booking");
+  }
+
+  const totalCount=list.reduce((a,x)=>a+x.count,0);
+  const urgentCount=list.filter(x=>x.severity==="urgent").reduce((a,x)=>a+x.count,0);
+  return {items:list,totalCount,urgentCount};
+}
+
+function computeManagementIntelligence(projectsList,data,opts){
+  const o=opts||{};
+  const dt=o.todayIso||new Date().toISOString().slice(0,10);
+  const builderOn=!!o.builderOn;
+  const pack=buildConstructionReportsPack(projectsList,data,{canFin:true,builderOn,todayIso:dt});
+
+  const overrunProjects=pack.budgetVsActual.filter(p=>p.revisedBudgetTotal>0&&((p.actualCost+p.committedCost)>p.revisedBudgetTotal||p.utilizationPct>=85));
+  const delayedProjects=pack.progressAndDelays.filter(p=>p.delayedCount>0);
+
+  // Unbilled Approved MB value (expected near-term Client RA billing pipeline)
+  const rateMap=data.cBoqRates||{};
+  const unbilledMbValue=round2((data.cMbEntries||[])
+    .filter(m=>m&&m.status==="approved"&&!m.clientRaBillId)
+    .reduce((a,m)=>a+(Number(m.executedQty)||0)*(Number((rateMap[m.boqItemId]||{}).sellRate)||0),0));
+
+  const clientRaReceivable=round2(pack.clientRaSummary.reduce((a,r)=>a+(Number(r.pendingReceivable)||0),0));
+  const builderReceivable=builderOn?round2(pack.builderSummary.reduce((a,b)=>a+(Number(b.totalOutstanding)||0),0)):0;
+  const expectedInflows=round2(clientRaReceivable+unbilledMbValue+builderReceivable);
+
+  const committedOutflows=round2(pack.budgetVsActual.reduce((a,p)=>a+(Number(p.committedCost)||0),0));
+  const contractorDraftOutflows=round2(pack.contractorOutstanding.reduce((a,c)=>a+(Number(c.draftNet)||0),0));
+  const retentionLiability=round2(pack.contractorOutstanding.reduce((a,c)=>a+(Number(c.retHeld)||0),0));
+  const expectedOutflows=round2(committedOutflows+contractorDraftOutflows+retentionLiability);
+  const projectedNetCash=round2(expectedInflows-expectedOutflows);
+
+  // Procurement performance across awarded tenders
+  const awardedTenders=(data.cTenders||[]).filter(t=>t&&t.status==="awarded");
+  const totalTenderEst=round2(awardedTenders.reduce((a,t)=>a+(Number(t.estimatedCost)||0),0));
+  const totalTenderAward=round2(awardedTenders.reduce((a,t)=>a+(Number(t.awardedAmount)||0),0));
+  const totalTenderSavings=round2(totalTenderEst-totalTenderAward);
+  const procurementSavingsPct=totalTenderEst>0?Math.round((totalTenderSavings/totalTenderEst)*1000)/10:0;
+
+  const totalContractValue=round2(pack.budgetVsActual.reduce((a,p)=>a+(Number(p.revisedContractValue)||0),0));
+  const totalRevisedBudget=round2(pack.budgetVsActual.reduce((a,p)=>a+(Number(p.revisedBudgetTotal)||0),0));
+  const totalActualCost=round2(pack.budgetVsActual.reduce((a,p)=>a+(Number(p.actualCost)||0),0));
+  const totalProjectedProfit=round2(totalContractValue-Math.max(totalRevisedBudget,totalActualCost+committedOutflows));
+
+  const openNcrCount=(data.cQualChecks||[]).filter(q=>q&&q.status==="open_ncr").length;
+  const openSnagCount=(data.cSnags||[]).filter(s=>s&&s.status!=="closed").length;
+  const openSafetyCount=(data.cSafetyInc||[]).filter(i=>i&&i.status==="open").length;
+
+  return {
+    projectCount:pack.budgetVsActual.length,
+    totalContractValue,
+    totalRevisedBudget,
+    totalActualCost,
+    totalProjectedProfit,
+    overrunProjects,
+    delayedProjects,
+    cashFlowForecast:{
+      clientRaReceivable,
+      unbilledMbValue,
+      builderReceivable,
+      expectedInflows,
+      committedOutflows,
+      contractorDraftOutflows,
+      retentionLiability,
+      expectedOutflows,
+      projectedNetCash
+    },
+    procurement:{
+      awardedCount:awardedTenders.length,
+      totalEstimated:totalTenderEst,
+      totalAwarded:totalTenderAward,
+      totalSavings:totalTenderSavings,
+      savingsPct:procurementSavingsPct
+    },
+    siteHealth:{openNcrCount,openSnagCount,openSafetyCount}
+  };
+}
+
+function estimateSparkUsage(countsMap,photoCount){
+  const m=countsMap||{};
+  const totalDocs=Object.values(m).reduce((a,v)=>a+Math.max(0,Number(v)||0),0);
+  // Conservative estimate: ~2 KB avg per text doc + ~55 KB per embedded thumbnail photo
+  const estStorageMb=round2((totalDocs*2+(Math.max(0,Number(photoCount)||0)*55))/1024);
+  const storagePct=Math.min(100,Math.round((estStorageMb/SPARK_FREE_LIMITS.storageMb)*1000)/10);
+  // One full loadAll() reads up to totalDocs (capped by query limits)
+  const estReadsPerLogin=Math.min(totalDocs+25,5000);
+  const estSafeLoginsPerDay=estReadsPerLogin>0?Math.floor(SPARK_FREE_LIMITS.dailyReads/estReadsPerLogin):999;
+  const status=storagePct>=80||estSafeLoginsPerDay<20?"warning":"healthy";
+  return {
+    totalDocs,
+    photoCount:Math.max(0,Number(photoCount)||0),
+    estStorageMb,
+    storageLimitMb:SPARK_FREE_LIMITS.storageMb,
+    storagePct,
+    estReadsPerLogin,
+    dailyReadsLimit:SPARK_FREE_LIMITS.dailyReads,
+    estSafeLoginsPerDay,
+    status
+  };
+}
+
+function constructionOnboardingProgress(co,whList,cProjList,cSiteList,boqList,userList,dprMbList,raBkList){
+  const steps=[
+    {k:"company",l:"1. Company & GSTIN",done:!!(co&&co.name&&co.addr),tab:"company"},
+    {k:"wh",l:"2. Central Warehouse",done:(whList||[]).some(w=>w&&w.warehouseType!=="CONSTRUCTION_SITE"),tab:"whs"},
+    {k:"proj",l:"3. First Project & Site Store",done:(cProjList||[]).length>0&&(cSiteList||[]).length>0,tab:"cProjects"},
+    {k:"boq",l:"4. Baseline BOQ Items",done:(boqList||[]).length>0,tab:"cBoq"},
+    {k:"team",l:"5. Invite Team & Assign Projects",done:(userList||[]).length>1,tab:"users"},
+    {k:"exec",l:"6. First DPR / Measurement Book",done:(dprMbList||[]).length>0,tab:"cProgress"},
+    {k:"bill",l:"7. First RA Bill or Unit Booking",done:(raBkList||[]).length>0,tab:"cRaBills"}
+  ];
+  const doneCount=steps.filter(s=>s.done).length;
+  return {steps,doneCount,total:steps.length,pct:Math.round((doneCount*100)/steps.length)};
+}
+/*PURE_BF72-END*/
+
+/* ---------- BUILD 7.2 UI: ROLE-TAILORED CONSTRUCTION DASHBOARD, UNIVERSAL PENDING WORK, MANAGEMENT INTELLIGENCE & SPARK MONITOR ---------- */
+window.jumpPendingWork=(targetTab,sub)=>{
+  if(targetTab==="cBoq"&&sub)cBoqSub=sub;
+  else if(targetTab==="cMaterials"&&sub)cMatSub=sub;
+  else if(targetTab==="cProgress"&&sub)cProgSub=sub;
+  else if(targetTab==="cContractors"&&sub)cContSub=sub;
+  else if(targetTab==="cRaBills"&&sub)cRaSub=sub;
+  else if(targetTab==="cQuality"&&sub)cQualSub=sub;
+  else if(targetTab==="bBuilder"&&sub)bSub=sub;
+  goTab(targetTab);
+};
+
+function constructionRoleDashboardHtml(){
+  if(!orgId||!me||!has("construction"))return "";
+  const visProjs=visibleConstructionProjects(me,cProjects);
+  const canFin=canViewConstructionCosts(me);
+  const builderOn=has("builder");
+  const localDrafts=typeof loadLocalDprDrafts==="function"?loadLocalDprDrafts().length:0;
+  const dataBag={
+    cProjectFin,purchases,expenses,bills,stock,items,cSites,stockBalances,
+    cTenders,cBoqItems,cBoqRates,cVarOrders,cMbEntries,cDprEntries,cMilestones,
+    cBoqNorms,cMatReqs,cApprovals,cWorkOrders,cWorkOrderRates,cRaBills,cRetentions,cAdvances,
+    cLabourWages,cLabourAtt,cEquipment,cEquipLogs,cEquipCosts,cQualChecks,cSnags,cSafetyInc,cDrawings,
+    bTowers,bUnits,bEnquiries,bBookings,bCollections
+  };
+  const pending=buildPendingWorkSummary(me,visProjs,dataBag,{builderOn,localDprDraftCount:localDrafts});
+
+  // 1. Role-Specific Quick Action Header tailored for non-technical site/sales/management employees
+  const r=me.role;
+  let roleTitle="Construction Command Center",roleDesc="Unified view of active construction sites, pending approvals, and project health.",quickBtns=[];
+  if(r==="site_supv"){
+    roleTitle="Site Supervisor Daily Workspace";
+    roleDesc="Log daily progress (works with local drafts on weak signal), request site materials, mark labour attendance, and report snags or safety issues.";
+    quickBtns=[["Log Today's DPR","cProgress","dpr","b"],["Request Site Material","cMaterials","reqs","b s"],["Mark Labour Attendance","cContractors","att","b s"],["Log Snag / Safety","cQuality","snags","b s"]];
+  }else if(r==="site_eng"){
+    roleTitle="Site Engineer Workspace";
+    roleDesc="Record civil measurements (Nos × L × B × H), verify DPRs, run QA/QC checklists, close snags, and check latest GFC drawings.";
+    quickBtns=[["+ Measurement Book (MB)","cProgress","mb","b"],["Verify Daily DPRs","cProgress","dpr","b s"],["Quality Checklist / NCR","cQuality","qc","b s"],["Latest GFC Drawings","cQuality","drawings","b s"]];
+  }else if(r==="storekeeper"){
+    roleTitle="Site Storekeeper Workspace";
+    roleDesc="Issue approved material requisitions atomically, record BOQ consumption, inter-site transfers, and physical stock reconciliations.";
+    quickBtns=[["Issue Material Requisitions","cMaterials","reqs","b"],["Site Issue / Transfer","cMaterials","moves","b s"],["BOQ Wastage Reconciliation","cMaterials","recon","b s"],["Site Stock Position","cMaterials","stock","b s"]];
+  }else if(r==="contractor"){
+    roleTitle="Contractor Portal (Restricted)";
+    roleDesc="View your assigned project BOQ scope, submit labour attendance, check measurements, and mark assigned snags rectified.";
+    quickBtns=[["Assigned Work Orders","cContractors","wo","b"],["Rectify Assigned Snags","cQuality","snags","b s"],["Submit Labour Attendance","cContractors","att","b s"],["View BOQ Quantities","cBoq","items","b s"]];
+  }else if(r==="builder_sales"){
+    roleTitle="Builder Sales & CRM Workspace";
+    roleDesc="Check live unit availability, follow up on buyer enquiries, lock flat bookings atomically, and record milestone collections.";
+    quickBtns=[["Unit Inventory","bBuilder","units","b"],["Buyer Enquiries","bBuilder","enquiries","b s"],["Bookings & Collections","bBuilder","bookings","b s"]];
+  }else{
+    roleTitle=r==="accountant"?"Construction Finance & RA Billing Workspace":(r==="proj_mgr"?"Project Manager Control Center":"Construction & Builder Executive Command");
+    roleDesc="Real-time pending approvals, project profitability, cash-flow forecast, procurement savings, and schedule alerts.";
+    quickBtns=[["Projects & Sites","cProjects","","b"],["RA Billing & Retention","cRaBills","client","b s"],["10 Reports Hub","cReports","","b s"],...(builderOn?[["Builder Units","bBuilder","units","b s"]]:[])];
+  }
+
+  const pendingHtml=`<div class="card" style="border-left:5px solid ${pending.urgentCount?"var(--bad)":(pending.totalCount?"var(--pay)":"var(--ok)")}">
+    <div class="row" style="margin:0 0 6px;justify-content:space-between;align-items:center">
+      <div><h2 style="margin:0">${esc(roleTitle)}</h2><p class="mut" style="margin:3px 0 0">${esc(roleDesc)}</p></div>
+      <span class="badge ${pending.urgentCount?"x":(pending.totalCount?"w":"ok")}">${pending.totalCount?`${pending.totalCount} Pending Action(s)`:"All Caught Up"}</span>
+    </div>
+    <div class="row" style="margin:8px 0">${quickBtns.map(([l,t,s,cls])=>`<button type="button" class="${cls}" onclick="jumpPendingWork('${t}','${s}')">${esc(l)}</button>`).join("")}</div>
+    ${pending.items.length?`<h3 style="margin:10px 0 4px">Universal Pending-Work &amp; Approval Inbox</h3>
+    <div class="act-grid">${pending.items.map(it=>`<div class="act-tile ${it.severity}" onclick="jumpPendingWork('${esc(it.tab)}','${esc(it.sub)}')">
+      <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:13.5px">${esc(it.label)}</b><span class="badge ${it.severity==="urgent"?"x":(it.severity==="ok"?"ok":"w")}">${it.count}</span></div>
+      <div class="mut" style="font-size:12px">${esc(it.desc)}</div>
+    </div>`).join("")}</div>`:`<div class="msg" style="margin-top:8px">No pending approvals or overdue tasks for your role across ${visProjs.length} project(s).</div>`}
+  </div>`;
+
+  // 2. Executive Management Intelligence Card (Strictly for financial/management roles)
+  if(!canFin||!visProjs.length)return pendingHtml;
+  const mi=computeManagementIntelligence(visProjs,dataBag,{builderOn,todayIso:today()});
+  const cf=mi.cashFlowForecast;
+  const intelHtml=`<div class="card" style="border-left:5px solid var(--pri)">
+    <div class="row" style="margin:0 0 8px;justify-content:space-between">
+      <div><h2 style="margin:0">Management Intelligence — Profitability, Cash-Flow Forecast &amp; Risks</h2>
+      <p class="mut" style="margin:2px 0 0">Live rollup across <b>${mi.projectCount}</b> active construction project(s). Single source of truth from BOQ, MB, RA Bills, Tenders, POs &amp; Builder Collections.</p></div>
+      <button type="button" class="b s" onclick="openProjectReports('')">Open All 10 Reports →</button>
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi-tap" onclick="openProjectReports('')"><div class="mut">Portfolio Contract / Budget</div><div style="font-size:18px;font-weight:700">₹${fmt(mi.totalContractValue)}</div><div class="mut">Rev. Budget ₹${fmt(mi.totalRevisedBudget)} · Actual ₹${fmt(mi.totalActualCost)}</div></div>
+      <div class="kpi-tap" onclick="cRepKind='profit_cashflow';goTab('cReports')"><div class="mut">Projected Portfolio Profit</div><div class="${mi.totalProjectedProfit>=0?"recv":"pay"}" style="font-size:19px;font-weight:700">₹${fmt(mi.totalProjectedProfit)}</div><div class="mut">After actual + committed costs</div></div>
+      <div class="kpi-tap" onclick="cRepKind='profit_cashflow';goTab('cReports')"><div class="mut">Cash-Flow Forecast (Net)</div><div class="${cf.projectedNetCash>=0?"recv":"pay"}" style="font-size:19px;font-weight:700">₹${fmt(cf.projectedNetCash)}</div><div class="mut">In ₹${fmt(cf.expectedInflows)} vs Out ₹${fmt(cf.expectedOutflows)}</div></div>
+      <div class="kpi-tap" onclick="goTab('cTenders')"><div class="mut">Procurement Savings (Tenders)</div><div class="${mi.procurement.totalSavings>=0?"recv":"pay"}" style="font-size:19px;font-weight:700">₹${fmt(mi.procurement.totalSavings)} (${mi.procurement.savingsPct}%)</div><div class="mut">${mi.procurement.awardedCount} awarded package(s)</div></div>
+    </div>
+    <div class="row" style="margin-top:10px;gap:6px">
+      ${mi.overrunProjects.length?`<button type="button" class="b s" style="border-color:var(--bad);color:var(--bad)" onclick="cRepKind='budget_actual';goTab('cReports')">⚠ ${mi.overrunProjects.length} Budget Watch / Overrun Project(s)</button>`:`<span class="badge ok">✓ All Projects Within Budget</span>`}
+      ${mi.delayedProjects.length?`<button type="button" class="b s" style="border-color:var(--pay);color:var(--pay)" onclick="cRepKind='progress_delay';goTab('cReports')">⚠ ${mi.delayedProjects.length} Project(s) with Delayed Milestones</button>`:`<span class="badge ok">✓ Milestones On Schedule</span>`}
+      ${cf.unbilledMbValue>0?`<button type="button" class="b s" onclick="goTab('cRaBills')">₹${fmt(cf.unbilledMbValue)} Unbilled Approved MB Ready to Bill</button>`:""}
+      ${mi.siteHealth.openNcrCount+mi.siteHealth.openSafetyCount>0?`<button type="button" class="b s" style="border-color:var(--bad);color:var(--bad)" onclick="goTab('cQuality')">⚠ ${mi.siteHealth.openNcrCount} Open NCR · ${mi.siteHealth.openSafetyCount} Safety · ${mi.siteHealth.openSnagCount} Snags</button>`:""}
+    </div>
+  </div>`;
+  return pendingHtml+intelHtml;
+}
+
+function constructionOnboardingAndSparkCard(){
+  if(!orgId||!me||!has("construction"))return "";
+  const ob=constructionOnboardingProgress(company,whs,cProjects,cSites,cBoqItems,users,[...cDprEntries,...cMbEntries],[...cRaBills,...bBookings]);
+  const counts={
+    items:items.length,warehouses:whs.length,stock:stock.length,parties:parties.length,bills:bills.length,purchases:purchases.length,expenses:expenses.length,
+    c_projects:cProjects.length,c_sites:cSites.length,c_milestones:cMilestones.length,c_boq_items:cBoqItems.length,c_variation_orders:cVarOrders.length,
+    c_tenders:cTenders.length,c_material_requisitions:cMatReqs.length,c_dpr_entries:cDprEntries.length,c_mb_entries:cMbEntries.length,
+    c_work_orders:cWorkOrders.length,c_labour_attendance:cLabourAtt.length,c_ra_bills:cRaBills.length,c_equipment:cEquipment.length,
+    c_quality_checks:cQualChecks.length,c_snags:cSnags.length,c_drawings:cDrawings.length,b_units:bUnits.length,b_bookings:bBookings.length,b_collections:bCollections.length
+  };
+  const photos=[...cDprEntries,...cMbEntries,...cSnags].filter(x=>x&&x.photoThumb).length;
+  const usage=estimateSparkUsage(counts,photos);
+  return `<div class="card" style="border-left:5px solid var(--pri)">
+    <div class="row" style="margin:0 0 8px;justify-content:space-between">
+      <div><h2 style="margin:0">Guided Construction Organisation Onboarding (${ob.doneCount}/${ob.total} · ${ob.pct}%)</h2>
+      <p class="mut" style="margin:2px 0 0">Step-by-step setup checklist for construction &amp; builder organisations.</p></div>
+      <span class="badge ${ob.pct===100?"ok":"w"}">${ob.pct===100?"Ready for Live Operations":ob.pct+"% Complete"}</span>
+    </div>
+    <div class="pbar"><div style="width:${ob.pct}%"></div></div>
+    <div class="row" style="margin-top:10px;gap:6px">${ob.steps.map(s=>`<button type="button" class="b ${s.done?"s":""}" style="padding:5px 10px;min-height:34px;font-size:12px" onclick="goTab('${s.tab}')">${s.done?"✓ ":""}${esc(s.l)}</button>`).join("")}</div>
+  </div>
+  <div class="card" style="border-left:5px solid ${usage.status==="healthy"?"var(--ok)":"var(--pay)"}">
+    <div class="row" style="margin:0 0 6px;justify-content:space-between">
+      <div><h2 style="margin:0">Free-Tier Usage Monitor (Firebase Spark — Zero Credit Card)</h2>
+      <p class="mut" style="margin:2px 0 0">Monitors estimated Firestore storage &amp; daily reads against Firebase Spark no-cost quotas (1 GiB storage · 50K reads/day · 20K writes/day).</p></div>
+      <span class="badge ${usage.status==="healthy"?"ok":"w"}">${usage.status==="healthy"?"Well Within Free Tier":"Monitor Usage"}</span>
+    </div>
+    <div class="kpi-grid">
+      <div><div class="mut">Loaded Records</div><b>${usage.totalDocs} docs</b><div class="mut">${usage.photoCount} embedded &lt;80 KB photo(s)</div></div>
+      <div><div class="mut">Est. Firestore Storage</div><b>${usage.estStorageMb} MB / ${usage.storageLimitMb} MB</b><div class="mut">${usage.storagePct}% of free 1 GiB quota</div></div>
+      <div><div class="mut">Est. Reads / Login</div><b>~${usage.estReadsPerLogin} reads</b><div class="mut">~${usage.estSafeLoginsPerDay} safe logins/day (50K limit)</div></div>
+      <div><div class="mut">Paid Services Active</div><span class="badge ok">None (100% Free Tier)</span><div class="mut">No Cloud Functions / No Blaze Card</div></div>
+    </div>
+  </div>`;
+}
+
+window.copySupportDiagnostics=()=>{
+  const ent=orgId?currentOrgEntitlements():{planName:"Platform"};
+  const modsOn=org&&org.modules?Object.keys(org.modules).filter(k=>org.modules[k]).join(","):"none";
+  const txt=`BuildFlow-ERP Diagnostics\nBuild: v${BF_RELEASE} (Core ${APP_BUILD})\nOrg: ${(org&&org.name)||orgId||"Public"} (${orgId||"-"})\nPlan: ${ent.planName}\nUser: ${(me&&me.name)||"-"} (${(me&&me.role)||"-"})\nScreen: ${tab||"-"}\nModules: ${modsOn}\nProjects: ${cProjects.length} | Sites: ${cSites.length} | BOQ Items: ${cBoqItems.length} | MBs: ${cMbEntries.length} | RA Bills: ${cRaBills.length} | Units: ${bUnits.length}\nOnline: ${typeof navigator==="undefined"||navigator.onLine!==false?"Yes":"No"}\nTimestamp: ${new Date().toISOString()}`;
+  if(typeof navigator!=="undefined"&&navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(()=>say("Diagnostic snapshot copied to clipboard.")).catch(()=>prompt("Copy diagnostic snapshot:",txt));
+  }else{
+    prompt("Copy diagnostic snapshot:",txt);
+  }
 };
 
 </script></body></html>

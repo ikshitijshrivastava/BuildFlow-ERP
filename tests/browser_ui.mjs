@@ -60,6 +60,8 @@ try {
     ['02l-quality-snags-drawings', "goTab('cQuality')"],
     ['02m-builder-units', "goTab('bBuilder')"],
     ['02n-construction-reports', "goTab('cReports')"],
+    ['02o-executive-dashboard', "goTab('dashboard')"],
+    ['02p-help-guide', "goTab('help')"],
     ['02c-construction-approvals', "goTab('cApprovals')"],
     ['02d-construction-cost-centres', "goTab('cCostCentre')"],
     ['03-inventory', "goTab('items')"],
@@ -84,6 +86,21 @@ try {
       await page.screenshot({ path: 'test-screenshots/08-lenovo-p12-portrait-800x1280.png', fullPage: false });
     }
   }
+  // Build 7.2 Interactive Workflow & Lenovo Tab P12 Portrait (800x1280) + Landscape (1280x800) Role-Switching Test
+  for (const [vpName, w, h] of [['p12-portrait', 800, 1280], ['p12-landscape', 1280, 800]]) {
+    await page.setViewportSize({ width: w, height: h });
+    for (const rKey of ['admin', 'site_supv', 'builder_sales']) {
+      await page.evaluate(`switchDemoRole('${rKey}');goTab('dashboard')`);
+      await page.waitForTimeout(200);
+      const ov = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      assert.ok(ov <= 2, `Overflow ${ov}px on dashboard for role ${rKey} at ${vpName}`);
+    }
+  }
+  await page.evaluate("switchDemoRole('admin');goTab('help');askHelpSample('How do I create a Client RA Bill or Contractor RA Bill from Measurement Book?')");
+  await page.waitForTimeout(200);
+  const helpText = await page.evaluate(() => document.body.innerText);
+  assert.ok(helpText.includes('Best Answer') && helpText.includes('RA Billing'), 'Help Q&A failed to resolve RA Billing in live Chromium');
+
   assert.strictEqual(pageErrors.length, 0, 'Uncaught page errors: ' + pageErrors.join('; '));
   console.log(`\nALL ${viewports.length} browser viewport tests passed with 0 page errors!`);
 } finally {

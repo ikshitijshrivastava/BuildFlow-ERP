@@ -550,3 +550,19 @@ NOT tested here: the rules in the Firebase emulator, the invitation emails, the 
 
 **Test status:** `sh tests/run.sh` passes all suites, including 8 round-17 checks and a screen smoke test that covers the update notice for a keeper and for the owner.
 NOT tested here: the table on a real tablet, the notice in a live browser, and the reload behaviour on Android.
+
+
+---
+
+# BuildFlow-ERP Build 7.2 Technical Handover Addendum
+
+- **Standalone Repository & Firebase Project:** `BuildFlow-ERP` deployed on Cloudflare Pages from `main`, connected exclusively to Firebase Spark project `buildflow-erp-2caa6`.
+- **Modules:** Core ERP (`warehouse`, `inventory`, `sales`, `billing`, `purchase`, `reports`, `users`) + separately switchable `construction` and `builder` modules in `MODS` and `firebase/firestore.rules` (Version 11).
+- **Backup Coverage:** 63 organisation collections + 7 settings documents (`scripts/backup-lib.js` mirrored 1:1 inside `index.html`), backward-compatible with legacy `stockbill-backup` archives.
+- **Commercial Hardening (Build 7.2):**
+  1. Aligned Firestore create rules for `proj_mgr` on `bills` (Client RA) and `b_collections` (Booking Advances), and `purchase_mgr` on `expenses` (Equipment Costs).
+  2. Fixed fresh-install Platform Owner bootstrap (`meta/setup` read-first in `loginView()`).
+  3. Added atomic `billedClientQty` (BOQ) and `completedQty` (Work Order) updates during `certifyRaBill()`, and upgraded `decideVariationOrder()` to `db.runTransaction()`.
+  4. Added server-side numeric/immutability rules on `c_projects`, `c_material_requisitions`, `c_ra_bills`, `c_advances`, `c_retentions`, `c_equipment_logs`, and `b_bookings`.
+  5. Added Role-Specific Construction Dashboards, Universal Pending-Work & Approval Inbox, Executive Management Intelligence (Budget Overruns, Cash-Flow Forecast, Procurement Savings), Guided Construction Onboarding, Free-Tier Spark Usage Monitor, and Diagnostic Support Snapshot.
+  6. Added full End-to-End Lifecycle test (`tests/test_build72_e2e_lifecycle.js`), expanded Firebase Emulator rules tests, and Lenovo Tab P12 Portrait/Landscape Playwright tests.
