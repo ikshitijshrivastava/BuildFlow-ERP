@@ -55,8 +55,7 @@ jobs:
             rm -rf _extracted
             processed="${processed:+$processed, }$zipfile"
           done
-          printf 'Auto-unzip & verified: %s
-' "$processed" > .git/AUTO_UNZIP_MSG
+          printf 'Auto-unzip & verified: %s\n' "$processed" > .git/AUTO_UNZIP_MSG
       - name: Run full BuildFlow-ERP automated test suite (Blocks deploy on failure)
         shell: bash
         run: bash tests/run.sh

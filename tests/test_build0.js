@@ -29,7 +29,7 @@ t('index.html and manifest are cleanly rebranded to BuildFlow-ERP', () => {
 });
 
 t('service worker cache bumped for BuildFlow-ERP', () => {
-  assert.ok(sw.includes('buildflow-v12'), 'Expected bumped buildflow-v12 cache');
+  assert.ok(sw.includes('buildflow-v13'), 'Expected bumped buildflow-v13 cache');
 });
 
 t('zero legacy StockFlow or StockBill user-facing brand strings remain in app shell & emails', () => {

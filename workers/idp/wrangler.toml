@@ -10,6 +10,6 @@ binding = "AI"
 [vars]
 PROJECT_ID = "buildflow-erp-2caa6"
 # Browser origins allowed to call the Worker (your Cloudflare Pages addresses), comma separated
-ALLOWED_ORIGINS = "https://sri-solar.pages.dev"
+ALLOWED_ORIGINS = "https://buildflow-erp.pages.dev"
 # Public web key of the app (not a secret). Lets the reader read the allowed-address list.
-FIREBASE_API_KEY = "AIzaSyBHPncMFGpHJx85bhcKhH94hVexld40A-g"
+FIREBASE_API_KEY = "AIzaSyArj7MVcKjtMRTE1NzHTVEFRHJKh8CaIdQ"

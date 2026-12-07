@@ -312,6 +312,17 @@ th,td{vertical-align:top}
 @media (max-width:1024px){
   .card .row .b,.card .row .b.s,.card .row .b.d{min-height:44px}
 }
+
+/* Build 7.3: Responsive Construction Gantt & Critical-Path Bars */
+.gantt-wrap{margin-top:8px;border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--bg)}
+.gantt-row{display:grid;grid-template-columns:minmax(140px,220px) 1fr 78px;gap:8px;align-items:center;padding:5px 0;border-bottom:1px dashed var(--line);font-size:12.5px}
+.gantt-row:last-child{border-bottom:0}
+.gantt-track{position:relative;height:18px;background:var(--card);border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.gantt-bar{position:absolute;top:0;bottom:0;border-radius:8px;background:var(--pri);opacity:.85;min-width:6px}
+.gantt-bar.crit{background:var(--bad)}
+.gantt-bar.done{background:var(--ok)}
+.gantt-fill{height:100%;background:rgba(255,255,255,.35);border-right:2px solid #fff}
+@media (max-width:600px){.gantt-row{grid-template-columns:1fr;gap:4px}}
 </style></head><body>
 <div id="act-bar"></div><div id="act-ind"><span class="dot"></span><span id="act-txt">Working…</span></div><div id="app"></div>
 
@@ -385,7 +396,7 @@ let cMatReqs=[],cBoqNorms=[],cMatRecons=[],cMatProjSel="",cMatSiteSel="",cMatSub
 let cDprEntries=[],cMbEntries=[],cProgProjSel="",cProgSiteSel="",cProgSub="dpr",cMbFilter="all",cDprPhotoDraft="",cMbPhotoDraft="";
 let cWorkOrders=[],cWorkOrderRates={},cLabourAtt=[],cLabourWages=[],cRaBills=[],cAdvances=[],cRetentions=[],cContProjSel="",cContSub="wo",cRaProjSel="",cRaSub="client",cRaSelMbs={};
 let cEquipment=[],cEquipLogs=[],cEquipCosts=[],cQualChecks=[],cSnags=[],cSafetyInc=[],cDrawings=[],cEqProjSel="",cEqSub="alloc",cQualProjSel="",cQualSub="qc",cSnagFilter="all",cSnagPhotoDraft="",cDwgOnlyLatest=true;
-let bTowers=[],bUnits=[],bEnquiries=[],bBookings=[],bCollections=[],bProjSel="",bSub="units",bTowerFilter="",bUnitStatusFilter="all",bBookingSel="",cRepProjSel="",cRepKind="budget_actual";
+let bTowers=[],bUnits=[],bEnquiries=[],bBookings=[],bCollections=[],bProjSel="",bSub="units",bTowerFilter="",bUnitStatusFilter="all",bBookingSel="",bBookingPrefill=null,cRepProjSel="",cRepKind="budget_actual";
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const O=n=>db.collection("orgs/"+orgId+"/"+n);      // this organisation's collection
@@ -430,7 +441,7 @@ const audit=(action,entity,ref,detail)=>auditTo(orgId,action,entity,ref,detail);
 const isAdmin=()=>me&&me.role==="admin";
 function say(t,e){note=`<div class="msg ${e?"e":""}">${esc(t)}</div>`;if(!e&&!viewing&&!viewingBill&&!viewingPO)clearFm(tab);draw()}
 function err(e){say(e.message||String(e),true)}
-const resetData=()=>{items=[];whs=[];allItems=[];allWhs=[];rulesMeta=null;stock=[];stockBalances={};stockFilter={wh:"",q:""};stockLimit=50;stockFullLoaded=false;bankReconState={reconciled:{}};bankRows=[];bankFileName="";bankFilter="all";bankEditIdx=null;g2bRecon=null;g2bFileName="";g2bFilter="all";expenses=[];expFilter={cat:"",mode:"",q:""};products=[];challans=[];orgSub=null;subHistory=[];subPayments=[];subInvoices=[];payRequests=[];viewingSubInv=null;inspectSubOrgId=null;inspectSubHist=[];mobMoreOpen=false;company={};complianceRules=[];parties=[];allParties=[];creditNotes=[];projects=[];ewayBills=[];ewayConfig={};quotes=[];viewingParty=null;viewingNote=null;noteDraft=null;viewingQuote=null;qd=null;editingProject=null;viewingProject=null;ewDraft=null;ewActionId=null;ewActionKind="";print3Copies=false;users=[];auditRows=[];bills=[];bd=null;viewingBill=null;purchases=[];pu=null;viewingPO=null;offers=[];accessData=null;itemLabels=null;backupStatus=null;cProjects=[];cProjectFin={};cSites=[];cMilestones=[];cApprovals=[];cApprovalCfg={tier1Limit:100000,tier2Limit:500000,enforceMakerChecker:true};cProjSel="";cAppFilter="pending";cBoqHeaders=[];cBoqItems=[];cBoqRates={};cVarOrders=[];cTenders=[];cBoqProjSel="";cBoqRevSel="";cBoqSub="items";cTenderProjSel="";cTenderQuoteId="";cMatReqs=[];cBoqNorms=[];cMatRecons=[];cMatProjSel="";cMatSiteSel="";cMatSub="reqs";cMatReqFilter="all";cReconPhys={};cDprEntries=[];cMbEntries=[];cProgProjSel="";cProgSiteSel="";cProgSub="dpr";cMbFilter="all";cDprPhotoDraft="";cMbPhotoDraft="";cWorkOrders=[];cWorkOrderRates={};cLabourAtt=[];cLabourWages=[];cRaBills=[];cAdvances=[];cRetentions=[];cContProjSel="";cContSub="wo";cRaProjSel="";cRaSub="client";cRaSelMbs={};cEquipment=[];cEquipLogs=[];cEquipCosts=[];cQualChecks=[];cSnags=[];cSafetyInc=[];cDrawings=[];cEqProjSel="";cEqSub="alloc";cQualProjSel="";cQualSub="qc";cSnagFilter="all";cSnagPhotoDraft="";cDwgOnlyLatest=true;bTowers=[];bUnits=[];bEnquiries=[];bBookings=[];bCollections=[];bProjSel="";bSub="units";bTowerFilter="";bUnitStatusFilter="all";bBookingSel="";cRepProjSel="";cRepKind="budget_actual"};
+const resetData=()=>{items=[];whs=[];allItems=[];allWhs=[];rulesMeta=null;stock=[];stockBalances={};stockFilter={wh:"",q:""};stockLimit=50;stockFullLoaded=false;bankReconState={reconciled:{}};bankRows=[];bankFileName="";bankFilter="all";bankEditIdx=null;g2bRecon=null;g2bFileName="";g2bFilter="all";expenses=[];expFilter={cat:"",mode:"",q:""};products=[];challans=[];orgSub=null;subHistory=[];subPayments=[];subInvoices=[];payRequests=[];viewingSubInv=null;inspectSubOrgId=null;inspectSubHist=[];mobMoreOpen=false;company={};complianceRules=[];parties=[];allParties=[];creditNotes=[];projects=[];ewayBills=[];ewayConfig={};quotes=[];viewingParty=null;viewingNote=null;noteDraft=null;viewingQuote=null;qd=null;editingProject=null;viewingProject=null;ewDraft=null;ewActionId=null;ewActionKind="";print3Copies=false;users=[];auditRows=[];bills=[];bd=null;viewingBill=null;purchases=[];pu=null;viewingPO=null;offers=[];accessData=null;itemLabels=null;backupStatus=null;cProjects=[];cProjectFin={};cSites=[];cMilestones=[];cApprovals=[];cApprovalCfg={tier1Limit:100000,tier2Limit:500000,enforceMakerChecker:true};cProjSel="";cAppFilter="pending";cBoqHeaders=[];cBoqItems=[];cBoqRates={};cVarOrders=[];cTenders=[];cBoqProjSel="";cBoqRevSel="";cBoqSub="items";cTenderProjSel="";cTenderQuoteId="";cMatReqs=[];cBoqNorms=[];cMatRecons=[];cMatProjSel="";cMatSiteSel="";cMatSub="reqs";cMatReqFilter="all";cReconPhys={};cDprEntries=[];cMbEntries=[];cProgProjSel="";cProgSiteSel="";cProgSub="dpr";cMbFilter="all";cDprPhotoDraft="";cMbPhotoDraft="";cWorkOrders=[];cWorkOrderRates={};cLabourAtt=[];cLabourWages=[];cRaBills=[];cAdvances=[];cRetentions=[];cContProjSel="";cContSub="wo";cRaProjSel="";cRaSub="client";cRaSelMbs={};cEquipment=[];cEquipLogs=[];cEquipCosts=[];cQualChecks=[];cSnags=[];cSafetyInc=[];cDrawings=[];cEqProjSel="";cEqSub="alloc";cQualProjSel="";cQualSub="qc";cSnagFilter="all";cSnagPhotoDraft="";cDwgOnlyLatest=true;bTowers=[];bUnits=[];bEnquiries=[];bBookings=[];bCollections=[];bProjSel="";bSub="units";bTowerFilter="";bUnitStatusFilter="all";bBookingSel="";bBookingPrefill=null;cRepProjSel="";cRepKind="budget_actual"};
 
 auth.onAuthStateChanged(async u=>{
   if(busy)return;
@@ -2165,6 +2176,7 @@ function poLinesFor(rows,itemMap){
   return out;
 }
 window.savePO=async()=>{
+  if(guardDemoWrite("creating purchase orders"))return;
   puSync();
   const supplier=(pu.supplier||"").trim();
   if(!supplier)return say("Enter the supplier name.",true);
@@ -2178,15 +2190,20 @@ window.savePO=async()=>{
   }
   const ref=O("purchases").doc(),kref=D("counters/purchase"),at=Date.now();
   let no;
+  const linkedSite=(cSites||[]).find(s=>s.warehouseId===pu.wh);
+  const poCprojId=linkedSite?linkedSite.cProjectId:"";
   try{
+    const lk=await withLock("savePO",async()=>{
     await db.runTransaction(async t=>{
       const k=await t.get(kref),n=((k.exists&&k.data().purchase)||0)+1;
       no="PO-"+String(n).padStart(4,"0");
       t.set(kref,{purchase:n},{merge:true});
-      t.set(ref,{no,date:pu.date||today(),supplier,gstin:(pu.gstin||"").trim(),addr:(pu.addr||"").trim(),phone:(pu.phone||"").trim(),wh:pu.wh,whName:wName(pu.wh),lines,status:"open",exception:ex,createdBy:me.name,createdUid:me.uid,at,log:[{t:"Order placed"+(ex?" (duplicate exception: "+ex.reason+")":""),by:me.name,at}]});
+      t.set(ref,{no,date:pu.date||today(),supplier,gstin:(pu.gstin||"").trim(),addr:(pu.addr||"").trim(),phone:(pu.phone||"").trim(),wh:pu.wh,whName:wName(pu.wh),...(poCprojId?{cProjectId:poCprojId,cSiteId:linkedSite.id}:{}),lines,status:"open",exception:ex,createdBy:me.name,createdUid:me.uid,at,log:[{t:"Order placed"+(ex?" (duplicate exception: "+ex.reason+")":""),by:me.name,at}]});
       t.set(O("audit").doc(),auditRec(ex?"Exception duplicate":"Created","Purchase order",no,supplier+" · "+lines.length+" lines"+(ex?" · "+ex.reason:"")));
     });
-    pu=null;viewingPO=ref.id;await loadAll();say(`Purchase order ${no} saved.`);
+    pu=null;viewingPO=ref.id;await reloadCollections(["purchases"]);say(`Purchase order ${no} saved.`);
+    });
+    if(lk.locked)return say("Purchase order save already in progress…",false);
   }catch(e){err(e)}
 };
 window.receivePO=async id=>{
@@ -2225,6 +2242,7 @@ window.receivePO=async id=>{
   }catch(e){err(e)}
 };
 window.cancelPO=async id=>{
+  if(guardDemoWrite("cancelling purchase orders"))return;
   if(!confirm("Cancel this purchase order?"))return;
   try{
     await db.runTransaction(async t=>{
@@ -2889,7 +2907,7 @@ window.saveDirectPurchase=async()=>{
       balUpdates.forEach(u=>t.set(u.ref,u.doc,{merge:true}));
       t.set(ref,{no,source:src,fileName:dp.fileName||"",date:dp.date||today(),invoiceNo:(dp.invoiceNo||"").trim(),invoiceDate:dp.invoiceDate||"",
         invoiceTotal:money(dp.invoiceTotal)||null,supplier:supRec.name,gstin:supRec.gstin,addr:supRec.addr,phone:supRec.phone,
-        wh:dp.wh,whName:wName(dp.wh),lines,value:total,status:"received",exception:ex,createdBy:me.name,createdUid:me.uid,at,
+        wh:dp.wh,whName:wName(dp.wh),...((()=>{const ls=(cSites||[]).find(s=>s.warehouseId===dp.wh);return ls?{cProjectId:ls.cProjectId,cSiteId:ls.id}:{}})()),lines,value:total,status:"received",exception:ex,createdBy:me.name,createdUid:me.uid,at,
         log:[{t:"Entered "+(src==="invoice"?"from invoice "+dp.fileName:"directly")+" and approved"+(ex?" (duplicate exception: "+ex.reason+")":""),by:me.name,at}]});
       lines.forEach(l=>t.set(O("stock").doc(),stockDoc(dp.wh,l.code,"in",l.received,no,ref.id,ex)));
       t.set(O("audit").doc(),auditRec(ex?"Exception duplicate":"Entered","Purchase",no,supRec.name+" · "+lines.length+" lines · "+fmt(total)+(dp.invoiceNo?" · invoice "+dp.invoiceNo:"")+(ex?" · "+ex.reason:"")));
@@ -4884,7 +4902,7 @@ const APP_RULES_VERSION=3;
 const newKey=()=>(typeof crypto!=="undefined"&&crypto.randomUUID)?crypto.randomUUID():(Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,12));
 const randomPassword=()=>{const a=new Uint32Array(4);crypto.getRandomValues(a);return Array.from(a,x=>x.toString(36)).join("")+"Aa1!"};
 const APP_BUILD="16.5";   // change this with every release, and publish the same value from App updates
-const BF_RELEASE="7.2";
+const BF_RELEASE="7.3";
 function updateBanner(){
   const rm=rulesMeta||{},owner=!!(me&&me.super);
   let html="";
@@ -10231,9 +10249,9 @@ function buildDemoConstructionData(nowMs){
   ];
   const cMilestones=[
     {id:"CM_1",cProjectId:"CP_DEMO_1",phase:"Substructure",title:"Excavation & Raft Foundation",plannedStart:"2026-04-01",plannedEnd:"2026-07-15",actualEnd:"2026-07-12",weightagePct:25,progressPct:100,status:"completed"},
-    {id:"CM_2",cProjectId:"CP_DEMO_1",phase:"Superstructure",title:"Podium & 1st–5th Floor RCC Slabs",plannedStart:"2026-07-16",plannedEnd:"2026-11-20",actualEnd:"",weightagePct:35,progressPct:75,status:"in_progress"},
-    {id:"CM_3",cProjectId:"CP_DEMO_1",phase:"Masonry & MEP",title:"Blockwork, Plumbing & Electrical Conduits",plannedStart:"2026-12-01",plannedEnd:"2027-04-30",actualEnd:"",weightagePct:25,progressPct:10,status:"in_progress"},
-    {id:"CM_4",cProjectId:"CP_DEMO_1",phase:"Finishing",title:"Flooring, Painting & Handover Snag Closure",plannedStart:"2027-05-01",plannedEnd:"2027-09-30",actualEnd:"",weightagePct:15,progressPct:0,status:"planned"},
+    {id:"CM_2",cProjectId:"CP_DEMO_1",phase:"Superstructure",dependsOnId:"CM_1",title:"Podium & 1st–5th Floor RCC Slabs",plannedStart:"2026-07-16",plannedEnd:"2026-11-20",actualEnd:"",weightagePct:35,progressPct:75,status:"in_progress"},
+    {id:"CM_3",cProjectId:"CP_DEMO_1",phase:"Masonry & MEP",dependsOnId:"CM_2",title:"Blockwork, Plumbing & Electrical Conduits",plannedStart:"2026-12-01",plannedEnd:"2027-04-30",actualEnd:"",weightagePct:25,progressPct:10,status:"in_progress"},
+    {id:"CM_4",cProjectId:"CP_DEMO_1",phase:"Finishing",dependsOnId:"CM_3",title:"Flooring, Painting & Handover Snag Closure",plannedStart:"2027-05-01",plannedEnd:"2027-09-30",actualEnd:"",weightagePct:15,progressPct:0,status:"planned"},
     {id:"CM_5",cProjectId:"CP_DEMO_2",phase:"Substructure",title:"Piling & Basement Retaining Wall",plannedStart:"2026-07-15",plannedEnd:"2026-12-20",actualEnd:"",weightagePct:30,progressPct:60,status:"in_progress"}
   ];
   const cApprovals=[
@@ -10302,12 +10320,14 @@ function cProjectsView(){
       </table></div>
     </div>
 
-    <div class="card"><h2>Phases &amp; Milestones (${pMs.length})</h2>
-      ${canLogSiteProgress(me)?`<div class="g">
+    <div class="card"><h2>Phases, Gantt Schedule &amp; Critical Path (${pMs.length})</h2>
+      ${renderMilestoneGanttHtml(computeMilestoneGanttAndCpm(pMs,today()))}
+      ${canLogSiteProgress(me)?`<div class="g" style="margin-top:10px">
         <div><label>Phase</label><input id="cm_phase" placeholder="e.g. Superstructure"></div>
         <div><label>Milestone Title</label><input id="cm_title" placeholder="e.g. 6th Floor Slab Casting"></div>
         <div><label>Planned Start</label><input id="cm_start" type="date" value="${today()}"></div>
         <div><label>Planned End</label><input id="cm_end" type="date" value="${today()}"></div>
+        <div><label>Predecessor (Critical Path)</label><select id="cm_dep"><option value="">-- Independent --</option>${pMs.map(m=>`<option value="${esc(m.id)}">${esc(m.phase)}: ${esc(m.title)}</option>`).join("")}</select></div>
         <div><label>Weightage %</label><input id="cm_wt" type="number" min="1" max="100" value="10"></div>
         <div><label>Progress %</label><input id="cm_pct" type="number" min="0" max="100" value="0"></div>
       </div>
@@ -10315,7 +10335,7 @@ function cProjectsView(){
       <div class="tw" style="margin-top:8px"><table><tr><th>Phase</th><th>Milestone</th><th>Planned Window</th><th>Weight</th><th>Progress</th><th>Status</th>${canLogSiteProgress(me)?"<th>Quick Update</th>":""}</tr>
       ${pMs.map(m=>{
         const isLate=m.status!=="completed"&&m.plannedEnd&&today()>m.plannedEnd;
-        return `<tr><td><b>${esc(m.phase||"-")}</b></td><td style="white-space:normal">${esc(m.title)}</td><td>${dfmt(m.plannedStart)} → ${dfmt(m.plannedEnd)}</td><td>${Number(m.weightagePct)||0}%</td><td><b>${Number(m.progressPct)||0}%</b></td><td><span class="badge ${m.status==="completed"?"ok":(isLate?"x":"w")}">${isLate?"delayed":esc(m.status||"planned")}</span></td>${canLogSiteProgress(me)?`<td><button class="b s" style="padding:4px 8px;min-height:32px;font-size:12px" onclick="advanceMilestone('${esc(m.id)}')">+25% / Complete</button></td>`:""}</tr>`;
+        return `<tr><td><b>${esc(m.phase||"-")}</b></td><td style="white-space:normal">${esc(m.title)}${m.dependsOnId?`<div class="mut">Depends on: ${esc((pMs.find(x=>x.id===m.dependsOnId)||{}).title||m.dependsOnId)}</div>`:""}</td><td>${dfmt(m.plannedStart)} → ${dfmt(m.plannedEnd)}</td><td>${Number(m.weightagePct)||0}%</td><td><b>${Number(m.progressPct)||0}%</b></td><td><span class="badge ${m.status==="completed"?"ok":(isLate?"x":"w")}">${isLate?"delayed":esc(m.status||"planned")}</span></td>${canLogSiteProgress(me)?`<td><button class="b s" style="padding:4px 8px;min-height:32px;font-size:12px" onclick="advanceMilestone('${esc(m.id)}')">+25% / Complete</button></td>`:""}</tr>`;
       }).join("")||`<tr><td colspan="7">No milestones added yet.</td></tr>`}
       </table></div>
     </div>`;
@@ -10417,9 +10437,11 @@ window.saveConstructionMilestone=async projectId=>{
   if(!title)return say("Milestone title is required.",true);
   const pct=Math.max(0,Math.min(100,Number(gv("cm_pct"))||0));
   const wt=Math.max(1,Math.min(100,Number(gv("cm_wt"))||10));
+  const depId=gv("cm_dep")||"";
   const doc={
     cProjectId:projectId,phase,title,
     plannedStart:gv("cm_start")||today(),plannedEnd:gv("cm_end")||today(),actualEnd:pct>=100?today():"",
+    ...(depId?{dependsOnId:depId}:{}),
     weightagePct:wt,progressPct:pct,status:pct>=100?"completed":(pct>0?"in_progress":"planned"),
     createdAt:Date.now(),createdBy:me.name
   };
@@ -15266,8 +15288,12 @@ function bBuilderView(){
       <div class="row sticky-acts"><button class="b" onclick="saveBuilderEnquiry('${esc(prj.id)}')">Save Enquiry</button></div>
     </div>`:"")+
     `<div class="card"><h2>Customer Enquiries Pipeline (${pEnqs.length})</h2>
-      <div class="tw"><table><tr><th>Customer &amp; Contact</th><th>Interest &amp; Budget</th><th>Source &amp; Follow-up</th><th>Notes</th><th>Sales Exec</th><th>Status</th></tr>
-      ${pEnqs.map(e=>`<tr><td><b>${esc(e.customerName)}</b><div class="mut">${esc(e.phone)}${e.email?" · "+esc(e.email):""}</div></td><td><b>${esc(e.interestedType)}</b><div class="mut">Max ₹${fmt(e.budgetMax||0)}</div></td><td>${esc(e.source)}<div class="mut">Next: ${dfmt(e.followUpDate)||"-"}</div></td><td style="white-space:normal">${esc(e.notes||"-")}</td><td>${esc(e.salesExecName||"-")}</td><td><span class="badge ${e.status==="converted"?"ok":(e.status==="lost"?"x":"w")}">${esc(e.status.replace("_"," "))}</span></td></tr>`).join("")||`<tr><td colspan="6"><div class="empty-st">No customer enquiries logged yet.</div></td></tr>`}
+      <div class="tw"><table><tr><th>Customer &amp; Contact</th><th>Interest &amp; Budget</th><th>Source &amp; Follow-up</th><th>Notes</th><th>Sales Exec</th><th>Pipeline Stage / Convert</th></tr>
+      ${pEnqs.map(e=>{
+        const overdue=e.followUpDate&&["new","site_visit","negotiation"].includes(e.status)&&today()>e.followUpDate;
+        return `<tr><td><b>${esc(e.customerName)}</b><div class="mut">${esc(e.phone)}${e.email?" · "+esc(e.email):""}</div></td><td><b>${esc(e.interestedType)}</b><div class="mut">Max ₹${fmt(e.budgetMax||0)}</div></td><td>${esc(e.source)}<div class="${overdue?"pay":"mut"}">Next: ${dfmt(e.followUpDate)||"-"}${overdue?" (Overdue)":""}</div></td><td style="white-space:normal">${esc(e.notes||"-")}</td><td>${esc(e.salesExecName||"-")}</td>
+        <td>${canSales?`<div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap"><select style="width:auto;padding:4px 6px;min-height:32px;font-size:12px" onchange="updateBuilderEnquiryStatus('${esc(e.id)}',this.value)">${ENQUIRY_STATUSES.map(st=>`<option value="${st}" ${e.status===st?"selected":""}>${st.replace("_"," ")}</option>`).join("")}</select>${e.status!=="converted"&&e.status!=="lost"?`<button class="b s" style="padding:4px 8px;min-height:32px;font-size:12px" onclick="convertEnquiryToBooking('${esc(e.id)}')">Book Unit →</button>`:""}</div>`:`<span class="badge ${e.status==="converted"?"ok":(e.status==="lost"?"x":"w")}">${esc(e.status.replace("_"," "))}</span>`}</td></tr>`;
+      }).join("")||`<tr><td colspan="6"><div class="empty-st">No customer enquiries logged yet.</div></td></tr>`}
       </table></div>
     </div>`;
   }
@@ -15283,11 +15309,13 @@ function bBuilderView(){
           <div><h2 style="margin:0">${esc(activeBk.bookingNo)} — Unit ${esc(activeBk.unitNo)} (${esc(activeBk.customerName)})</h2>
           <p class="mut" style="margin:2px 0 0">Sale Value: <b>₹${fmt(activeBk.saleValue)}</b> · Collected: <b class="recv">₹${fmt(activeBk.totalCollected)}</b> · Outstanding: <b class="pay">₹${fmt(activeBk.outstandingAmount)}</b> · Possession: <b>${esc(activeBk.possessionStatus.replace(/_/g," "))}</b></p></div>
           <div class="row" style="margin:0;gap:6px">
-            ${canSales?`<select style="width:auto" onchange="updateBookingPossession('${esc(activeBk.id)}',this.value)">${POSSESSION_STATUSES.map(ps=>`<option value="${ps}" ${activeBk.possessionStatus===ps?"selected":""}>Possession: ${ps.replace(/_/g," ")}</option>`).join("")}</select>`:""}
+            ${activeBk.status==="cancelled"?`<span class="badge x">Cancelled · Refund Due ₹${fmt(activeBk.refundDue||0)}</span>`:""}
+            ${canSales&&activeBk.status!=="cancelled"?`<select style="width:auto" onchange="updateBookingPossession('${esc(activeBk.id)}',this.value)">${POSSESSION_STATUSES.map(ps=>`<option value="${ps}" ${activeBk.possessionStatus===ps?"selected":""}>Possession: ${ps.replace(/_/g," ")}</option>`).join("")}</select>`:""}
+            ${canManageProjects(me)&&activeBk.status!=="cancelled"?`<button class="b d" style="padding:5px 10px;min-height:34px;font-size:12px" onclick="cancelBuilderBooking('${esc(activeBk.id)}')">Cancel Booking &amp; Release Unit</button>`:""}
             <button class="b s" onclick="bBookingSel='';draw()">← All Bookings</button>
           </div>
         </div>
-        ${canCol&&activeBk.outstandingAmount>0?`<div style="padding:10px;border:1px solid var(--line);border-radius:8px;margin-bottom:10px;background:var(--bg)">
+        ${canCol&&activeBk.status!=="cancelled"&&activeBk.outstandingAmount>0?`<div style="padding:10px;border:1px solid var(--line);border-radius:8px;margin-bottom:10px;background:var(--bg)">
           <h3 style="margin:0 0 8px">Record Customer Collection Receipt</h3>
           <div class="g">
             <div><label>Date</label><input id="bc_dt" type="date" value="${today()}"></div>
@@ -15310,8 +15338,8 @@ function bBuilderView(){
     return hdr+(canSales?`<div class="card"><h2>Create Unit Booking &amp; Payment Schedule (Atomic Anti-Double-Booking)</h2>
       <div class="g">
         <div><label>Available / Blocked Unit *</label><select id="bk_unit">${availUnits.map(u=>`<option value="${esc(u.id)}">${esc(u.unitNo)} (${esc(u.unitType)}, ${fmt(u.saleableArea)} sqft, Base ₹${fmt(u.basePrice)})</option>`).join("")||`<option value="">No available units</option>`}</select></div>
-        <div><label>Buyer Name *</label><input id="bk_name" placeholder="Primary buyer name"></div>
-        <div><label>Buyer Phone *</label><input id="bk_phone" placeholder="10-digit mobile"></div>
+        <div><label>Buyer Name *</label><input id="bk_name" value="${esc((bBookingPrefill&&bBookingPrefill.customerName)||"")}" placeholder="Primary buyer name"></div>
+        <div><label>Buyer Phone *</label><input id="bk_phone" value="${esc((bBookingPrefill&&bBookingPrefill.customerPhone)||"")}" placeholder="10-digit mobile"></div>
         <div><label>Buyer PAN</label><input id="bk_pan" placeholder="10-char PAN"></div>
         <div><label>Agreed Sale Value (₹) *</label><input id="bk_val" type="number" min="1" placeholder="Agreed price"></div>
         <div><label>Booking Advance Paid (₹)</label><input id="bk_adv" type="number" min="0" value="0"></div>
@@ -15402,7 +15430,7 @@ window.saveBuilderBooking=async projectId=>{
     if(built.bookingDoc.bookingAdvance>0){
       bCollections.unshift({id:"COL_"+ts,cProjectId:projectId,projectCode:prj.code,bookingId:bkId,bookingNo:built.bookingDoc.bookingNo,unitId:unit.id,unitNo:unit.unitNo,customerName:built.bookingDoc.customerName,date:built.bookingDoc.bookingDate,amount:built.bookingDoc.bookingAdvance,mode:"Bank/NEFT",ref:"ADV-"+unit.unitNo,createdBy:me.name,createdAt:ts});
     }
-    bBookingSel=bkId;draw();return say(`Demo Mode: Booked Unit ${unit.unitNo} for ${built.bookingDoc.customerName}.`);
+    bBookingPrefill=null;bBookingSel=bkId;draw();return say(`Demo Mode: Booked Unit ${unit.unitNo} for ${built.bookingDoc.customerName}.`);
   }
   try{
     const lk=await withLock("bookUnit_"+unit.id,async()=>{
@@ -15430,7 +15458,7 @@ window.saveBuilderBooking=async projectId=>{
         t.set(O("audit").doc(),auditRec("Booked","Builder Unit",unit.unitNo,`${built.bookingDoc.customerName} · ₹${fmt(built.bookingDoc.saleValue)}`));
       });
       await reloadCollections(["builder"]);
-      bBookingSel=bkId;
+      bBookingPrefill=null;bBookingSel=bkId;
       say(`Unit ${unit.unitNo} booked atomically for ${built.bookingDoc.customerName}.`);
     });
     if(lk.locked)return say("Booking already in progress…",false);
@@ -15551,8 +15579,12 @@ function cReportsView(){
     body=`<h2>4. Work Progress &amp; Delayed Milestones</h2><div class="tw"><table><tr><th>Project</th><th>Overall %</th><th>Completed</th><th>Delayed</th><th>Delayed Milestones</th></tr>
       ${pack.progressAndDelays.map(r=>`<tr><td><b>${esc(r.projectCode)}</b> — ${esc(r.projectName)}</td><td><b>${r.overallPct}%</b></td><td>${r.completedCount}/${r.totalCount}</td><td><span class="badge ${r.delayedCount?"x":"ok"}">${r.delayedCount}</span></td><td style="white-space:normal">${esc(r.delayedTitles.join(", ")||"On Schedule")}</td></tr>`).join("")||`<tr><td colspan="5">No projects.</td></tr>`}</table></div>`;
   }else if(cRepKind==="contractor_out"){
-    body=`<h2>5. Contractor &amp; Subcontractor Outstanding Bills</h2><div class="tw"><table><tr><th>Project</th><th>Work Order</th><th>Contractor</th><th>WO Value</th><th>Certified RA (Net)</th><th>Draft RA</th><th>Retention Held</th><th>Advance Bal</th></tr>
-      ${pack.contractorOutstanding.map(r=>`<tr><td><b>${esc(r.projectCode)}</b></td><td><b>${esc(r.woNo)}</b></td><td>${esc(r.contractorName)}</td><td>₹${fmt(r.woValue)}</td><td class="pay"><b>₹${fmt(r.certifiedNet)}</b></td><td>₹${fmt(r.draftNet)}</td><td>₹${fmt(r.retHeld)}</td><td>₹${fmt(r.advBal)}</td></tr>`).join("")||`<tr><td colspan="8">No Work Orders.</td></tr>`}</table></div>`;
+    const sc=computeContractorSupplierScorecard(visProjs,{cWorkOrders,cWorkOrderRates,cRaBills,cRetentions,cAdvances,cSnags,cTenders,purchases});
+    body=`<h2>5. Contractor Outstanding Bills &amp; Performance Scorecard</h2><div class="tw"><table><tr><th>Project</th><th>Work Order</th><th>Contractor</th><th>WO Value</th><th>Certified RA (Net)</th><th>Draft RA</th><th>Retention Held</th><th>Advance Bal</th></tr>
+      ${pack.contractorOutstanding.map(r=>`<tr><td><b>${esc(r.projectCode)}</b></td><td><b>${esc(r.woNo)}</b></td><td>${esc(r.contractorName)}</td><td>₹${fmt(r.woValue)}</td><td class="pay"><b>₹${fmt(r.certifiedNet)}</b></td><td>₹${fmt(r.draftNet)}</td><td>₹${fmt(r.retHeld)}</td><td>₹${fmt(r.advBal)}</td></tr>`).join("")||`<tr><td colspan="8">No Work Orders.</td></tr>`}</table></div>
+      <h3 style="margin-top:14px">Contractor &amp; Supplier Performance Scorecard (${sc.length})</h3>
+      <div class="tw"><table><tr><th>Contractor / Supplier</th><th>Work Orders</th><th>WO Progress</th><th>Tender Savings</th><th>Open / Total Snags</th><th>PO Spend</th><th>Score</th></tr>
+      ${sc.map(x=>`<tr><td><b>${esc(x.name)}</b></td><td>${x.woCount}</td><td><b>${x.woCompletionPct}%</b></td><td class="${x.tenderSavings>=0?"recv":"pay"}">₹${fmt(x.tenderSavings)}</td><td><span class="badge ${x.openSnags?"x":"ok"}">${x.openSnags} / ${x.totalSnags}</span></td><td>₹${fmt(x.poSpend)}</td><td><span class="badge ${x.score>=80?"ok":(x.score>=60?"w":"x")}">${x.score}/100</span></td></tr>`).join("")||`<tr><td colspan="7">No contractor/supplier records yet.</td></tr>`}</table></div>`;
   }else if(cRepKind==="client_ra"){
     body=`<h2>6. Client RA Billing &amp; Collections</h2><div class="tw"><table><tr><th>Project</th><th>RA Bills</th><th>Certified Billed (incl. GST)</th><th>Net Receivable</th><th>Collected</th><th>Pending Receivable</th></tr>
       ${pack.clientRaSummary.map(r=>`<tr><td><b>${esc(r.projectCode)}</b> — ${esc(r.projectName)}</td><td>${r.raCount}</td><td><b>₹${fmt(r.billedGross)}</b></td><td>₹${fmt(r.netCertReceivable)}</td><td class="recv"><b>₹${fmt(r.collected)}</b></td><td class="pay"><b>₹${fmt(r.pendingReceivable)}</b></td></tr>`).join("")||`<tr><td colspan="6">No projects.</td></tr>`}</table></div>`;
@@ -15856,6 +15888,10 @@ function constructionRoleDashboardHtml(){
     roleTitle="Contractor Portal (Restricted)";
     roleDesc="View your assigned project BOQ scope, submit labour attendance, check measurements, and mark assigned snags rectified.";
     quickBtns=[["Assigned Work Orders","cContractors","wo","b"],["Rectify Assigned Snags","cQuality","snags","b s"],["Submit Labour Attendance","cContractors","att","b s"],["View BOQ Quantities","cBoq","items","b s"]];
+  }else if(r==="purchase_mgr"){
+    roleTitle="Purchase Manager Procurement Workspace";
+    roleDesc="Approve site material requisitions, compare L1 subcontractor tenders, issue Work Orders & POs, and monitor procurement savings.";
+    quickBtns=[["Approve Requisitions","cMaterials","reqs","b"],["Tender L1 Comparison","cTenders","","b s"],["Work Orders","cContractors","wo","b s"],["Purchase Orders","purchases","po","b s"]];
   }else if(r==="builder_sales"){
     roleTitle="Builder Sales & CRM Workspace";
     roleDesc="Check live unit availability, follow up on buyer enquiries, lock flat bookings atomically, and record milestone collections.";
@@ -15900,6 +15936,8 @@ function constructionRoleDashboardHtml(){
       ${mi.delayedProjects.length?`<button type="button" class="b s" style="border-color:var(--pay);color:var(--pay)" onclick="cRepKind='progress_delay';goTab('cReports')">⚠ ${mi.delayedProjects.length} Project(s) with Delayed Milestones</button>`:`<span class="badge ok">✓ Milestones On Schedule</span>`}
       ${cf.unbilledMbValue>0?`<button type="button" class="b s" onclick="goTab('cRaBills')">₹${fmt(cf.unbilledMbValue)} Unbilled Approved MB Ready to Bill</button>`:""}
       ${mi.siteHealth.openNcrCount+mi.siteHealth.openSafetyCount>0?`<button type="button" class="b s" style="border-color:var(--bad);color:var(--bad)" onclick="goTab('cQuality')">⚠ ${mi.siteHealth.openNcrCount} Open NCR · ${mi.siteHealth.openSafetyCount} Safety · ${mi.siteHealth.openSnagCount} Snags</button>`:""}
+      ${(()=>{const ex=computeExceptionAlerts(visProjs,dataBag,{builderOn,todayIso:today()});return ex.excessWastageCount?`<button type="button" class="b s" style="border-color:var(--pay);color:var(--pay)" onclick="cRepKind='mat_waste';goTab('cReports')">⚠ ${ex.excessWastageCount} Excess Wastage Material(s)</button>`:"";})()}
+      ${(()=>{const ex=computeExceptionAlerts(visProjs,dataBag,{builderOn,todayIso:today()});return ex.overdueEnquiriesCount?`<button type="button" class="b s" style="border-color:var(--pay);color:var(--pay)" onclick="bSub='enquiries';goTab('bBuilder')">⚠ ${ex.overdueEnquiriesCount} Overdue Buyer Follow-Up(s)</button>`:"";})()}
     </div>
   </div>`;
   return pendingHtml+intelHtml;
@@ -15950,6 +15988,310 @@ window.copySupportDiagnostics=()=>{
   }else{
     prompt("Copy diagnostic snapshot:",txt);
   }
+};
+
+
+/*PURE_BF73-BEGIN*/
+/* ---------- BUILDFLOW-ERP BUILD 7.3 CORE: GANTT/CPM SCHEDULE, PLANNED VS ACTUAL SPI, CONTRACTOR SCORECARD, ATOMIC BOOKING CANCELLATION & EXCEPTIONS (pure, tested in tests/test_build73_commercial_qa.js) ---------- */
+const MS_PER_DAY=86400000;
+function parseIsoDay(iso){
+  if(!iso||!/^\d{4}-\d{2}-\d{2}$/.test(String(iso)))return null;
+  const [y,m,d]=String(iso).split("-").map(Number);
+  return Date.UTC(y,m-1,d);
+}
+
+// Construction Gantt & Critical-Path Method (CPM) Engine + Planned vs. Actual SPI
+function computeMilestoneGanttAndCpm(milestonesList,todayIso){
+  const list=(milestonesList||[]).filter(Boolean);
+  if(!list.length){
+    return {tasks:[],criticalIds:[],projectDurationDays:0,plannedPct:0,actualPct:0,scheduleVariancePct:0,spi:1,minStartIso:"",maxEndIso:""};
+  }
+  const dtIso=todayIso||new Date().toISOString().slice(0,10);
+  const nowMs=parseIsoDay(dtIso)||Date.now();
+  const parsed=list.map((m,idx)=>{
+    const sMs=parseIsoDay(m.plannedStart)||nowMs;
+    const rawE=parseIsoDay(m.plannedEnd)||sMs;
+    const eMs=Math.max(sMs,rawE);
+    const dur=Math.max(1,Math.round((eMs-sMs)/MS_PER_DAY)+1);
+    return {m,idx,id:m.id||("MS_"+idx),sMs,eMs,dur,depId:m.dependsOnId||""};
+  });
+  const minStart=Math.min(...parsed.map(x=>x.sMs));
+  const byId=new Map(parsed.map(x=>[x.id,x]));
+
+  // Forward pass (Early Start / Early Finish in days from minStart, cycle-safe)
+  const esMap=new Map(),efMap=new Map();
+  const calcForward=(item,vis)=>{
+    if(efMap.has(item.id))return efMap.get(item.id);
+    if(vis.has(item.id)){
+      const s0=Math.max(0,Math.round((item.sMs-minStart)/MS_PER_DAY));
+      esMap.set(item.id,s0);efMap.set(item.id,s0+item.dur);
+      return s0+item.dur;
+    }
+    vis.add(item.id);
+    let es=Math.max(0,Math.round((item.sMs-minStart)/MS_PER_DAY));
+    if(item.depId&&byId.has(item.depId)){
+      const predEf=calcForward(byId.get(item.depId),vis);
+      es=Math.max(es,predEf);
+    }
+    const ef=es+item.dur;
+    esMap.set(item.id,es);efMap.set(item.id,ef);
+    vis.delete(item.id);
+    return ef;
+  };
+  parsed.forEach(p=>calcForward(p,new Set()));
+  const projDur=Math.max(1,...parsed.map(p=>efMap.get(p.id)||1));
+
+  // Build successor adjacency for backward pass (Late Start / Late Finish / Float)
+  const succs=new Map(parsed.map(p=>[p.id,[]]));
+  parsed.forEach(p=>{if(p.depId&&succs.has(p.depId))succs.get(p.depId).push(p.id)});
+  const lsMap=new Map(),lfMap=new Map();
+  const calcBackward=(item,vis)=>{
+    if(lsMap.has(item.id))return lsMap.get(item.id);
+    if(vis.has(item.id)){
+      lfMap.set(item.id,projDur);lsMap.set(item.id,Math.max(0,projDur-item.dur));
+      return lsMap.get(item.id);
+    }
+    vis.add(item.id);
+    const ch=succs.get(item.id)||[];
+    let lf=projDur;
+    if(ch.length){
+      lf=Math.min(...ch.map(cid=>calcBackward(byId.get(cid),vis)));
+    }
+    const ls=lf-item.dur;
+    lfMap.set(item.id,lf);lsMap.set(item.id,ls);
+    vis.delete(item.id);
+    return ls;
+  };
+  parsed.forEach(p=>calcBackward(p,new Set()));
+
+  let wSum=0,wPlanned=0,wActual=0;
+  const tasks=parsed.map(p=>{
+    const es=esMap.get(p.id)||0,ef=efMap.get(p.id)||p.dur;
+    const ls=lsMap.get(p.id)||0,lf=lfMap.get(p.id)||projDur;
+    const floatDays=Math.max(0,ls-es);
+    const isCritical=floatDays===0;
+    const w=Math.max(1,Number(p.m.weightagePct)||1);
+    const actual=p.m.status==="completed"?100:Math.max(0,Math.min(100,Number(p.m.progressPct)||0));
+    let planned=0;
+    if(nowMs>=p.eMs)planned=100;
+    else if(nowMs>p.sMs)planned=Math.round(((nowMs-p.sMs)/(p.eMs-p.sMs))*1000)/10;
+    wSum+=w;wPlanned+=w*planned;wActual+=w*actual;
+    const leftPct=Math.round((es/projDur)*1000)/10;
+    const widthPct=Math.max(3,Math.round((p.dur/projDur)*1000)/10);
+    const delayed=actual<100&&(p.m.status==="delayed"||nowMs>p.eMs);
+    return {
+      id:p.id,phase:p.m.phase||"",title:p.m.title||"",
+      plannedStart:p.m.plannedStart||"",plannedEnd:p.m.plannedEnd||"",
+      durationDays:p.dur,es,ef,ls,lf,floatDays,isCritical,
+      plannedPct:planned,actualPct:actual,delayed,leftPct,widthPct
+    };
+  });
+
+  const plannedPct=wSum>0?Math.round((wPlanned/wSum)*10)/10:0;
+  const actualPct=wSum>0?Math.round((wActual/wSum)*10)/10:0;
+  const scheduleVariancePct=round2(actualPct-plannedPct);
+  const spi=plannedPct>0?Math.round((actualPct/plannedPct)*100)/100:1;
+  const maxEnd=Math.max(...parsed.map(x=>x.eMs));
+  return {
+    tasks,
+    criticalIds:tasks.filter(t=>t.isCritical).map(t=>t.id),
+    projectDurationDays:projDur,
+    plannedPct,
+    actualPct,
+    scheduleVariancePct,
+    spi,
+    minStartIso:new Date(minStart).toISOString().slice(0,10),
+    maxEndIso:new Date(maxEnd).toISOString().slice(0,10)
+  };
+}
+
+// Contractor & Supplier Performance Scorecard (WO Progress, Tender Savings, Quality/Snag Defects, PO Spend)
+function computeContractorSupplierScorecard(projectsList,data){
+  const projIds=new Set((projectsList||[]).filter(p=>p&&p.active!==false).map(p=>p.id));
+  const map=new Map();
+  const ensure=name=>{
+    const clean=String(name||"").trim();
+    if(!clean)return null;
+    const key=clean.toLowerCase();
+    if(!map.has(key))map.set(key,{name:clean,woCount:0,agreedQty:0,completedQty:0,tenderCount:0,tenderSavings:0,openSnags:0,totalSnags:0,poSpend:0,certifiedRa:0});
+    return map.get(key);
+  };
+  (data.cWorkOrders||[]).forEach(w=>{
+    if(!w||!projIds.has(w.cProjectId))return;
+    const r=ensure(w.contractorName);if(!r)return;
+    r.woCount++;r.agreedQty+=Number(w.agreedQty)||0;r.completedQty+=Number(w.completedQty)||0;
+  });
+  (data.cRaBills||[]).forEach(b=>{
+    if(!b||b.billType!=="CONTRACTOR"||b.status!=="certified"||!projIds.has(b.cProjectId))return;
+    const r=ensure(b.partyName);if(!r)return;
+    r.certifiedRa=round2(r.certifiedRa+(Number(b.netPayable)||0));
+  });
+  (data.cTenders||[]).forEach(tn=>{
+    if(!tn||tn.status!=="awarded"||!projIds.has(tn.cProjectId))return;
+    const r=ensure(tn.awardedVendorName);if(!r)return;
+    r.tenderCount++;r.tenderSavings=round2(r.tenderSavings+(Number(tn.savingsVsEstimate)||0));
+  });
+  (data.cSnags||[]).forEach(s=>{
+    if(!s||!projIds.has(s.cProjectId)||!s.assignedTo||s.assignedTo==="Unassigned")return;
+    const r=ensure(s.assignedTo);if(!r)return;
+    r.totalSnags++;if(s.status!=="closed")r.openSnags++;
+  });
+  (data.purchases||[]).forEach(po=>{
+    if(!po||po.status==="cancelled")return;
+    const r=ensure(po.supplier);if(!r)return;
+    const val=(po.lines||[]).reduce((a,l)=>a+(Number(l.received||0)*Number(l.rate||0)*(1+(Number(l.gst||0)/100))),0);
+    r.poSpend=round2(r.poSpend+val);
+  });
+
+  return [...map.values()].map(x=>{
+    const woCompletionPct=x.agreedQty>0?Math.min(100,Math.round((x.completedQty/x.agreedQty)*1000)/10):0;
+    // Transparent composite score (base 85, +5 for positive tender savings, -10 per open snag up to -40, +5 for WO progress >=50%)
+    let score=85;
+    if(x.tenderSavings>0)score+=5;
+    else if(x.tenderSavings<0)score-=5;
+    if(woCompletionPct>=50)score+=5;
+    score-=Math.min(40,x.openSnags*10);
+    score=Math.max(20,Math.min(100,Math.round(score)));
+    return {...x,woCompletionPct,score};
+  }).sort((a,b)=>b.score-a.score||b.certifiedRa-a.certifiedRa);
+}
+
+// Atomic Builder Unit Booking Cancellation & Refund Engine (Admin / PM / Manager only)
+function evaluateBookingCancellation(booking,actor,reason,cancellationFeeInput,nowMs){
+  if(!booking||!booking.id)throw new Error("Booking record not found.");
+  if(booking.status==="cancelled")throw new Error("This booking is already cancelled.");
+  if(!actor||!actor.uid||!canManageProjects(actor)){
+    throw new Error("Only Organisation Admin, Project Manager, or Manager can cancel a confirmed unit booking.");
+  }
+  const cleanReason=String(reason||"").trim();
+  if(cleanReason.length<4)throw new Error("A cancellation reason (min 4 characters) is mandatory.");
+  const collected=round2(Math.max(0,Number(booking.totalCollected)||0));
+  const fee=round2(Math.max(0,Number(cancellationFeeInput)||0));
+  if(fee>collected+0.01)throw new Error(`Cancellation fee (₹${fee}) cannot exceed total amount collected (₹${collected}).`);
+  const refundDue=round2(collected-fee);
+  const ts=nowMs||Date.now();
+  return {
+    bookingPatch:{
+      status:"cancelled",
+      possessionStatus:"under_construction",
+      outstandingAmount:0,
+      cancellationFee:fee,
+      refundDue,
+      cancelReason:cleanReason.slice(0,250),
+      cancelledBy:String(actor.name||""),
+      cancelledUid:actor.uid,
+      cancelledAt:ts,
+      updatedAt:ts
+    },
+    unitPatch:{
+      status:"AVAILABLE",
+      bookingId:null,
+      customerName:"",
+      updatedAt:ts
+    },
+    refundDue
+  };
+}
+
+// Exception-Driven Management Alerts Rollup (Critical-Path Delays, Excess Wastage, Overdue Leads)
+function computeExceptionAlerts(projectsList,data,opts){
+  const o=opts||{};
+  const dt=o.todayIso||new Date().toISOString().slice(0,10);
+  const visProjs=(projectsList||[]).filter(p=>p&&p.active!==false);
+  const projIds=new Set(visProjs.map(p=>p.id));
+  let criticalDelayCount=0,excessWastageCount=0;
+  visProjs.forEach(p=>{
+    const pMs=(data.cMilestones||[]).filter(m=>m&&m.cProjectId===p.id);
+    const cpm=computeMilestoneGanttAndCpm(pMs,dt);
+    criticalDelayCount+=cpm.tasks.filter(t=>t.isCritical&&t.delayed).length;
+    (data.cSites||[]).filter(s=>s&&s.cProjectId===p.id).forEach(site=>{
+      const rec=computeMaterialReconciliation(p,site,data.cBoqItems,data.cBoqNorms,data.stock,data.stockBalances,data.items,{});
+      excessWastageCount+=rec.flaggedCount;
+    });
+  });
+  const overdueEnquiriesCount=o.builderOn?(data.bEnquiries||[]).filter(e=>e&&projIds.has(e.cProjectId)&&["new","site_visit","negotiation"].includes(e.status)&&e.followUpDate&&dt>e.followUpDate).length:0;
+  return {criticalDelayCount,excessWastageCount,overdueEnquiriesCount,totalExceptions:criticalDelayCount+excessWastageCount+overdueEnquiriesCount};
+}
+/*PURE_BF73-END*/
+
+/* ---------- BUILD 7.3 UI HELPERS: GANTT CHART RENDERER, ENQUIRY PIPELINE & ATOMIC BOOKING CANCELLATION ---------- */
+function renderMilestoneGanttHtml(cpm){
+  if(!cpm||!cpm.tasks||!cpm.tasks.length)return "";
+  const spiCls=cpm.spi>=0.95?"ok":(cpm.spi>=0.8?"w":"x");
+  return `<div class="gantt-wrap">
+    <div class="row" style="margin:0 0 8px;justify-content:space-between;align-items:center">
+      <div><b>Gantt Timeline &amp; Critical Path</b> <span class="mut">(${dfmt(cpm.minStartIso)} → ${dfmt(cpm.maxEndIso)} · ${cpm.projectDurationDays} days)</span></div>
+      <div class="row" style="margin:0;gap:6px">
+        <span class="badge">Planned: ${cpm.plannedPct}%</span>
+        <span class="badge ${cpm.actualPct>=cpm.plannedPct?"ok":"w"}">Actual: ${cpm.actualPct}%</span>
+        <span class="badge ${spiCls}">SPI: ${cpm.spi}</span>
+        <span class="badge x">Critical Path: ${cpm.criticalIds.length}</span>
+      </div>
+    </div>
+    ${cpm.tasks.map(t=>`<div class="gantt-row">
+      <div><b>${esc(t.title)}</b>${t.isCritical?` <span class="badge x" style="font-size:10px;padding:1px 5px">CP</span>`:""}<div class="mut">${esc(t.phase)} · ${t.durationDays}d · Float ${t.floatDays}d</div></div>
+      <div class="gantt-track" title="${esc(t.title)}: ${t.plannedStart} to ${t.plannedEnd} (${t.actualPct}% done)">
+        <div class="gantt-bar ${t.actualPct>=100?"done":(t.isCritical?"crit":"")}" style="left:${t.leftPct}%;width:${t.widthPct}%">
+          <div class="gantt-fill" style="width:${t.actualPct}%"></div>
+        </div>
+      </div>
+      <div style="text-align:right"><b>${t.actualPct}%</b><div class="mut">Plan ${t.plannedPct}%</div></div>
+    </div>`).join("")}
+  </div>`;
+}
+
+window.updateBuilderEnquiryStatus=async(enqId,nextStatus)=>{
+  if(!canManageBuilderSales(me)||!ENQUIRY_STATUSES.includes(nextStatus))return;
+  const e=bEnquiries.find(x=>x.id===enqId);if(!e)return;
+  const upd={status:nextStatus,updatedAt:Date.now()};
+  if(demoMode){Object.assign(e,upd);draw();return say(`Demo Mode: Enquiry status updated to ${nextStatus.replace("_"," ")}.`)}
+  try{
+    await D("b_enquiries/"+enqId).update(upd);
+    await reloadCollections(["builder"]);
+    say(`Enquiry for ${e.customerName} updated to ${nextStatus.replace("_"," ")}.`);
+  }catch(errObj){err(errObj)}
+};
+
+window.convertEnquiryToBooking=enqId=>{
+  const e=bEnquiries.find(x=>x.id===enqId);if(!e)return;
+  bBookingPrefill={enquiryId:e.id,customerName:e.customerName,customerPhone:e.phone,customerEmail:e.email||""};
+  bSub="bookings";bBookingSel="";draw();
+  say(`Pre-filled booking form for ${e.customerName}. Select an available unit and confirm booking.`);
+};
+
+window.cancelBuilderBooking=async bookingId=>{
+  const bk=bBookings.find(x=>x.id===bookingId);if(!bk)return;
+  if(!canManageProjects(me))return say("Only Organisation Admin, Project Manager, or Manager can cancel a booking.",true);
+  const reason=prompt(`Cancel Booking ${bk.bookingNo} (Unit ${bk.unitNo}, Collected ₹${fmt(bk.totalCollected)})? Enter mandatory reason:`);
+  if(!reason)return say("Cancellation aborted.",true);
+  const feeStr=prompt(`Enter cancellation/forfeiture fee in ₹ (max ₹${fmt(bk.totalCollected)}, enter 0 for full refund):`,"0");
+  if(feeStr===null)return say("Cancellation aborted.",true);
+  const ts=Date.now();
+  let evalRes;
+  try{evalRes=evaluateBookingCancellation(bk,me,reason,feeStr,ts)}catch(e){return say(e.message,true)}
+
+  if(demoMode){
+    Object.assign(bk,evalRes.bookingPatch);
+    const u=bUnits.find(x=>x.id===bk.unitId);
+    if(u)Object.assign(u,evalRes.unitPatch);
+    draw();return say(`Demo Mode: Booking ${bk.bookingNo} cancelled. Unit ${bk.unitNo} released to AVAILABLE (Refund due ₹${fmt(evalRes.refundDue)}).`);
+  }
+  try{
+    const lk=await withLock("cancelBk_"+bookingId,async()=>{
+      await db.runTransaction(async t=>{
+        const bRef=D("b_bookings/"+bookingId),uRef=D("b_units/"+bk.unitId);
+        const [bSnap,uSnap]=await Promise.all([t.get(bRef),t.get(uRef)]);
+        if(!bSnap.exists)throw new Error("Booking not found.");
+        const txEval=evaluateBookingCancellation({id:bookingId,...bSnap.data()},me,reason,feeStr,ts);
+        t.update(bRef,txEval.bookingPatch);
+        if(uSnap.exists)t.update(uRef,txEval.unitPatch);
+        t.set(O("audit").doc(),auditRec("Cancelled","Builder Booking",bk.bookingNo,`Unit ${bk.unitNo} released · Fee ₹${fmt(txEval.bookingPatch.cancellationFee)} · Refund ₹${fmt(txEval.refundDue)}`));
+      });
+      await reloadCollections(["builder"]);
+      say(`Booking ${bk.bookingNo} cancelled atomically and Unit ${bk.unitNo} released to AVAILABLE.`);
+    });
+    if(lk.locked)return say("Cancellation already in progress…",false);
+  }catch(e){err(e)}
 };
 
 </script></body></html>

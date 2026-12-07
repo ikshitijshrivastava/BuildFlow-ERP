@@ -1,14 +1,14 @@
 > **Build 60-Gold Note:** See `BUILD60-RELEASE-REPORT.md` and `BACKUP-RECOVERY-GUIDE.md` for current architecture (29 collections + 6 settings, tablet-operable Drive restore, and manual UTR operations).
 
-# StockBill – Handover (state: multi-organisation + module switches)
+# BuildFlow-ERP — Technical Architecture & Operations Handover (Build 7.3)
 
 ## Stack
-Single `index.html` (vanilla JS, no build). Firebase Spark (Auth + Firestore, compat SDK 10.12.2), SheetJS 0.18.5 from cdnjs. Firebase project `stockflow-d27fe`. Host on GitHub Pages. All logic is client-side (no Cloud Functions). Rules file: `firestore.rules` (publish in Firebase console).
+Single `index.html` (vanilla JS, no build). Firebase Spark (Auth + Firestore, compat SDK 10.12.2), SheetJS 0.18.5 from cdnjs. Firebase project `buildflow-erp-2caa6`. Host on GitHub Pages. All logic is client-side (no Cloud Functions). Rules file: `firestore.rules` (publish in Firebase console).
 
 **Do not publish the old single-company rules file.** It has no `orgs/`, `platform/` or `userOrg/` rules, so the app would be locked out, and it does not enforce modules.
 
 ## Commercial model
-StockBill is sold per organisation (a separate business customer). The vendor (platform owner) creates each organisation, chooses which modules it has bought (pay as you buy), and sets an optional expiry date. Turning a module off blocks it in the rules, not just in the UI. Module changes are made manually by the vendor. There is no payment integration yet.
+BuildFlow-ERP is sold per organisation (a separate business customer). The vendor (platform owner) creates each organisation, chooses which modules it has bought (pay as you buy), and sets an optional expiry date. Turning a module off blocks it in the rules, not just in the UI. Module changes are made manually by the vendor. There is no payment integration yet.
 
 ## Two levels of user
 1. **Platform owner (vendor).** Has a doc in `platform/{uid}`. Creates and suspends organisations, toggles modules, sets expiry, and can open any organisation ("Open" / "← Platform"). Can read and write everything.
@@ -427,7 +427,7 @@ The item format extension to Name 8, the bulk opening-stock and product uploads,
 4. In GitHub → Settings → Secrets and variables → Actions, add: `FIREBASE_SERVICE_ACCOUNT`, `GDRIVE_SERVICE_ACCOUNT`, `BACKUP_FOLDERS` (for example `{"ORGID":"folder-id"}`), `ORG_IDS` (comma-separated organisation IDs), and optionally `NTFY_TOPIC`.
 5. Run the workflow once by hand and check the folder.
 
-**Important:** the StockFlow repository is **public**. Never commit a service account file or a backup to it. Secrets stay hidden, but **make the repository private** (free on GitHub) before using scheduled backups.
+**Important:** the BuildFlow-ERP repository is **public**. Never commit a service account file or a backup to it. Secrets stay hidden, but **make the repository private** (free on GitHub) before using scheduled backups.
 
 ### Recovery: restoring lost data (owner)
 Recovery is by script, so nothing can be overwritten by accident.
@@ -464,17 +464,17 @@ NOT tested here: the browser screens, the Google Drive upload, the GitHub workfl
 `scripts/backup.js` writes to any folder when `BACKUP_TARGET=local` is set. Use any computer that stays on at night, with the backup drive plugged in.
 
 1. Install Node.js 22 on that computer. In the project folder run: `npm install --no-save firebase-admin`
-2. Save the Firebase service account JSON file **outside the project folder**, for example `C:\StockBill-private\firebase.json`. Never store it in the repository or in a backup folder.
+2. Save the Firebase service account JSON file **outside the project folder**, for example `C:\BuildFlow-ERP-private\firebase.json`. Never store it in the repository or in a backup folder.
 3. Set these environment variables (Windows: Settings → System → About → Advanced system settings → Environment variables; Linux/Mac: put them in a small script):
    - `FIREBASE_SERVICE_ACCOUNT` = the full contents of the service account JSON file
    - `BACKUP_TARGET` = `local`
-   - `BACKUP_LOCAL_DIR` = the folder on the drive, for example `E:\StockBill` or `/media/usb/StockBill`
+   - `BACKUP_LOCAL_DIR` = the folder on the drive, for example `E:\BuildFlow-ERP` or `/media/usb/BuildFlow-ERP`
    - `ORG_IDS` = the organisation IDs, comma-separated
    - `NTFY_TOPIC` = optional, for a phone notification on failure
 4. Run once by hand: `node scripts/backup.js`. Check the folder on the drive.
 5. Schedule it daily: Windows **Task Scheduler** (Create Task → Triggers: daily at 02:00 → Actions: run `node scripts/backup.js` in the project folder), or Linux/Mac **cron** (`0 2 * * * cd /path/to/project && node scripts/backup.js`).
 
-Each organisation gets its own folder on the drive (`StockBill\<orgId>\`). Files are named by type and time, for example `stockbill-<orgId>-full-2026-11-28T20-30-05-123Z.json`, which works on Windows, Mac and exFAT/FAT32 drives. A `manifest.json` in each folder records what changed, so incremental backups stay small.
+Each organisation gets its own folder on the drive (`BuildFlow-ERP\<orgId>\`). Files are named by type and time, for example `stockbill-<orgId>-full-2026-11-28T20-30-05-123Z.json`, which works on Windows, Mac and exFAT/FAT32 drives. A `manifest.json` in each folder records what changed, so incremental backups stay small.
 
 **Safety built in:**
 - The drive is checked before any data is read. If it is not plugged in, the run stops, the app shows "The last backup FAILED", and the run is marked failed.
@@ -515,7 +515,7 @@ NOT tested here: writing to a real USB or external drive, the save-to-a-drive pi
 - **Rules are not run in the Firebase emulator** here; test them before go-live.
 
 ### Repository zip
-`StockBill-repo.zip` contains the whole repository with the website files at the root. It includes `MANIFEST.sha256`, which lists the checksum of every file. Check the zip with `verify-zip.py`.
+`BuildFlow-ERP-repo.zip` contains the whole repository with the website files at the root. It includes `MANIFEST.sha256`, which lists the checksum of every file. Check the zip with `verify-zip.py`.
 
 
 ## Round 16: fixes from the platform review (see MIGRATION.md)
@@ -566,3 +566,14 @@ NOT tested here: the table on a real tablet, the notice in a live browser, and t
   4. Added server-side numeric/immutability rules on `c_projects`, `c_material_requisitions`, `c_ra_bills`, `c_advances`, `c_retentions`, `c_equipment_logs`, and `b_bookings`.
   5. Added Role-Specific Construction Dashboards, Universal Pending-Work & Approval Inbox, Executive Management Intelligence (Budget Overruns, Cash-Flow Forecast, Procurement Savings), Guided Construction Onboarding, Free-Tier Spark Usage Monitor, and Diagnostic Support Snapshot.
   6. Added full End-to-End Lifecycle test (`tests/test_build72_e2e_lifecycle.js`), expanded Firebase Emulator rules tests, and Lenovo Tab P12 Portrait/Landscape Playwright tests.
+
+
+---
+
+# Build 7.3 Final Stabilisation & Commercial Readiness Addendum
+
+- **Release:** BuildFlow-ERP v7.3 (`BF_RELEASE="7.3"`, `sw.js` `buildflow-v13`, `firebase/firestore.rules` Version 12).
+- **Executable CI/CD Workflows:** All 7 workflows packaged in `.github/workflows/` and `docs/workflows/`, including `full-qa-gate.yml` (1-tap 3-stage validation: Node regression/E2E -> Firebase Emulator -> Playwright Chromium on Lenovo Tab P12).
+- **Invoice Approval Transaction Integration (`workers/idp/src/approve.mjs`):** Aligned approver roles (`admin`, `manager`, `purchase_mgr`, `accountant`), added unified `stock` ledger fields (`wh`, `item`, `type`, `qty`, `ref`, `exception: null`), added atomic `stock_balances` merge updates, and added optional Maker-Checker & project cost-centre tagging.
+- **Zero-Card Free Stack Enforcement:** Firebase Spark Plan (`buildflow-erp-2caa6`, no Blaze/Cloud Functions/Cloud Storage), Cloudflare Pages Free (auto-deploy from GitHub `main`), GitHub Free Actions, Google Drive Free (15 GB for high-res drawings/backups). R2 is NOT enabled (`workers/idp/wrangler.toml` runs stateless without R2 so no credit card is ever required).
+- **Commercial Capabilities Added Without Duplicate Modules:** Construction Gantt & Critical-Path Method (CPM) + Planned vs. Actual SPI, Contractor & Supplier Performance Scorecard, Purchase Manager Dedicated Workspace, Builder Lead Pipeline + 1-Tap Convert, Atomic Unit Booking Cancellation & Refund Control, and Exception-Driven Management Alerts.

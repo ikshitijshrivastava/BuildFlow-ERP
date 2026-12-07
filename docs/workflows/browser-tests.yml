@@ -19,7 +19,7 @@ jobs:
         run: |
           npm install --no-save playwright
           npx playwright install chromium
-      - name: Run multi-viewport browser UI tests (320px to 1440px + Lenovo Tab P12 profiles)
+      - name: Run multi-viewport browser UI tests (320px to 1440px + Lenovo Tab P12 portrait & landscape)
         run: node tests/browser_ui.mjs
       - name: Upload UI Screenshots
         if: always()

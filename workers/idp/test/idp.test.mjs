@@ -300,7 +300,17 @@ await t('a valid approval plans one atomic set: key, status, stock, audit, searc
   const p = planApproval(baseApproval());
   assert.equal(p.ok, true, p.errors.join('; '));
   const kinds = p.ops.map(o => o.path.split('/')[2]);
-  for (const k of ['voucher_keys', 'staging_vouchers', 'stock', 'audit_logs', 'search_index']) assert.ok(kinds.includes(k), k);
+  for (const k of ['voucher_keys', 'staging_vouchers', 'stock', 'stock_balances', 'audit_logs', 'search_index']) assert.ok(kinds.includes(k), k);
+  const stOp = p.ops.find(o => o.path.includes('/stock/'));
+  assert.equal(stOp.data.wh, 'W1');
+  assert.equal(stOp.data.item, 'S1');
+  assert.equal(stOp.data.type, 'in');
+  assert.equal(stOp.data.qty, 2.5);
+  assert.equal(stOp.data.exception, null);
+  const sbOp = p.ops.find(o => o.path.includes('/stock_balances/'));
+  assert.equal(sbOp.data.avail, 2.5);
+  assert.equal(planApproval(baseApproval({ actor: { uid: 'pm1', role: 'purchase_mgr' } })).ok, true);
+  assert.equal(planApproval(baseApproval({ actor: { uid: 'u1', role: 'admin' }, staging: { ...stagingOk, uploadedBy: 'u1' }, enforceMakerChecker: true })).ok, false);
   const audit = p.ops.find(o => o.path.includes('/audit_logs/'));
   assert.deepEqual(audit.data.diff, [{ path: 'a', from: 1, to: 2 }]);
 });

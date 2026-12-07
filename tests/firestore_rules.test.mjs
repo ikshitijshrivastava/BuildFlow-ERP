@@ -451,7 +451,25 @@ try {
     await assertSucceeds(sales.doc('orgs/orgA/b_bookings/BK_VAL').update({ totalCollected: 1500000, outstandingAmount: 8500000 }));
   });
 
-  console.log(`\n${pass} Firebase Emulator Firestore security rules tests passed (Core + Build 1-7.2 Complete Hardened BuildFlow-ERP)!`);
+  await t('Build 7.3: IDP stock parity for purchase_mgr/accountant; Builder booking cancellation allowed for admin/PM, DENIED for builder_sales; anti-double-booking preserved', async () => {
+    const pur = testEnv.authenticatedContext('u_pur').firestore();
+    // Purchase Manager & Accountant can post approved IDP stock + stock_balances
+    await assertSucceeds(pur.doc('orgs/orgA/stock/ST_IDP1').set({ wh: 'W1', item: 'I1', type: 'in', qty: 5, exception: null }));
+    await assertSucceeds(acc.doc('orgs/orgA/stock_balances/W1__I1').set({ wh: 'W1', item: 'I1', avail: 5 }));
+
+    // Builder Sales CANNOT unilaterally cancel a booked unit or release bookingId to null
+    await assertFails(sales.doc('orgs/orgA/b_units/U1').update({ status: 'AVAILABLE', bookingId: null, customerName: '' }));
+    await assertFails(sales.doc('orgs/orgA/b_bookings/BK_VAL').update({ status: 'cancelled', cancellationFee: 0, outstandingAmount: 0 }));
+
+    // PM / Admin CANNOT set cancellationFee > totalCollected (1,500,000)
+    await assertFails(pm.doc('orgs/orgA/b_bookings/BK_VAL').update({ status: 'cancelled', cancellationFee: 2000000, outstandingAmount: 0 }));
+
+    // PM validly cancels booking & releases unit back to AVAILABLE
+    await assertSucceeds(pm.doc('orgs/orgA/b_bookings/BK_VAL').update({ status: 'cancelled', cancellationFee: 100000, refundDue: 1400000, outstandingAmount: 0 }));
+    await assertSucceeds(pm.doc('orgs/orgA/b_units/U1').update({ status: 'AVAILABLE', bookingId: null, customerName: '' }));
+  });
+
+  console.log(`\n${pass} Firebase Emulator Firestore security rules tests passed (Core + Build 1-7.3 Complete Commercial BuildFlow-ERP)!`);
 } finally {
   await testEnv.cleanup();
 }

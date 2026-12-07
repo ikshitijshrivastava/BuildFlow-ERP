@@ -237,7 +237,7 @@ t('Universal Pending-Work Inbox & Spark Usage Monitor isolate financial items fr
 });
 
 t('Build 7.2 fixes & commercial hardening are wired cleanly in index.html and firestore.rules', () => {
-  assert.ok(js.includes('const BF_RELEASE="7.2";'));
+  assert.ok(/const BF_RELEASE="7\.[23]";/.test(js), 'Missing BF_RELEASE 7.x');
   assert.ok(js.includes('function constructionRoleDashboardHtml()'));
   assert.ok(js.includes('function constructionOnboardingAndSparkCard()'));
   assert.ok(js.includes('window.copySupportDiagnostics='));

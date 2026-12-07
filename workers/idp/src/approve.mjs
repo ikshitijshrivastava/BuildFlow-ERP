@@ -3,21 +3,27 @@ import { checkLines, checkTotals } from './validation.mjs';
 // The browser runs the returned operations in ONE Firestore transaction, using the approver's session.
 // If any check fails, nothing is written: the planner returns errors and no operations.
 
-export const APPROVER_ROLES = ['admin', 'manager'];
+export const APPROVER_ROLES = ['admin', 'manager', 'purchase_mgr', 'accountant'];
 export const MIN_OVERRIDE_REASON = 8;
+
+const stockBalId = (wh, item) =>
+  String(wh || '').replace(/[^A-Za-z0-9_-]/g, '_') + '__' + String(item || '').replace(/[^A-Za-z0-9_-]/g, '_');
 
 /**
  * @param {object} input
- * @param {{uid:string, role:string}} input.actor
- * @param {{id:string, type:string, status:string, keyHash:string, businessKey:string}} input.staging
+ * @param {{uid:string, role:string, name?:string}} input.actor
+ * @param {{id:string, type:string, status:string, keyHash:string, businessKey:string, uploadedBy?:string}} input.staging
  * @param {{header:object, lines:object[], totals:object}} input.finalApproved reviewer's final draft, money in paise
  * @param {Object<string,string>} [input.overrides] path -> reason, admin only
  * @param {string[]} [input.lowConfidence] paths the reviewer must confirm
  * @param {string[]} [input.confirmed] paths the reviewer confirmed
  * @param {Array<{skuId:string, warehouseId:string, qtyMilli:number}>} input.lines
+ * @param {Record<string,number>} [input.currentBalances] optional map of stockBalId -> current available qty
+ * @param {boolean} [input.enforceMakerChecker] when true, blocks uploader from self-approving
+ * @param {string} [input.cProjectId] optional construction project cost-centre ID
+ * @param {string} [input.cSiteId] optional construction site ID
  * @param {string|null} [input.existingKeyStagingId] staging ID already holding this business key
  * @param {object} input.rawExtracted what the model returned, kept unchanged
- * @param {object} input.finalApproved what the reviewer approved
  * @param {string} [input.linkedPoId] purchase order to link
  * @param {string} input.nowIso
  * @param {string} input.autoId function-free unique ID supplied by the caller
@@ -26,7 +32,10 @@ export function planApproval(input) {
   const errors = [];
   const { actor, staging } = input;
 
-  if (!APPROVER_ROLES.includes(actor.role)) errors.push('Only an admin or manager can approve');
+  if (!APPROVER_ROLES.includes(actor.role)) errors.push('Only an admin, manager, purchase manager or accountant can approve');
+  if (input.enforceMakerChecker && staging && staging.uploadedBy && staging.uploadedBy === actor.uid) {
+    errors.push('Maker-checker violation: uploader cannot approve their own voucher');
+  }
   if (staging.status !== 'needs_review') errors.push(`Voucher is "${staging.status}", not ready for approval`);
   if (input.existingKeyStagingId && input.existingKeyStagingId !== staging.id) {
     errors.push(`Duplicate: this voucher is already stored (${input.existingKeyStagingId})`);
@@ -67,6 +76,8 @@ export function planApproval(input) {
 
   const ops = [];
   const stagingPath = `orgs/${input.orgId}/staging_vouchers/${staging.id}`;
+  const nowMs = Date.parse(input.nowIso) || Date.now();
+  const voucherRef = String((fa.header && fa.header.voucherNo) || staging.businessKey || staging.id);
 
   // 1. Claim the business key. A concurrent approval fails here, so only one copy can be posted.
   ops.push({ op: 'create', path: `orgs/${input.orgId}/voucher_keys/${staging.keyHash}`,
@@ -76,10 +87,50 @@ export function planApproval(input) {
   ops.push({ op: 'update', path: stagingPath,
     data: { status: 'approved', draft: input.finalApproved, approvedBy: actor.uid, approvedAt: input.nowIso, updatedAt: input.nowIso, updatedBy: actor.uid } });
 
-  // 3. Stock in, one movement per line. Quantities are integer milli-units.
+  // 3. Single-ledger stock IN movements (compatible with BuildFlow-ERP stock rules + atomic stock_balances).
+  const balDeltas = new Map();
   for (const l of lines) {
-    ops.push({ op: 'create', path: `orgs/${input.orgId}/stock/${input.autoId}-${l.skuId}-${l.warehouseId}`,
-      data: { kind: 'voucher_in', voucherId: staging.id, skuId: l.skuId, warehouseId: l.warehouseId, qtyMilli: l.qtyMilli, at: input.nowIso, by: actor.uid } });
+    const qty = Math.round(Number(l.qtyMilli) || 0) / 1000;
+    const stockData = {
+      // BuildFlow-ERP unified stock ledger fields (required by firestore.rules & effectiveBalances)
+      wh: l.warehouseId,
+      item: l.skuId,
+      type: 'in',
+      qty,
+      ref: voucherRef,
+      exception: null,
+      // IDP traceability fields preserved for backward compatibility
+      kind: 'voucher_in',
+      voucherId: staging.id,
+      skuId: l.skuId,
+      warehouseId: l.warehouseId,
+      qtyMilli: l.qtyMilli,
+      at: nowMs,
+      atIso: input.nowIso,
+      by: actor.name || actor.uid,
+      byUid: actor.uid,
+    };
+    if (input.cProjectId) stockData.cProjectId = input.cProjectId;
+    if (input.cSiteId) stockData.cSiteId = input.cSiteId;
+    ops.push({ op: 'create', path: `orgs/${input.orgId}/stock/${input.autoId}-${l.skuId}-${l.warehouseId}`, data: stockData });
+
+    const bKey = stockBalId(l.warehouseId, l.skuId);
+    const curDelta = balDeltas.get(bKey) || { wh: l.warehouseId, item: l.skuId, delta: 0 };
+    curDelta.delta = Math.round((curDelta.delta + qty) * 1000) / 1000;
+    balDeltas.set(bKey, curDelta);
+  }
+
+  // 3b. Atomic stock_balances updates (prevents balance drift between stock ledger and stock_balances)
+  const curBals = input.currentBalances || {};
+  for (const [bKey, info] of balDeltas.entries()) {
+    const prevAvail = Number(curBals[bKey]) || 0;
+    const nextAvail = Math.round((prevAvail + info.delta) * 1000) / 1000;
+    ops.push({
+      op: 'set',
+      merge: true,
+      path: `orgs/${input.orgId}/stock_balances/${bKey}`,
+      data: { wh: info.wh, item: info.item, avail: nextAvail, updatedAt: nowMs, lastRef: voucherRef },
+    });
   }
 
   // 4. Link to a purchase order when one was chosen.

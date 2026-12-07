@@ -1,5 +1,5 @@
 rules_version = '2';
-// BuildFlow-ERP Rules — Version 11 (Build 7.2 Commercial Stabilisation: Cross-Collection Role Alignment & Server-Side Field Validation)
+// BuildFlow-ERP Rules — Version 12 (Build 7.3 Commercial Readiness: IDP Stock Parity, Builder Booking Cancellation & Hardened Controls)
 // Preserves all core rules + adds module-gated, project-scoped construction rules.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -149,14 +149,14 @@ service cloud.firestore {
 
     match /orgs/{oid}/stock/{id} {
       allow read: if readable(oid) && modOn(oid, 'inventory');
-      allow create: if staff(oid, ['admin', 'manager', 'keeper', 'storekeeper', 'proj_mgr', 'site_eng']) && modOn(oid, 'inventory')
+      allow create: if staff(oid, ['admin', 'manager', 'keeper', 'storekeeper', 'proj_mgr', 'site_eng', 'purchase_mgr', 'accountant']) && modOn(oid, 'inventory')
         && (request.resource.data.exception == null || approverOk(oid, request.resource.data.exception));
       allow update, delete: if false;
     }
 
     match /orgs/{oid}/stock_balances/{id} {
       allow read: if readable(oid) && modOn(oid, 'inventory');
-      allow create, update: if staff(oid, ['admin', 'manager', 'keeper', 'storekeeper', 'proj_mgr', 'site_eng']) && modOn(oid, 'inventory')
+      allow create, update: if staff(oid, ['admin', 'manager', 'keeper', 'storekeeper', 'proj_mgr', 'site_eng', 'purchase_mgr', 'accountant']) && modOn(oid, 'inventory')
         && request.resource.data.avail is number
         && request.resource.data.wh is string
         && request.resource.data.item is string;
@@ -831,9 +831,20 @@ service cloud.firestore {
         && request.resource.data.status == 'AVAILABLE'
         && request.resource.data.bookingId == null;
       allow update: if modOn(oid, 'builder')
-        && staff(oid, ['admin', 'proj_mgr', 'builder_sales', 'manager'])
         && cProjectAllowed(oid, resource.data.cProjectId)
-        && (resource.data.bookingId == null || request.resource.data.bookingId == resource.data.bookingId);
+        && (
+          (
+            staff(oid, ['admin', 'proj_mgr', 'builder_sales', 'manager'])
+            && (resource.data.bookingId == null || request.resource.data.bookingId == resource.data.bookingId)
+          )
+          ||
+          (
+            staff(oid, ['admin', 'proj_mgr', 'manager'])
+            && resource.data.bookingId != null
+            && request.resource.data.bookingId == null
+            && request.resource.data.status == 'AVAILABLE'
+          )
+        );
       allow delete: if false;
     }
 
@@ -862,7 +873,8 @@ service cloud.firestore {
         && request.resource.data.cProjectId == resource.data.cProjectId
         && request.resource.data.unitId == resource.data.unitId
         && request.resource.data.saleValue == resource.data.saleValue
-        && request.resource.data.get('outstandingAmount', 0) >= 0;
+        && request.resource.data.get('outstandingAmount', 0) >= 0
+        && (request.resource.data.status != 'cancelled' || (staff(oid, ['admin', 'proj_mgr', 'manager']) && request.resource.data.get('cancellationFee', 0) >= 0 && request.resource.data.get('cancellationFee', 0) <= resource.data.get('totalCollected', 0)));
       allow delete: if false;
     }
 

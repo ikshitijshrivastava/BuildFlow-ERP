@@ -89,7 +89,7 @@ try {
   // Build 7.2 Interactive Workflow & Lenovo Tab P12 Portrait (800x1280) + Landscape (1280x800) Role-Switching Test
   for (const [vpName, w, h] of [['p12-portrait', 800, 1280], ['p12-landscape', 1280, 800]]) {
     await page.setViewportSize({ width: w, height: h });
-    for (const rKey of ['admin', 'site_supv', 'builder_sales']) {
+    for (const rKey of ['admin', 'proj_mgr', 'site_eng', 'site_supv', 'storekeeper', 'purchase_mgr', 'accountant', 'contractor', 'builder_sales']) {
       await page.evaluate(`switchDemoRole('${rKey}');goTab('dashboard')`);
       await page.waitForTimeout(200);
       const ov = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -100,6 +100,15 @@ try {
   await page.waitForTimeout(200);
   const helpText = await page.evaluate(() => document.body.innerText);
   assert.ok(helpText.includes('Best Answer') && helpText.includes('RA Billing'), 'Help Q&A failed to resolve RA Billing in live Chromium');
+  // Verify Build 7.3 Gantt Chart in Project Workspace and Builder Enquiry -> 1-tap Booking prefill
+  await page.evaluate("switchDemoRole('admin');goTab('cProjects');cProjSel='CP_DEMO_1';draw()");
+  await page.waitForTimeout(200);
+  const ganttText = await page.evaluate(() => document.body.innerText);
+  assert.ok(ganttText.includes('Gantt Timeline') && ganttText.includes('SPI:'), 'Build 7.3 Gantt / CPM panel missing in Project Workspace');
+  await page.evaluate("bSub='enquiries';goTab('bBuilder');convertEnquiryToBooking('ENQ_1')");
+  await page.waitForTimeout(200);
+  const bkNameVal = await page.evaluate(() => document.getElementById('bk_name') ? document.getElementById('bk_name').value : '');
+  assert.strictEqual(bkNameVal, 'Vikram Deshmukh', 'Builder Enquiry 1-tap conversion did not pre-fill buyer name');
 
   assert.strictEqual(pageErrors.length, 0, 'Uncaught page errors: ' + pageErrors.join('; '));
   console.log(`\nALL ${viewports.length} browser viewport tests passed with 0 page errors!`);

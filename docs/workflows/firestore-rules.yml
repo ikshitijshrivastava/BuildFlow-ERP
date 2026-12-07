@@ -21,7 +21,7 @@ jobs:
           java-version: 21
       - name: Install Firebase Emulator & Rules Testing SDK
         run: npm install --no-save firebase-tools @firebase/rules-unit-testing
-      - name: Run 6-role + cross-org + immutability Firestore Rules tests
+      - name: Run all-role + cross-org + maker-checker + Build 7.3 Firestore Rules tests
         run: |
           cat > firebase.json <<'EOF'
           { "firestore": { "rules": "firebase/firestore.rules" } }
